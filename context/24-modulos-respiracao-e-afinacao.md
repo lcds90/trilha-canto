@@ -1,0 +1,74 @@
+# Contexto 24 — Módulos Interativos de Respiração e Afinação
+
+Este documento detalha os dois módulos didáticos interativos adicionados à sidebar do player (`PlayerControls.vue`) para as seções de **Respiração e Suporte** e **Vocalizes**.
+
+> **Nota Arquitetural Importante (`Objetivo.md` vs. Implementação Real):**
+> O documento inicial `Objetivo.md` citou componentes do Quasar (`QStepper` e `QCircularProgress`) como referência conceitual de UI. Entretanto, o projeto **não utiliza Quasar** e mantém 100% da interface em **HTML/CSS/SVG nativos** seguindo o Design System dark/glassmorphism (`context/18-design-system.md`). Não adicione dependências de frameworks de UI externos.
+
+---
+
+## 1. Módulo 1: Respiração e Apoio (`src/components/BreathingStepperModule.vue`)
+
+### Condição de Renderização
+- Renderizado em `src/components/PlayerControls.vue` quando `activeNode?.id === 'respiracao'`.
+
+### Arquitetura e Funcionalidades
+- **Stepper Didático em 4 Fases (`DEFAULT_STEPS`):**
+  1. `inhale` — *Inspiração Costodiafragmática* (padrão 5s)
+  2. `hold` — *Isometria e Sustentação* (padrão 4s)
+  3. `staccato` — *Expiração em Staccato* com seleção de consoante (`'s'`, `'f'`, `'x'`) e pulso visual em BPM (`staccatoBpm: 90`) (padrão 8s)
+  4. `exhale` — *Expiração Contínua e Controle* (padrão 10s)
+- **Anel Circular de Progresso (SVG Nativo):**
+  - Progresso animado via `requestAnimationFrame` (`CIRCLE_RADIUS = 56`, `stroke-dasharray` / `stroke-dashoffset`), exibindo contagem regressiva `MM:SS`, percentual e cores por fase (`#3b82f6` inspiração, `#eab308` isometria, `#8b5cf6` staccato, `#22c55e` expiração).
+- **Controles e Ciclos:**
+  - Navegação entre passos, ajuste fino de duração por passo (`2s` a `60s`), controle de ciclos (`cycleCount` / `totalTargetCycles`, padrão 3) e avanço automático entre passos/ciclos (`autoAdvanceSteps`).
+  - Sincronização inicial automática com o exercício ativo em `playerStore.activeExercise?.id` (`resp-1`, `resp-2`, `resp-3`, `resp-4`).
+  - Integração com `useVoiceCoach()` (`Iniciando` / `Finalizado`) e conclusão automática do exercício via `routineStore.toggleExercise(...)` ao completar os ciclos.
+- **Vídeos de Referência Incorporados:**
+  - Extrai URLs do YouTube do exercício ativo (`ex.media`, `ex.videos` ou `ex.videoUrl`) e renderiza `YouTubePlayer.vue` inline quando ativado.
+- **Limpeza de Recursos:**
+  - Cancela `requestAnimationFrame` em `onUnmounted` via `pauseStepTimer()`.
+
+---
+
+## 2. Módulo 2: Vocalizes e Acompanhador de Afinação
+
+### Componente Principal (`src/components/VocalizePitchModule.vue`)
+- Renderizado em `src/components/PlayerControls.vue` quando `activeNode?.id === 'vocalizes'`.
+- Integra o sintetizador de referência (`useAudioSynthesizer`) com o rastreador de afinação (`usePitchTracker`) em um painel interativo.
+- Exibe medidor linear de cents (`-50c` a `+50c`) com zona verde de tolerância (`±15 cents`), comparativo numérico entre nota alvo (Hz) e voz detectada (Hz), indicador direcional (`SUBIR`, `DESCER`, `AFINADO`) e barra de nível RMS / Noise Gate.
+- Garante limpeza obrigatória no `onUnmounted` chamando `stopListening()` e `stopAllAudio()`.
+
+### Composable 1: `src/composables/useAudioSynthesizer.ts`
+- **Dependência:** `tone` (`Tone.js`).
+- **Tessitura de Barítono (`BARITONE_NOTES`):**
+  - Cobre 22 semitons de `G2` (98.00 Hz, MIDI 43) a `E4` (329.63 Hz, MIDI 64), classificados em:
+    - `Grave (Peito)` (`G2`–`B2`)
+    - `Médio (Misto/Conforto)` (`C3`–`A3`)
+    - `Agudo / Passaggio (Barítono)` (`A#3`–`E4`)
+- **Recursos de Áudio:**
+  - `playReferenceNote(note, duration)` via `Tone.PolySynth` (`triangle8`).
+  - `playBaritoneArpeggio(rootNote, noteDurationMs)` executando tríade maior `1 - 3 - 5 - 3 - 1` limitada ao teto `E4`.
+  - `toggleSustainedDrone(note)` via `Tone.Synth` (`sine`) para nota pedal sustentada.
+  - `stepTargetNote(semitones)` e `setTargetNote(note)` com atualização dinâmica do drone se ativo.
+  - `stopAllAudio()` e `dispose()` automáticos em `onUnmounted`.
+
+### Composable 2: `src/composables/usePitchTracker.ts`
+- **Dependências:** Web Audio API nativo + `pitchfinder` (`YIN`).
+- **Parâmetros e Tolerâncias:**
+  - `IN_TUNE_TOLERANCE_CENTS = 15` (verde `#22c55e`)
+  - `NEAR_TOLERANCE_CENTS = 35` (amarelo `#eab308`)
+  - Fora de `±35 cents` (vermelho `#ef4444`)
+  - Filtro de faixa vocal humana: `MIN_VOCAL_HZ = 65` (~C2) até `MAX_VOCAL_HZ = 660` (~E5).
+- **Pipeline em Tempo Real:**
+  - Captura via `navigator.mediaDevices.getUserMedia` (com `echoCancellation: false`, `autoGainControl: false`, `noiseSuppression: false`) conectado a `AnalyserNode` (`fftSize = 2048` padrão).
+  - Loop `requestAnimationFrame` (`processAudioFrame`) calcula RMS do buffer e aplica **Noise Gate** (`volumeThreshold`, padrão `0.015`, ajustável entre `0.002` e `0.15`).
+  - Executa detector `YIN` (`threshold: 0.15`, `probabilityThreshold: 0.1`), aplica suavização exponencial leve (`0.65 / 0.35`) e calcula `centsOff` via `1200 * Math.log2(sungHz / targetHz)`.
+- **Limpeza Estrita:**
+  - `stopListening()` (também acionado em `onUnmounted`) cancela `requestAnimationFrame`, desconecta nós Web Audio, executa `track.stop()` em todas as `MediaStreamTrack` e fecha `AudioContext`.
+
+---
+
+## 3. Tipos Associados (`src/types/index.ts`)
+- **Respiração:** `BreathingPhaseType`, `BreathingStepConfig`.
+- **Afinação & Tessitura:** `BaritoneNoteName`, `BaritoneNoteInfo`, `PitchAccuracyStatus`, `PitchDirectionHint`, `PitchTrackerSnapshot`.

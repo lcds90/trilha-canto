@@ -108,6 +108,16 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - Ondas de choque sonar concêntricas e brilho glassmorphism.
   - Resumo de seções concluídas, ofensiva em dias (Streak 🔥), botão "Tocar Som 🔔" e botão "Continuar 🚀" com fechamento automático em 8 segundos.
 
+### Módulo Didático de Respiração e Suporte (`BreathingStepperModule.vue`)
+- **Ativação Contextual:** Renderizado automaticamente na sidebar (`PlayerControls.vue`) quando a seção ativa é `respiracao`.
+- **Stepper em 4 Fases:** Guia interativo com etapas de **Inspiração** (`inhale`), **Isometria/Sustentação** (`hold`), **Expiração em Staccato** (`staccato` com seleção `'s'`/`'f'`/`'x'` e pulso visual rítmico) e **Expiração Contínua** (`exhale`).
+- **Temporizador Circular e Ciclos:** Progresso circular em SVG nativo controlado via `requestAnimationFrame`, ajuste fino de segundos por etapa, contagem de ciclos, integração com Voice Coach (`Iniciando` / `Finalizado`), vídeo de referência inline (`YouTubePlayer.vue`) e conclusão automática do exercício.
+
+### Módulo de Vocalizes e Acompanhador de Afinação (`VocalizePitchModule.vue`)
+- **Ativação Contextual:** Renderizado automaticamente na sidebar (`PlayerControls.vue`) quando a seção ativa é `vocalizes`.
+- **Referência Sonora (`useAudioSynthesizer.ts` + Tone.js):** Notas individuais, drone sustentado e arpejos maiores (`1-3-5-3-1`) respeitando a tessitura de Barítono (`G2` 98 Hz a `E4` 329.63 Hz).
+- **Detecção em Tempo Real (`usePitchTracker.ts` + Web Audio API + Pitchfinder YIN):** Captura o microfone, filtra ruídos de fundo via Noise Gate RMS (`volumeThreshold`), calcula desvio em cents e exibe medidor visual com margem de acerto de `±15 cents` (verde) ou dica direcional (`SUBIR`/`DESCER`), encerrando tracks e `AudioContext` em `onUnmounted`.
+
 ### Streak (Ofensiva)
 - Dias consecutivos de prática (current + recorde)
 - Calendário visual dos últimos 30 dias (grid 7x~5)
@@ -139,18 +149,37 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ## Estrutura de Arquivos
 ```
-src/
-├── lib/firebase.ts, ai.ts, celebrationSound.ts
-├── types/index.ts
-├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-├── composables/useThreeScene.ts, usePwa.ts, useVoiceCoach.ts, useAudioSynthesizer.ts, usePitchTracker.ts
-├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue
-├── App.vue, main.ts, router/index.ts
+├── CLAUDE.md                                # Roteador de contexto e guia operacional (Claude Code)
+├── GEMINI.md                                # Visão consolidada do produto e regras globais
+├── context/                                 # Especificações modulares (01..24-*.md)
+└── src/
+    ├── lib/firebase.ts, ai.ts, celebrationSound.ts, dailyAdvice.ts, date.ts
+    ├── types/index.ts
+    ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
+    ├── composables/usePwa.ts, useVoiceCoach.ts, useAudioSynthesizer.ts, usePitchTracker.ts
+    ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
+    ├── App.vue, main.ts, router/index.ts
 ```
 
 ## Plano Futuro (Blaze)
 - Migrar para plano Blaze (custo zero dentro dos limites)
 - Ativar Cloud Storage para upload de vídeos de prática
 
+## Arquitetura de Informações de Contexto (Progressive Disclosure)
+Para atender múltiplos agentes de IA (Gemini/Antigravity e Claude Code) sem inflar o consumo de tokens, a documentação segue uma arquitetura em **4 camadas sob demanda**:
+
+1. **`CLAUDE.md` (Camada 1 — Roteador):** Carregado automaticamente pelo Claude Code. Define comandos, invariantes técnicos e os gatilhos explícitos de quando ler `GEMINI.md` ou consultar cada documento em `context/`. Não usa imports `@arquivo` inline para preservar o carregamento sob demanda.
+2. **`GEMINI.md` (Camada 2 — Visão Consolidada):** Carregado automaticamente pelo Gemini/Antigravity e consultado sob demanda pelo Claude em tarefas cross-domain, novas funcionalidades, validação de regras globais de UX/produto e revisão pré-commit.
+3. **`context/01..24-*.md` (Camada 3 — Especificação Modular):** Documentação técnica por domínio, lida apenas quando o agente atua no módulo correspondente:
+   - **Arquitetura, Config, Types & Layout:** `01-arquitetura.md`, `02-configuracao.md`, `03-types.md`, `15-app-vue.md`, `16-main-ts.md`
+   - **Stores Pinia:** `06-store-routine.md`, `07-store-player.md`, `08-store-streak.md`, `09-store-ai-usage.md`, `20-store-auth.md`, `22-store-metronome.md`
+   - **Componentes & Design:** `11-component-roadmap-scene.md`, `12-component-exercise-modal.md`, `13-component-player-controls.md`, `14-component-streak-panel.md`, `18-design-system.md`
+   - **Módulos de Áudio, Respiração & Afinação:** `24-modulos-respiracao-e-afinacao.md`
+   - **Firebase & IA:** `04-firebase.md`, `05-firebase-ai.md`
+   - **PWA & Responsividade:** `23-pwa-e-responsividade.md`
+   - **Histórico & Governança:** `19-recent-updates.md`, `21-agent-workflow.md`
+4. **`src/` e `e2e/` (Camada 4 — Fonte da Verdade):** Implementação e testes reais.
+   - *Registros históricos/legados (não seguir como padrão ativo):* `context/10-composable-threejs.md` e `context/17-gemini-md.md` pertencem à fase inicial em Three.js; `Objetivo.md` é o briefing inicial dos módulos interativos (menciona Quasar, mas o projeto real utiliza exclusivamente HTML/CSS/SVG nativos).
+
 ## Regras de Workflow do Agente (CRITICAL)
-- **ATENÇÃO ANTES DE COMMITAR:** Sempre antes de realizar qualquer `git commit` ou criar pull requests, o agente DEVE revisar e atualizar a documentação presente na pasta `/context` e o arquivo `GEMINI.md`. É responsabilidade do agente garantir que a documentação de arquitetura, estados (stores), componentes e regras esteja sempre sincronizada com o código atual antes de persistir as mudanças no repositório.
+- **ATENÇÃO ANTES DE COMMITAR:** Sempre antes de realizar qualquer `git commit` ou criar pull requests, o agente DEVE revisar e atualizar a documentação presente na pasta `/context`, o arquivo `GEMINI.md` e o arquivo `CLAUDE.md`. É responsabilidade do agente garantir que a documentação de arquitetura, estados (stores), componentes, rotas de contexto e regras esteja sempre sincronizada com o código atual antes de persistir as mudanças no repositório.
