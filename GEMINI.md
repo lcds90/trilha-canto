@@ -15,7 +15,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - **Backend:** Firebase (plano Spark) — apenas AI Logic
 - **IA:** Firebase AI Logic + Gemini 2.5 Flash — análise de seções
 - **Persistência:** localStorage (offline) e Firestore (sync cloud via Autenticação Google)
-- **Áudio:** Web Audio API nativo — síntese e agendamento de alta precisão (lookahead scheduler) para metrônomo
+- **Áudio:** Web Audio API nativo (metrônomo lookahead scheduler + captura de microfone), **Tone.js** (síntese de notas e arpejos de referência para Barítono G2–E4) e **Pitchfinder** (detecção de afinação em tempo real com algoritmo YIN)
 - **PWA e Offline:** vite-plugin-pwa (^2.0) com Workbox para precaching do app shell e suporte a instalação nativa (celular e desktop)
 
 ## Estrutura de Seções (Roadmap)
@@ -143,8 +143,8 @@ src/
 ├── lib/firebase.ts, ai.ts, celebrationSound.ts
 ├── types/index.ts
 ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-├── composables/useThreeScene.ts, usePwa.ts, useVoiceCoach.ts
-├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue
+├── composables/useThreeScene.ts, usePwa.ts, useVoiceCoach.ts, useAudioSynthesizer.ts, usePitchTracker.ts
+├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue
 ├── App.vue, main.ts, router/index.ts
 ```
 

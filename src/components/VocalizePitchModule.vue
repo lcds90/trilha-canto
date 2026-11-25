@@ -1,0 +1,950 @@
+<script setup lang="ts">
+import { computed, onUnmounted } from 'vue'
+import { useAudioSynthesizer } from '@/composables/useAudioSynthesizer'
+import { usePitchTracker } from '@/composables/usePitchTracker'
+import { usePlayerStore } from '@/stores/player'
+import { useRoutineStore } from '@/stores/routine'
+import type { BaritoneNoteName } from '@/types'
+
+const playerStore = usePlayerStore()
+const routineStore = useRoutineStore()
+
+// 1. Sintetizador de Referência Tone.js (Tessitura Barítono G2 - E4)
+const {
+  notes: baritoneNotes,
+  targetNote,
+  targetNoteInfo,
+  targetFrequency,
+  isSynthPlaying,
+  isArpeggioPlaying,
+  isDroneActive,
+  activeArpeggioStepIndex,
+  arpeggioSequence,
+  setTargetNote,
+  stepTargetNote,
+  playReferenceNote,
+  playBaritoneArpeggio,
+  toggleSustainedDrone,
+  stopAllAudio,
+} = useAudioSynthesizer('C3')
+
+// 2. Rastreador de Afinação Web Audio API + Pitchfinder (YIN)
+const {
+  isListening,
+  permissionError,
+  detectedFrequency,
+  detectedNoteName,
+  centsOff,
+  clampedCents,
+  rmsVolume,
+  volumeThreshold,
+  isAboveNoiseGate,
+  accuracyStatus,
+  directionHint,
+  feedbackMessage,
+  feedbackColor,
+  inTuneStreakPercent,
+  toggleListening,
+  stopListening,
+  setVolumeThreshold,
+  resetStreak,
+} = usePitchTracker({
+  targetFrequency,
+  initialVolumeThreshold: 0.015,
+})
+
+// Presets rápidos da tessitura de Barítono (G2 a E4)
+const quickBaritonePresets: BaritoneNoteName[] = ['G2', 'A2', 'C3', 'E3', 'G3', 'A3', 'C4', 'E4']
+
+// Posição percentual do ponteiro no medidor (-50 cents = 0%, 0 cents = 50%, +50 cents = 100%)
+const gaugePointerPercent = computed<number>(() => {
+  return ((clampedCents.value + 50) / 100) * 100
+})
+
+// Nível de volume RMS normalizado (0 a 100%) para barra visual do Noise Gate
+const rmsLevelPercent = computed<number>(() => {
+  return Math.min(100, Math.round((rmsVolume.value / 0.12) * 100))
+})
+
+const thresholdMarkerPercent = computed<number>(() => {
+  return Math.min(100, Math.round((volumeThreshold.value / 0.12) * 100))
+})
+
+function handleSelectPreset(note: BaritoneNoteName): void {
+  setTargetNote(note)
+  resetStreak()
+  void playReferenceNote(note, '1n')
+}
+
+function handleTranspose(semitones: number): void {
+  stepTargetNote(semitones)
+  resetStreak()
+  void playReferenceNote(targetNote.value, '0.8n')
+}
+
+function handleMarkVocalizeCompleted(): void {
+  if (playerStore.activeNode && playerStore.activeExercise) {
+    routineStore.toggleExercise(playerStore.activeNode.id, playerStore.activeExercise.id, true)
+  }
+}
+
+// Garante limpeza completa de microfone e áudio ao desmontar o componente
+onUnmounted(() => {
+  stopListening()
+  stopAllAudio()
+})
+</script>
+
+<template>
+  <section class="vocalize-pitch-card" aria-label="Acompanhador de Afinação e Vocalises">
+    <!-- 1. Cabeçalho do Módulo -->
+    <header class="pitch-header">
+      <div class="pitch-title-group">
+        <span class="pitch-icon">🎯</span>
+        <div>
+          <h3 class="pitch-title">Acompanhador de Afinação (Barítono G2–E4)</h3>
+          <p class="pitch-subtitle">
+            Tone.js + Pitchfinder (YIN) • Margem de acerto: <strong>±15 cents</strong>
+          </p>
+        </div>
+      </div>
+
+      <!-- Botão de Microfone (Web Audio API) -->
+      <button
+        type="button"
+        class="mic-toggle-btn"
+        :class="{ listening: isListening }"
+        @click="toggleListening"
+      >
+        <span class="mic-dot" v-if="isListening"></span>
+        <span>{{ isListening ? '⏹ Parar Microfone' : '🎤 Ativar Microfone' }}</span>
+      </button>
+    </header>
+
+    <!-- Alerta de Erro de Permissão de Microfone -->
+    <div v-if="permissionError" class="mic-error-banner" role="alert">
+      <span>⚠️ {{ permissionError }}</span>
+    </div>
+
+    <!-- 2. Seletor de Nota Alvo e Gerador Tone.js (Tessitura Barítono G2 - E4) -->
+    <div class="synthesizer-panel">
+      <div class="target-note-row">
+        <div class="target-note-badge-box">
+          <span class="target-label">NOTA ALVO</span>
+          <div class="target-note-main">
+            <button
+              type="button"
+              class="semitone-btn"
+              :disabled="targetNote === 'G2'"
+              @click="handleTranspose(-1)"
+              title="Descer 1 semitom"
+            >
+              -1 st
+            </button>
+
+            <select
+              class="note-select"
+              :value="targetNote"
+              @change="(e) => handleSelectPreset((e.target as HTMLSelectElement).value as BaritoneNoteName)"
+              aria-label="Selecionar nota alvo na tessitura de Barítono"
+            >
+              <option v-for="item in baritoneNotes" :key="item.note" :value="item.note">
+                {{ item.label }} — {{ item.frequency.toFixed(1) }} Hz
+              </option>
+            </select>
+
+            <button
+              type="button"
+              class="semitone-btn"
+              :disabled="targetNote === 'E4'"
+              @click="handleTranspose(1)"
+              title="Subir 1 semitom"
+            >
+              +1 st
+            </button>
+          </div>
+          <span class="register-tag">{{ targetNoteInfo.registerZone }}</span>
+        </div>
+
+        <!-- Botões de Referência Sonora (Tone.js) -->
+        <div class="tone-actions-group">
+          <button
+            type="button"
+            class="tone-btn primary-tone"
+            :class="{ playing: isSynthPlaying && !isArpeggioPlaying && !isDroneActive }"
+            @click="playReferenceNote(targetNote, '1.2n')"
+            title="Tocar a nota alvo de referência"
+          >
+            🔊 Tocar Nota ({{ targetNote }})
+          </button>
+
+          <button
+            type="button"
+            class="tone-btn"
+            :class="{ playing: isDroneActive }"
+            @click="toggleSustainedDrone(targetNote)"
+            title="Sustentar nota contínua (Drone) para praticar afinação"
+          >
+            {{ isDroneActive ? '⏹ Parar Drone' : '🎹 Sustentar Nota' }}
+          </button>
+
+          <button
+            type="button"
+            class="tone-btn arpeggio-btn"
+            :class="{ playing: isArpeggioPlaying }"
+            @click="playBaritoneArpeggio()"
+            title="Tocar arpejo maior (1-3-5-3-1) dentro da tessitura de Barítono"
+          >
+            {{ isArpeggioPlaying ? '⏹ Parar Arpejo' : '🎶 Arpejo (1-3-5-3-1)' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Chips Rápidos de Notas (G2 a E4) -->
+      <div class="presets-bar">
+        <span class="presets-label">Atalhos Barítono:</span>
+        <div class="preset-chips-wrap">
+          <button
+            v-for="preset in quickBaritonePresets"
+            :key="preset"
+            type="button"
+            class="note-preset-chip"
+            :class="{ active: targetNote === preset }"
+            @click="handleSelectPreset(preset)"
+          >
+            {{ preset }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Visualizador dos Graus do Arpejo quando ativo -->
+      <div v-if="isArpeggioPlaying" class="arpeggio-steps-bar">
+        <span class="arp-title">Sequência do Arpejo:</span>
+        <span
+          v-for="(arpNote, idx) in arpeggioSequence"
+          :key="`${arpNote}-${idx}`"
+          class="arp-step-pill"
+          :class="{ current: activeArpeggioStepIndex === idx }"
+        >
+          {{ arpNote }}
+        </span>
+      </div>
+    </div>
+
+    <!-- 3. Painel Visual de Feedback de Afinação em Tempo Real -->
+    <div
+      class="pitch-feedback-panel"
+      :class="{
+        'status-in-tune': accuracyStatus === 'in-tune',
+        'status-near': accuracyStatus === 'near-flat' || accuracyStatus === 'near-sharp',
+        'status-out': accuracyStatus === 'flat' || accuracyStatus === 'sharp',
+      }"
+    >
+      <!-- Comparativo Numérico: Frequência Alvo vs Frequência Cantada -->
+      <div class="frequency-comparison-grid">
+        <div class="freq-card">
+          <span class="freq-card-label">REFERÊNCIA (TONE.JS)</span>
+          <strong class="freq-card-main">{{ targetNote }}</strong>
+          <span class="freq-card-hz">{{ targetFrequency.toFixed(2) }} Hz</span>
+        </div>
+
+        <!-- Indicador Direcional Central (Subir / Afinado / Descer) -->
+        <div class="direction-indicator-box" :style="{ borderColor: feedbackColor }">
+          <span
+            class="direction-arrow"
+            :style="{ color: feedbackColor }"
+            v-if="directionHint === 'subir'"
+          >
+            ⬆️ SUBIR
+          </span>
+          <span
+            class="direction-arrow"
+            :style="{ color: feedbackColor }"
+            v-else-if="directionHint === 'descer'"
+          >
+            ⬇️ DESCER
+          </span>
+          <span
+            class="direction-arrow"
+            :style="{ color: feedbackColor }"
+            v-else-if="directionHint === 'afinado'"
+          >
+            ✅ AFINADO
+          </span>
+          <span class="direction-arrow muted" v-else>
+            {{ isListening ? '🎙️ CANTE' : '⏸ PAUSADO' }}
+          </span>
+          <span class="cents-pill" :style="{ color: feedbackColor }">
+            {{
+              centsOff !== null
+                ? `${centsOff > 0 ? '+' : ''}${centsOff} cents`
+                : '— cents'
+            }}
+          </span>
+        </div>
+
+        <div class="freq-card">
+          <span class="freq-card-label">SUA VOZ (YIN)</span>
+          <strong class="freq-card-main" :style="{ color: detectedNoteName ? feedbackColor : '#64748b' }">
+            {{ detectedNoteName ?? '—' }}
+          </strong>
+          <span class="freq-card-hz">
+            {{ detectedFrequency !== null ? `${detectedFrequency.toFixed(1)} Hz` : '--- Hz' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Medidor Linear de Cents (-50c a +50c com Zona Verde ±15c) -->
+      <div class="cents-gauge-container">
+        <div class="cents-scale-labels">
+          <span>-50c (Baixo)</span>
+          <span class="in-tune-zone-label">-15c ◄ ZONA VERDE ► +15c</span>
+          <span>+50c (Alto)</span>
+        </div>
+
+        <div class="cents-gauge-track">
+          <!-- Faixa central de acerto (±15 cents = de 35% a 65% da barra de 100 cents) -->
+          <div class="cents-green-zone" title="Margem de acerto: ±15 cents"></div>
+          <!-- Linha central 0 cents -->
+          <div class="cents-center-line"></div>
+
+          <!-- Ponteiro da voz do usuário -->
+          <div
+            v-if="isListening && isAboveNoiseGate && centsOff !== null"
+            class="cents-pointer"
+            :style="{
+              left: `${gaugePointerPercent}%`,
+              backgroundColor: feedbackColor,
+              boxShadow: `0 0 10px ${feedbackColor}`,
+            }"
+          ></div>
+        </div>
+      </div>
+
+      <!-- Mensagem de Diagnóstico em Tempo Real -->
+      <div class="feedback-status-banner" :style="{ borderColor: feedbackColor }">
+        <span class="status-dot" :style="{ backgroundColor: feedbackColor }"></span>
+        <span class="status-text">{{ feedbackMessage }}</span>
+      </div>
+
+      <!-- Barra de Domínio da Nota (Sustentação Afinada) -->
+      <div class="mastery-row">
+        <div class="mastery-header">
+          <span class="mastery-label">🎯 Estabilidade dentro de ±15 cents:</span>
+          <span class="mastery-val">{{ Math.round(inTuneStreakPercent) }}%</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" :style="{ width: `${inTuneStreakPercent}%` }"></div>
+        </div>
+        <button
+          v-if="inTuneStreakPercent >= 100 && !playerStore.activeExercise?.completed"
+          type="button"
+          class="complete-vocalize-btn"
+          @click="handleMarkVocalizeCompleted"
+        >
+          🎉 Meta atingida! Marcar Vocalize como Concluído
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. Controle de Ruído de Fundo (Noise Gate / Threshold no AnalyserNode) -->
+    <footer class="noise-gate-footer">
+      <div class="noise-gate-top">
+        <span class="gate-label">
+          🛡️ Filtro de Ruído (Threshold RMS): <strong>{{ (volumeThreshold * 1000).toFixed(0) }}</strong>
+        </span>
+        <span class="gate-state-tag" :class="{ active: isAboveNoiseGate }">
+          {{ isAboveNoiseGate ? '🟢 Voz Detectada' : '⚪ Ignorando Ruído de Fundo' }}
+        </span>
+      </div>
+
+      <!-- Medidor de Volume de Entrada vs Linha de Corte do Threshold -->
+      <div class="rms-meter-bar">
+        <div class="rms-meter-fill" :class="{ active: isAboveNoiseGate }" :style="{ width: `${rmsLevelPercent}%` }"></div>
+        <div
+          class="rms-threshold-marker"
+          :style="{ left: `${thresholdMarkerPercent}%` }"
+          title="Limite mínimo de volume (Noise Gate)"
+        ></div>
+      </div>
+
+      <input
+        type="range"
+        min="0.004"
+        max="0.08"
+        step="0.002"
+        :value="volumeThreshold"
+        @input="(e) => setVolumeThreshold(Number((e.target as HTMLInputElement).value))"
+        class="threshold-slider"
+        aria-label="Ajustar limite de ruído de fundo do microfone"
+      />
+    </footer>
+  </section>
+</template>
+
+<style scoped>
+.vocalize-pitch-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.pitch-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pitch-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pitch-icon {
+  font-size: 1.35rem;
+}
+
+.pitch-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.pitch-subtitle {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #64748b;
+  margin: 0;
+}
+
+.mic-toggle-btn {
+  background: #0f172a;
+  color: #ffffff;
+  border: 1px solid #0f172a;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mic-toggle-btn:hover {
+  background: #334155;
+}
+
+.mic-toggle-btn.listening {
+  background: #ef4444;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.mic-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffffff;
+  animation: micPulse 1s infinite;
+}
+
+@keyframes micPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.25); }
+}
+
+.mic-error-banner {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ============ Painel do Sintetizador (Tone.js) ============ */
+.synthesizer-panel {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.target-note-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.target-note-badge-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.target-label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: #64748b;
+  letter-spacing: 0.4px;
+}
+
+.target-note-main {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.semitone-btn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 4px 7px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #334155;
+  cursor: pointer;
+}
+
+.semitone-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.semitone-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.note-select {
+  background: #ffffff;
+  border: 1px solid #0f172a;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.register-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.tone-actions-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tone-btn {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #0f172a;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tone-btn:hover {
+  background: #f1f5f9;
+}
+
+.tone-btn.primary-tone {
+  background: #ffe500;
+  border-color: #d4b300;
+  color: #000000;
+}
+
+.tone-btn.playing {
+  background: #8b5cf6;
+  border-color: #7c3aed;
+  color: #ffffff;
+}
+
+.presets-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-top: 1px dashed #e2e8f0;
+  padding-top: 8px;
+}
+
+.presets-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.preset-chips-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.note-preset-chip {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #334155;
+  cursor: pointer;
+}
+
+.note-preset-chip.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffe500;
+}
+
+.arpeggio-steps-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  background: #ede9fe;
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+.arp-title {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #5b21b6;
+}
+
+.arp-step-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #4c1d95;
+  border: 1px solid #c4b5fd;
+}
+
+.arp-step-pill.current {
+  background: #7c3aed;
+  color: #ffffff;
+  border-color: #5b21b6;
+  transform: scale(1.08);
+}
+
+/* ============ Painel de Feedback de Afinação ============ */
+.pitch-feedback-panel {
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.pitch-feedback-panel.status-in-tune {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+.pitch-feedback-panel.status-near {
+  border-color: #eab308;
+  background: #fefce8;
+}
+
+.pitch-feedback-panel.status-out {
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+.frequency-comparison-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.freq-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.freq-card-label {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #64748b;
+}
+
+.freq-card-main {
+  font-size: 1.25rem;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.15;
+}
+
+.freq-card-hz {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.direction-indicator-box {
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 104px;
+}
+
+.direction-arrow {
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+}
+
+.direction-arrow.muted {
+  color: #94a3b8;
+}
+
+.cents-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* ============ Medidor Linear de Cents ============ */
+.cents-gauge-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cents-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.in-tune-zone-label {
+  color: #15803d;
+  font-weight: 800;
+}
+
+.cents-gauge-track {
+  position: relative;
+  height: 16px;
+  background: linear-gradient(
+    90deg,
+    rgba(239, 68, 68, 0.25) 0%,
+    rgba(234, 179, 8, 0.28) 25%,
+    rgba(34, 197, 94, 0.2) 35%,
+    rgba(34, 197, 94, 0.2) 65%,
+    rgba(234, 179, 8, 0.28) 75%,
+    rgba(239, 68, 68, 0.25) 100%
+  );
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+/* Zona Verde de ±15 cents (35% a 65% da escala de -50 a +50) */
+.cents-green-zone {
+  position: absolute;
+  left: 35%;
+  width: 30%;
+  top: 0;
+  bottom: 0;
+  background: rgba(34, 197, 94, 0.35);
+  border-left: 1.5px dashed #16a34a;
+  border-right: 1.5px dashed #16a34a;
+}
+
+.cents-center-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #0f172a;
+  transform: translateX(-50%);
+}
+
+.cents-pointer {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  width: 12px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  transform: translateX(-50%);
+  transition: left 0.06s linear, background-color 0.15s ease;
+}
+
+.feedback-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-text {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+/* ============ Estabilidade / Domínio ============ */
+.mastery-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mastery-header {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.mastery-val {
+  color: #15803d;
+  font-weight: 800;
+}
+
+.mastery-track {
+  width: 100%;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mastery-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+  transition: width 0.15s ease;
+}
+
+.complete-vocalize-btn {
+  margin-top: 4px;
+  background: #22c55e;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ============ Noise Gate Footer ============ */
+.noise-gate-footer {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.noise-gate-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  color: #475569;
+}
+
+.gate-state-tag {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.gate-state-tag.active {
+  color: #15803d;
+}
+
+.rms-meter-bar {
+  position: relative;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.rms-meter-fill {
+  height: 100%;
+  background: #94a3b8;
+  transition: width 0.06s linear;
+}
+
+.rms-meter-fill.active {
+  background: #22c55e;
+}
+
+.rms-threshold-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ef4444;
+}
+
+.threshold-slider {
+  width: 100%;
+  height: 4px;
+  accent-color: #0f172a;
+  cursor: pointer;
+}
+</style>

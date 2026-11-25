@@ -12,6 +12,8 @@ import YouTubePlayer from '@/components/YouTubePlayer.vue'
 import DailyAdvice from '@/components/DailyAdvice.vue'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import MetronomeWidget from '@/components/MetronomeWidget.vue'
+import BreathingStepperModule from '@/components/BreathingStepperModule.vue'
+import VocalizePitchModule from '@/components/VocalizePitchModule.vue'
 import gsap from 'gsap'
 
 const playerStore = usePlayerStore()
@@ -649,6 +651,12 @@ onUnmounted(() => {
 
       <!-- Corpo da Sidebar -->
       <div class="sidebar-body">
+        <!-- MÓDULO INTERATIVO 1: RESPIRAÇÃO E APOIO (STEPPER DIDÁTICO) -->
+        <BreathingStepperModule v-if="activeNode?.id === 'respiracao'" />
+
+        <!-- MÓDULO INTERATIVO 2: VOCALISES E ACOMPANHADOR DE AFINAÇÃO (TONE.JS + PITCHFINDER YIN) -->
+        <VocalizePitchModule v-if="activeNode?.id === 'vocalizes'" />
+
         <!-- 1. METRÔNOMO E TEMPORIZADOR LADO A LADO (ACIMA DO PLAYER) -->
         <MetronomeWidget />
 

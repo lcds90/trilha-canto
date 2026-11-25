@@ -51,3 +51,70 @@ export interface MetronomeConfig {
   soundType: MetronomeSoundType
   volume: number
 }
+
+// ============ MÓDULO 1: RESPIRAÇÃO E APOIO (STEPPER DIDÁTICO) ============
+export type BreathingPhaseType = 'inhale' | 'hold' | 'staccato' | 'exhale'
+
+export interface BreathingStepConfig {
+  id: string
+  stepNumber: number
+  title: string
+  subtitle: string
+  phase: BreathingPhaseType
+  durationSeconds: number
+  staccatoConsonant?: 's' | 'f' | 'x'
+  staccatoBpm?: number
+  instructionHtml: string
+  tip: string
+  referenceVideoUrl?: string
+}
+
+// ============ MÓDULO 2: VOCALISES E ACOMPANHADOR DE AFINAÇÃO ============
+export type BaritoneNoteName =
+  | 'G2'
+  | 'G#2'
+  | 'A2'
+  | 'A#2'
+  | 'B2'
+  | 'C3'
+  | 'C#3'
+  | 'D3'
+  | 'D#3'
+  | 'E3'
+  | 'F3'
+  | 'F#3'
+  | 'G3'
+  | 'G#3'
+  | 'A3'
+  | 'A#3'
+  | 'B3'
+  | 'C4'
+  | 'C#4'
+  | 'D4'
+  | 'D#4'
+  | 'E4'
+
+export interface BaritoneNoteInfo {
+  note: BaritoneNoteName
+  midi: number
+  frequency: number
+  label: string
+  registerZone: 'Grave (Peito)' | 'Médio (Misto/Conforto)' | 'Agudo / Passaggio (Barítono)'
+}
+
+export type PitchAccuracyStatus = 'idle' | 'silent' | 'in-tune' | 'near-flat' | 'flat' | 'near-sharp' | 'sharp'
+
+export type PitchDirectionHint = 'afinado' | 'subir' | 'descer' | 'silencio'
+
+export interface PitchTrackerSnapshot {
+  detectedFrequency: number | null
+  detectedNote: string | null
+  targetNote: BaritoneNoteName
+  targetFrequency: number
+  centsOff: number | null
+  status: PitchAccuracyStatus
+  directionHint: PitchDirectionHint
+  rmsVolume: number
+  isAboveNoiseGate: boolean
+}
+
