@@ -8,7 +8,7 @@ Criar um módulo interativo de exercícios de canto para um PWA. O módulo deve 
 - Pinia (para controle de estado do exercício atual)
 - Web Audio API + Pitchfinder (para detecção de afinação)
 - Tone.js (para tocar a referência das notas)
-
+ 
 # Requisitos do Módulo 1: Respiração e Apoio (Didático)
 
 1. Crie um componente de UI baseado em 'Steps' (usando QStepper do Quasar).
