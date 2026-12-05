@@ -31,3 +31,91 @@ describe('routine — migração para Cadência', () => {
     expect(nodes[0]!.exercises.find(e => e.id === 'resp-1')?.cadence?.seconds).toBe(5)
   })
 })
+
+describe('routine — etapa concluída com ≥1 card', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  it('isNodeDone exige ao menos 1 card concluído', async () => {
+    const { isNodeDone } = await import('./routine')
+    const ex = (completed: boolean) => ({ id: 'x', name: 'x', completed })
+    expect(isNodeDone({ exercises: [] })).toBe(false)
+    expect(isNodeDone({ exercises: [ex(false)] })).toBe(false)
+    expect(isNodeDone({ exercises: [ex(true), ex(false)] })).toBe(true)
+  })
+
+  it('marcar 1 card conclui a etapa e desmarcar reabre', async () => {
+    const { useRoutineStore } = await import('./routine')
+    const store = useRoutineStore()
+    store.toggleExercise('respiracao', 'resp-1')
+    expect(store.nodes[0]!.completed).toBe(true)
+    store.toggleExercise('respiracao', 'resp-1')
+    expect(store.nodes[0]!.completed).toBe(false)
+  })
+
+  it('excluir o único card concluído reabre a etapa', async () => {
+    const { useRoutineStore } = await import('./routine')
+    const store = useRoutineStore()
+    store.toggleExercise('respiracao', 'resp-1')
+    store.removeExercise('respiracao', 'resp-1')
+    expect(store.nodes[0]!.completed).toBe(false)
+  })
+
+  it('adicionar card não reabre etapa já concluída', async () => {
+    const { useRoutineStore } = await import('./routine')
+    const store = useRoutineStore()
+    store.toggleExercise('respiracao', 'resp-1')
+    store.createCard('respiracao', { name: 'Novo' })
+    expect(store.nodes[0]!.completed).toBe(true)
+  })
+
+  it('isAllCompleted ignora etapas vazias e dispara a celebração', async () => {
+    const { nextTick } = await import('vue')
+    const { useRoutineStore } = await import('./routine')
+    const store = useRoutineStore()
+    store.nodes[4]!.exercises = []
+    for (const n of store.nodes.slice(0, 4)) store.toggleExercise(n.id, n.exercises[0]!.id)
+    expect(store.isAllCompleted).toBe(true)
+    await nextTick()
+    expect(store.showCompletionCelebration).toBe(true)
+    for (const n of store.nodes) n.exercises = []
+    expect(store.isAllCompleted).toBe(false)
+  })
+
+  it('completeNode marca todos os cards', async () => {
+    const { useRoutineStore } = await import('./routine')
+    const store = useRoutineStore()
+    store.completeNode('respiracao')
+    expect(store.nodes[0]!.exercises.every(e => e.completed)).toBe(true)
+    expect(store.nodes[0]!.completed).toBe(true)
+  })
+
+  const legacy = () => [{
+    id: 'respiracao', title: 'R', time: '', color: '#ffe500', completed: false,
+    exercises: [{ id: 'a', name: 'A', completed: true }, { id: 'b', name: 'B', completed: false }],
+  }]
+
+  it('recalcula completed salvo com a regra antiga no localStorage', async () => {
+    localStorage.setItem('trilha-canto-routine', JSON.stringify(legacy()))
+    const { useRoutineStore } = await import('./routine')
+    expect(useRoutineStore().nodes[0]!.completed).toBe(true)
+  })
+
+  it('recalcula completed vindo do Firestore', async () => {
+    const firebase = await import('@/lib/firebase')
+    const firestore = await import('firebase/firestore')
+    const { getLocalDayISO } = await import('@/lib/date')
+    ;(firebase.auth as { currentUser: unknown }).currentUser = { uid: 'u' }
+    vi.mocked(firestore.getDoc).mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ routine: legacy(), lastActiveDate: getLocalDayISO() }),
+    } as never)
+    const { useRoutineStore } = await import('./routine')
+    const store = useRoutineStore()
+    await store.syncFromCloud()
+    expect(store.nodes[0]!.completed).toBe(true)
+    ;(firebase.auth as { currentUser: unknown }).currentUser = null
+  })
+})

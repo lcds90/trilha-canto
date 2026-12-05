@@ -140,6 +140,16 @@ const DEFAULT_NODES: RoadmapNode[] = [
   },
 ]
 
+/** Uma etapa conta como concluída quando tem pelo menos 1 card concluído (etapa vazia nunca conclui). */
+export function isNodeDone(node: Pick<RoadmapNode, 'exercises'>): boolean {
+  return node.exercises.some(e => e.completed)
+}
+
+/** Recalcula `completed` de cada etapa (dados salvos com a regra antiga de "todos os cards"). */
+function recomputeCompletion(list: RoadmapNode[]): void {
+  for (const node of list) node.completed = isNodeDone(node)
+}
+
 export const useRoutineStore = defineStore('routine', () => {
   function loadFromStorage(): RoadmapNode[] {
     try {
@@ -165,6 +175,7 @@ export const useRoutineStore = defineStore('routine', () => {
           }
         }
         applyBreathGuide(parsed)
+        recomputeCompletion(parsed)
         return parsed
       }
     } catch (e) {
@@ -186,6 +197,7 @@ export const useRoutineStore = defineStore('routine', () => {
         const data = snapshot.data()
         nodes.value = data.routine
         applyBreathGuide(nodes.value)
+        recomputeCompletion(nodes.value)
         
         const today = getLocalDayISO()
         if (data.lastActiveDate !== today) {
@@ -235,7 +247,8 @@ export const useRoutineStore = defineStore('routine', () => {
   })
 
   const isAllCompleted = computed<boolean>(() => {
-    return nodes.value.length > 0 && nodes.value.every(n => n.completed)
+    const filled = nodes.value.filter(n => n.exercises.length > 0)
+    return filled.length > 0 && filled.every(n => n.completed)
   })
 
   const showCompletionCelebration = ref(false)
@@ -266,7 +279,7 @@ export const useRoutineStore = defineStore('routine', () => {
     } else {
       exercise.completed = !exercise.completed
     }
-    node.completed = node.exercises.every(e => e.completed)
+    node.completed = isNodeDone(node)
     saveToStorage()
   }
 
@@ -275,7 +288,7 @@ export const useRoutineStore = defineStore('routine', () => {
     if (!node) return
     const id = `${nodeId}-${Date.now()}`
     node.exercises.push({ id, name, media: media || [], notes: notes || '', completed: false })
-    node.completed = false
+    node.completed = isNodeDone(node)
     saveToStorage()
   }
 
@@ -283,7 +296,7 @@ export const useRoutineStore = defineStore('routine', () => {
     const node = nodes.value.find(n => n.id === nodeId)
     if (!node) return
     node.exercises = node.exercises.filter(e => e.id !== exerciseId)
-    node.completed = node.exercises.length > 0 && node.exercises.every(e => e.completed)
+    node.completed = isNodeDone(node)
     saveToStorage()
   }
 
@@ -347,7 +360,7 @@ export const useRoutineStore = defineStore('routine', () => {
       id,
       completed: false,
     })
-    node.completed = false
+    node.completed = isNodeDone(node)
     saveToStorage()
     return id
   }
@@ -363,7 +376,7 @@ export const useRoutineStore = defineStore('routine', () => {
     copy.name = `${copy.name} (cópia)`
     copy.completed = false
     node.exercises.splice(idx + 1, 0, copy)
-    node.completed = false
+    node.completed = isNodeDone(node)
     saveToStorage()
     return copy.id
   }
@@ -373,7 +386,7 @@ export const useRoutineStore = defineStore('routine', () => {
     const node = nodes.value.find(n => n.id === nodeId)
     if (!node || node.exercises.some(e => e.id === exercise.id)) return
     node.exercises.splice(Math.min(index, node.exercises.length), 0, exercise)
-    node.completed = node.exercises.every(e => e.completed)
+    node.completed = isNodeDone(node)
     saveToStorage()
   }
 
@@ -382,7 +395,7 @@ export const useRoutineStore = defineStore('routine', () => {
     const node = nodes.value.find(n => n.id === nodeId)
     if (!node) return
     node.exercises.forEach(e => { e.completed = completedIds.includes(e.id) })
-    node.completed = node.exercises.length > 0 && node.exercises.every(e => e.completed)
+    node.completed = isNodeDone(node)
     saveToStorage()
   }
 
@@ -391,7 +404,7 @@ export const useRoutineStore = defineStore('routine', () => {
     const node = nodes.value.find(n => n.id === nodeId)
     if (!node) return
     node.exercises.forEach(e => { e.completed = true })
-    node.completed = node.exercises.length > 0
+    node.completed = isNodeDone(node)
     saveToStorage()
   }
 
