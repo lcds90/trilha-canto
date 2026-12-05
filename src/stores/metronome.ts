@@ -373,7 +373,7 @@ export const useMetronomeStore = defineStore('metronome', () => {
       timerRemaining.value = timerDuration.value
       repetitionTimeoutId = window.setTimeout(() => {
         repetitionTimeoutId = null
-        startTimer()
+        startTimer(true, `Repetição ${currentRepetition.value} de ${timerRepetitions.value}`)
       }, REPETITION_GAP_MS)
       return
     }
@@ -391,7 +391,7 @@ export const useMetronomeStore = defineStore('metronome', () => {
     }
   }
 
-  function startTimer(shouldStartMetronome: boolean = true) {
+  function startTimer(shouldStartMetronome: boolean = true, announcement: string = 'Iniciando') {
     if (isTimerRunning.value) return
 
     // Se o timer atingiu 0 ou está livre, reseta para a duração inicial
@@ -401,8 +401,8 @@ export const useMetronomeStore = defineStore('metronome', () => {
 
     isTimerRunning.value = true
 
-    // Anuncia "Iniciando" com voz
-    voiceCoach.speak('Iniciando')
+    // Anuncia com voz ("Iniciando" ou o número da repetição da Cadência)
+    voiceCoach.speak(announcement)
 
     // Se sincronizado, inicia o áudio do metrônomo
     if (syncWithMetronome.value && shouldStartMetronome && !isPlaying.value) {

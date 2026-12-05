@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
-vi.mock('@/composables/useVoiceCoach', () => ({ useVoiceCoach: () => ({ speak: vi.fn() }) }))
+const speak = vi.fn()
+vi.mock('@/composables/useVoiceCoach', () => ({ useVoiceCoach: () => ({ speak }) }))
 
 class FakeAudioContext {
   currentTime = 0
@@ -141,5 +142,16 @@ describe('metronome — Cadência', () => {
     m.stop()
     vi.advanceTimersByTime(1000)
     expect(m.isTimerRunning).toBe(false)
+  })
+
+  it('anuncia o número da repetição em vez de "Iniciando"', async () => {
+    const m = await store()
+    m.applyCadence(CAD)
+    speak.mockClear()
+    m.startTimer()
+    expect(speak).toHaveBeenLastCalledWith('Iniciando')
+    vi.advanceTimersByTime(2000 + 450)
+    expect(speak).toHaveBeenLastCalledWith('Repetição 2 de 2')
+    expect(speak).toHaveBeenCalledTimes(2)
   })
 })

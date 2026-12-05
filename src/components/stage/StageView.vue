@@ -78,11 +78,21 @@ function selectRelative(delta: number) {
 }
 
 // ============ TIMER CONCLUÍDO ============
+let advanceTimeout: ReturnType<typeof setTimeout> | null = null
+function clearAdvance() {
+  if (advanceTimeout !== null) clearTimeout(advanceTimeout)
+  advanceTimeout = null
+}
 function handleTimerFinished() {
   const n = node.value
   const c = playerStore.activeExercise
   if (n && c) routineStore.toggleExercise(n.id, c.id, true)
-  setTimeout(() => selectRelative(1), 1000)
+  clearAdvance()
+  // Avança a partir do card que terminou; se o usuário trocar de card antes, o watch abaixo cancela
+  advanceTimeout = setTimeout(() => {
+    advanceTimeout = null
+    selectRelative(1)
+  }, 1000)
 }
 
 // ============ ATALHOS GLOBAIS ============
@@ -135,7 +145,8 @@ function onKeydown(e: KeyboardEvent) {
 // Ao trocar de card (ou editar sua Cadência): devolve o metrônomo ao estado do usuário e aplica a Cadência do novo card (se houver)
 watch(
   () => [playerStore.activeExercise?.id, JSON.stringify(playerStore.activeExercise?.cadence ?? null)],
-  () => {
+  (cur, prev) => {
+    if (cur[0] !== prev?.[0]) clearAdvance()
     metronome.releaseCadence()
     const cadence = playerStore.activeExercise?.cadence
     if (cadence) metronome.applyCadence(cadence)
@@ -151,6 +162,7 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   metronome.removeTimerFinishListener(handleTimerFinished)
   metronome.releaseCadence()
+  clearAdvance()
 })
 </script>
 
