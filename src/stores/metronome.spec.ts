@@ -109,4 +109,37 @@ describe('metronome — Cadência', () => {
     m.setBpm(110)
     expect(m.currentAsCadence()).toEqual({ bpm: 110, beatsPerMeasure: 3, seconds: 2, repetitions: 2 })
   })
+
+  it('releaseCadence sem Cadência ativa não para o metrônomo/timer livre do usuário', async () => {
+    const m = await store()
+    m.start()
+    m.startTimer()
+    vi.advanceTimersByTime(3000)
+    const remaining = m.timerRemaining
+    m.releaseCadence()
+    expect(m.isPlaying).toBe(true)
+    expect(m.isTimerRunning).toBe(true)
+    expect(m.timerRemaining).toBe(remaining)
+  })
+
+  it('pausar durante a pausa entre repetições cancela a próxima', async () => {
+    const m = await store()
+    m.applyCadence(CAD)
+    m.startTimer()
+    vi.advanceTimersByTime(2000)
+    m.toggleTimer() // no intervalo de 450 ms
+    vi.advanceTimersByTime(1000)
+    expect(m.isTimerRunning).toBe(false)
+    expect(m.currentRepetition).toBe(2)
+  })
+
+  it('stop durante a pausa entre repetições cancela a próxima', async () => {
+    const m = await store()
+    m.applyCadence(CAD)
+    m.startTimer()
+    vi.advanceTimersByTime(2000)
+    m.stop()
+    vi.advanceTimersByTime(1000)
+    expect(m.isTimerRunning).toBe(false)
+  })
 })

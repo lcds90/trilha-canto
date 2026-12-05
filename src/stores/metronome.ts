@@ -339,6 +339,7 @@ export const useMetronomeStore = defineStore('metronome', () => {
   }
 
   function stop() {
+    clearRepetitionTimeout()
     stopMetronomeAudio()
     if (syncWithMetronome.value && isTimerRunning.value) {
       pauseTimer(false)
@@ -440,7 +441,8 @@ export const useMetronomeStore = defineStore('metronome', () => {
   }
 
   function toggleTimer() {
-    if (isTimerRunning.value) {
+    // A pausa entre repetições conta como "rodando": pausar cancela a próxima repetição
+    if (isTimerRunning.value || repetitionTimeoutId !== null) {
       pauseTimer()
     } else {
       startTimer()
@@ -477,6 +479,8 @@ export const useMetronomeStore = defineStore('metronome', () => {
 
   /** Para tudo e devolve o metrônomo ao estado anterior à Cadência. */
   function releaseCadence() {
+    // Sem Cadência ativa não há o que restaurar: preserva metrônomo/timer livres do usuário
+    if (!cadenceSnapshot && !cadenceActive.value) return
     clearRepetitionTimeout()
     pauseTimer()
     stopMetronomeAudio()
