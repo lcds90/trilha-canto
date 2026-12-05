@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { getLocalDayISO } from '@/lib/date'
-import { useRoutineStore } from '@/stores/routine'
+import { useRoutineStore, exerciseDuration } from '@/stores/routine'
 import { useStreakStore } from '@/stores/streak'
 import { useAuthStore } from '@/stores/auth'
 import { usePlayerStore } from '@/stores/player'
@@ -52,9 +52,25 @@ watch(needRefresh, v => { if (v) refreshVersion() })
 
 // Ofensiva: o dia conta assim que pelo menos 1 etapa for concluída
 // (e o registro do dia é atualizado a cada nova etapa concluída)
+// Também guarda os cards concluídos no dia, para o detalhe no histórico da ofensiva
+// (só os nomes, agrupados por etapa, para ocupar pouco no Firestore)
+function doneCards(): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  for (const n of routineStore.nodes) {
+    const names = n.exercises.filter(e => e.completed && !e.archived).map(e => e.name)
+    if (names.length) out[n.id] = names
+  }
+  return out
+}
 watch(
-  () => routineStore.nodes.filter(n => n.completed).map(n => n.id).join(','),
-  joined => streakStore.syncToday(joined ? joined.split(',') : [], routineStore.totalDuration),
+  () => JSON.stringify([routineStore.nodes.filter(n => n.completed).map(n => n.id), doneCards()]),
+  () => {
+    const nodes = routineStore.nodes.filter(n => n.completed).map(n => n.id)
+    // Tempo estimado: só os vídeos dos cards concluídos (não arquivados)
+    const seconds = routineStore.nodes.reduce((sum, n) =>
+      sum + n.exercises.filter(e => e.completed && !e.archived).reduce((s, e) => s + exerciseDuration(e), 0), 0)
+    streakStore.syncToday(nodes, seconds, doneCards())
+  },
   { immediate: true },
 )
 </script>

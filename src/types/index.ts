@@ -74,7 +74,17 @@ export interface DayRecord {
   date: string            // Formato 'YYYY-MM-DD'
   completedNodes: string[] // IDs dos nós completados nesse dia
   totalDuration: number   // Duração total praticada em segundos
+  /**
+   * Cards concluídos no dia: nomes por id de etapa (foto do momento; o card pode ser
+   * renomeado ou excluído depois). Registrado a partir da v1.24 e mantido só nos
+   * últimos 90 dias, para o documento do Firestore não crescer sem limite.
+   */
+  cards?: DayCards
+  /** true quando totalDuration soma só os vídeos dos cards concluídos (regra da v1.24); antes somava a rotina inteira */
+  durationFromCards?: true
 }
+
+export type DayCards = Record<string, string[]>
 
 export interface AIAnalysis {
   feedback: string        // Texto da análise da IA

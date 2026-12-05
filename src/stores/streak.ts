@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { DayRecord } from '@/types'
+import type { DayRecord, DayCards } from '@/types'
 
 const STORAGE_KEY = 'trilha-canto-streak'
 import { getLocalDayISO as getTodayISO, getLocalDayISO } from '@/lib/date'
@@ -9,6 +9,15 @@ function getDaysDiff(date1: string, date2: string): number {
   const d1 = new Date(date1).getTime()
   const d2 = new Date(date2).getTime()
   return Math.round((d2 - d1) / (1000 * 60 * 60 * 24))
+}
+
+/** Dias mantendo o detalhe dos cards; os mais antigos guardam só etapas e tempo. */
+export const CARDS_RETENTION_DAYS = 90
+
+/** Remove `cards` dos registros com mais de CARDS_RETENTION_DAYS dias (muta e devolve). */
+export function pruneCards(history: DayRecord[], today: string = getTodayISO()): DayRecord[] {
+  for (const r of history) if (r.cards && getDaysDiff(r.date, today) >= CARDS_RETENTION_DAYS) delete r.cards
+  return history
 }
 
 export const useStreakStore = defineStore('streak', () => {
@@ -65,6 +74,7 @@ export const useStreakStore = defineStore('streak', () => {
   }
 
   function saveHistory(): void {
+    pruneCards(history.value)
     localStorage.setItem(STORAGE_KEY, JSON.stringify(history.value))
     saveToCloud()
   }
@@ -124,23 +134,26 @@ export const useStreakStore = defineStore('streak', () => {
   })
 
   // ============ ACTIONS ============
-  function recordPractice(completedNodes: string[], totalDuration: number): void {
+  function recordPractice(completedNodes: string[], totalDuration: number, cards?: DayCards): void {
     const today = getTodayISO()
     const existing = history.value.find(d => d.date === today)
     if (existing) {
       existing.completedNodes = completedNodes
       existing.totalDuration = totalDuration
+      if (cards) existing.cards = cards
+      existing.durationFromCards = true
     } else {
-      history.value.push({ date: today, completedNodes, totalDuration })
+      history.value.push({ date: today, completedNodes, totalDuration, durationFromCards: true, ...(cards ? { cards } : {}) })
     }
     history.value.sort((a, b) => a.date.localeCompare(b.date))
     saveHistory()
   }
 
   /** Regra da ofensiva: o dia conta com pelo menos 1 etapa concluída. */
-  function syncToday(completedNodes: string[], totalDuration: number): void {
+  function syncToday(completedNodes: string[], totalDuration: number, cards?: DayCards): void {
+    // Sem etapa concluída não grava (nem sobrescreve o registro do dia)
     if (completedNodes.length === 0) return
-    recordPractice(completedNodes, totalDuration)
+    recordPractice(completedNodes, totalDuration, cards)
   }
 
   return {

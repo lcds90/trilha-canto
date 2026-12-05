@@ -55,7 +55,7 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 | **Cena, UI & Design** | `context/11-component-roadmap-scene.md` | Mapa interativo GSAP + SVG Bezier, lista lateral e modo compacto | Ao mexer em `src/components/RoadmapScene.vue` |
 | **Cena, UI & Design** | `context/12-component-exercise-modal.md` | Modal de exercícios, mídias e análise com IA | Ao mexer em `src/components/ExerciseModal.vue` |
 | **Cena, UI & Design** | `context/13-component-player-controls.md` | Sidebar do player, modo de edição, atalhos e transporte | Ao mexer em `src/components/PlayerControls.vue` |
-| **Cena, UI & Design** | `context/14-component-streak-panel.md` | Painel de ofensiva e grid de 30 dias | Ao mexer em `src/components/StreakPanel.vue` |
+| **Cena, UI & Design** | `context/14-component-streak-history-modal.md` | Modal de ofensiva: calendário mensal, detalhe do dia, frases de incentivo | Ao mexer em `src/components/StreakHistoryModal.vue`, `src/data/streakPhrases.ts` ou no botão de ofensiva do `AppHeader` |
 | **Cena, UI & Design** | `context/18-design-system.md` | Paleta dark (`#080816`), glassmorphism, cores de estado e CSS | Antes de estilizar ou criar qualquer componente visual |
 | **Áudio & Módulos Vocais** | `context/24-modulos-respiracao-e-afinacao.md` | Stepper de respiração, síntese Tone.js (G2–E4) e Pitchfinder YIN | Ao mexer em `BreathingStepperModule.vue`, `VocalizePitchModule.vue`, `useAudioSynthesizer.ts` ou `usePitchTracker.ts` |
 | **Firebase & IA** | `context/04-firebase.md` | Inicialização Firebase App, Auth, Firestore e env `VITE_` | Ao mexer em `src/lib/firebase.ts` ou regras de conexão |

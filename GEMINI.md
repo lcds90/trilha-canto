@@ -148,8 +148,9 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Streak (Ofensiva)
 - Dias consecutivos de prática (current + recorde)
-- Calendário visual dos últimos 30 dias (grid 7x~5)
-- Animação de pulso no emoji de fogo
+- Botão no header (`AppHeader.vue`): chama SVG acesa e tremulando quando hoje já conta, etapas concluídas em verde e tooltip com recorde/total
+- Modal `StreakHistoryModal.vue`: calendário mensal navegável (setas/PageUp/PageDown), detalhe do dia (etapas, cards concluídos por etapa — recolhidos por padrão —, tempo estimado e sequência), frase de incentivo com o nome do usuário (90 frases em `src/data/streakPhrases.ts`, 3 por dia) e rajada de 🔥/🚀 ao passar o mouse na chama
+- `DayRecord.cards` guarda os nomes dos cards concluídos por etapa (podados após 90 dias); `totalDuration` soma só os vídeos dos cards concluídos (`durationFromCards`)
 - O dia conta assim que **pelo menos 1 etapa** for concluída (`streakStore.syncToday`, observado em `App.vue`); novas etapas atualizam o registro do dia
 - Persiste em localStorage e no Firestore; ao logar, `syncFromCloud` **mescla** (dias só locais são preservados e enviados para a nuvem)
 
@@ -193,7 +194,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
     ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades)
     ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
     ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts
-    ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
+    ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakHistoryModal.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
     ├── App.vue, main.ts, router/index.ts
 ```
 
@@ -209,7 +210,7 @@ Para atender múltiplos agentes de IA (Gemini/Antigravity e Claude Code) sem inf
 3. **`context/01..24-*.md` (Camada 3 — Especificação Modular):** Documentação técnica por domínio, lida apenas quando o agente atua no módulo correspondente:
    - **Arquitetura, Config, Types & Layout:** `01-arquitetura.md`, `02-configuracao.md`, `03-types.md`, `15-app-vue.md`, `16-main-ts.md`
    - **Stores Pinia:** `06-store-routine.md`, `07-store-player.md`, `08-store-streak.md`, `09-store-ai-usage.md`, `20-store-auth.md`, `22-store-metronome.md`
-   - **Componentes & Design:** `11-component-roadmap-scene.md`, `12-component-exercise-modal.md`, `13-component-player-controls.md`, `14-component-streak-panel.md`, `18-design-system.md`
+   - **Componentes & Design:** `11-component-roadmap-scene.md`, `12-component-exercise-modal.md`, `13-component-player-controls.md`, `14-component-streak-history-modal.md`, `18-design-system.md`
    - **Módulos de Áudio, Respiração & Afinação:** `24-modulos-respiracao-e-afinacao.md`
    - **Firebase & IA:** `04-firebase.md`, `05-firebase-ai.md`
    - **PWA & Responsividade:** `23-pwa-e-responsividade.md`

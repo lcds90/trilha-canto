@@ -87,3 +87,17 @@ describe('streak — sync com a nuvem ao logar', () => {
     expect(fb.setDoc).not.toHaveBeenCalled()
   })
 })
+
+describe('streak — detalhe dos cards', () => {
+  it('mantém os cards só nos últimos 90 dias', async () => {
+    const { pruneCards } = await import('./streak')
+    const h = [
+      { date: '2026-09-05', completedNodes: ['a'], totalDuration: 60, cards: { a: ['velho'] } },
+      { date: '2026-09-07', completedNodes: ['a'], totalDuration: 60, cards: { a: ['recente'] } },
+    ]
+    pruneCards(h, '2026-12-05')
+    expect(h[0]).not.toHaveProperty('cards')
+    expect(h[0]!.completedNodes).toEqual(['a'])
+    expect(h[1]!.cards).toEqual({ a: ['recente'] })
+  })
+})

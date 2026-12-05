@@ -150,6 +150,16 @@ function recomputeCompletion(list: RoadmapNode[]): void {
   for (const node of list) node.completed = isNodeDone(node)
 }
 
+/** Duração dos vídeos de um card, em segundos (0 para cards sem vídeo). */
+export function exerciseDuration(exercise: Exercise): number {
+  if (exercise.media && exercise.media.length > 0) {
+    return exercise.media.reduce((acc, m) => acc + (m.duration || 0), 0)
+  } else if (exercise.videos && exercise.videos.length > 0) {
+    return exercise.videos.reduce((acc, v) => acc + (v.duration || 0), 0)
+  }
+  return exercise.videoDuration || 0
+}
+
 export const useRoutineStore = defineStore('routine', () => {
   function loadFromStorage(): RoadmapNode[] {
     try {
@@ -233,15 +243,7 @@ export const useRoutineStore = defineStore('routine', () => {
   const totalDuration = computed<number>(() => {
     let sum = 0
     for (const node of nodes.value) {
-      for (const exercise of node.exercises) {
-        if (exercise.media && exercise.media.length > 0) {
-          sum += exercise.media.reduce((acc, m) => acc + (m.duration || 0), 0)
-        } else if (exercise.videos && exercise.videos.length > 0) {
-          sum += exercise.videos.reduce((acc, v) => acc + (v.duration || 0), 0)
-        } else if (exercise.videoDuration) {
-          sum += exercise.videoDuration
-        }
-      }
+      for (const exercise of node.exercises) sum += exerciseDuration(exercise)
     }
     return sum
   })

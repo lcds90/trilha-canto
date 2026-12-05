@@ -13,6 +13,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.24.0',
+    date: '2026-12-05',
+    items: [
+      'A ofensiva agora abre numa janela com o calendário do mês: navegue entre os meses e toque num dia para ver o que praticou.',
+      'Veja as etapas e os exercícios concluídos em cada dia (toque na etapa para abrir a lista), o tempo estimado e em que ponto da sequência você estava.',
+      'O tempo do dia agora soma só os vídeos dos exercícios que você concluiu.',
+      'Frases de incentivo com o seu nome, que mudam todo dia, e foguinhos ao passar o mouse na chama.',
+      'No topo, a chama fica acesa quando o dia já conta e, ao passar o mouse, mostra seu recorde e o total de dias praticados.',
+    ],
+  },
+  {
     version: '1.23.0',
     date: '2026-12-05',
     items: [

@@ -150,6 +150,11 @@ Foram adicionadas funções para sincronizar a ofensiva no Firestore quando o us
 - `syncFromCloud()`: Busca o histórico em `users/{uid}` e **mescla** com o local: dias da nuvem prevalecem, dias só locais (ex.: etapa concluída antes do auth terminar de carregar) são mantidos e regravados na nuvem. Se nada local faltava na nuvem, não regrava.
 - `saveToCloud()`: Salva o histórico atual na nuvem, acionado automaticamente a cada chamada de `saveHistory()`.
 
+## Cards do dia e tempo (v1.24.0)
+- `syncToday(nodes, seconds, cards?)` / `recordPractice(...)` gravam também `cards` (`Record<nodeId, string[]>`, nomes dos cards concluídos) e marcam `durationFromCards: true`. `App.vue` calcula `seconds` somando `exerciseDuration` (routine.ts) dos cards concluídos e não arquivados.
+- `pruneCards(history, today?)` (chamado em `saveHistory`) remove `cards` de registros com 90+ dias (`CARDS_RETENTION_DAYS`), mantendo o documento do Firestore pequeno (~50 KB).
+- Sem etapa concluída, `syncToday` não grava nem sobrescreve o registro do dia.
+
 ## Regra da Ofensiva (1 etapa basta)
 - `syncToday(completedNodes, totalDuration)`: registra o dia se houver **pelo menos 1 etapa concluída** (lista vazia não registra); chamadas repetidas no mesmo dia atualizam o registro sem duplicar.
 - `App.vue` observa os IDs das etapas concluídas (`immediate: true`) e chama `syncToday`. O reset diário (`resetDaily`) roda no setup **antes** desse watch, para não contar progresso de ontem no dia novo.

@@ -8,7 +8,7 @@ import { usePlayerStore } from '@/stores/player'
 import { usePwa } from '@/composables/usePwa'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import { useTheme, type ThemePreference } from '@/composables/useTheme'
-import StreakPanel from '@/components/StreakPanel.vue'
+import StreakHistoryModal from '@/components/StreakHistoryModal.vue'
 import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
 import CuratorPanel from '@/components/CuratorPanel.vue'
 import ReleaseNotesModal from '@/components/ReleaseNotesModal.vue'
@@ -27,6 +27,11 @@ const playerStore = usePlayerStore()
 const stagesTotal = computed(() => routineStore.nodes.length)
 const stagesDone = computed(() => routineStore.nodes.filter(n => n.completed).length)
 const litToday = computed(() => stagesTotal.value > 0 && stagesDone.value === stagesTotal.value)
+// Chama acesa quando o dia de hoje já conta para a ofensiva (≥1 etapa concluída)
+const flameLit = computed(() => !!streakStore.todayRecord)
+const plural = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`
+const streakTip = computed(() =>
+  `Recorde: ${plural(streakStore.longestStreak)} · ${plural(streakStore.history.length)} ${streakStore.history.length === 1 ? 'praticado' : 'praticados'} no total`)
 const streakText = computed(() => {
   const n = streakStore.currentStreak
   if (n === 0) return 'Comece hoje'
@@ -97,12 +102,12 @@ function openShortcuts() {
 }
 
 const streakBtn = ref<HTMLElement | null>(null)
-const streakPop = ref<HTMLElement | null>(null)
 const accountEl = ref<HTMLElement | null>(null)
 function onDocPointerDown(e: PointerEvent) {
-  if (!openPanel.value) return
+  // A ofensiva é um modal: ele mesmo cuida do fechamento
+  if (!openPanel.value || openPanel.value === 'streak') return
   const t = e.target as Node
-  const inside = [streakBtn.value, streakPop.value, accountEl.value].some(el => el?.contains(t))
+  const inside = [streakBtn.value, accountEl.value].some(el => el?.contains(t))
   if (!inside) close()
 }
 function onKey(e: KeyboardEvent) {
@@ -150,13 +155,14 @@ const SHORTCUTS: Array<[string, string]> = [
         type="button"
         class="streak-pill"
         :class="{ lit: litToday }"
-        :aria-expanded="streakOpen"
-        :aria-label="`Ofensiva: ${streakText}. Hoje: ${stagesDone} de ${stagesTotal} etapas.`"
+        aria-haspopup="dialog"
+        :aria-label="`Ofensiva: ${streakText}. Hoje: ${stagesDone} de ${stagesTotal} etapas. ${streakTip}.`"
         @click="toggle('streak')"
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" :fill="litToday ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5" /></svg>
+        <svg class="flame" :class="{ on: flameLit }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-7 0-3-1.6-5.4-3.3-7.2-.4 1.6-1.3 2.7-2.7 3.2.3-3.3-1-6.4-3.5-9-.1 3-1.4 5-3.1 6.9C4.9 10.4 5 12.4 5 15c0 4.3 3 7 7 7Z" /></svg>
         <strong>{{ streakText }}</strong>
-        <span class="today">hoje {{ stagesDone }}/{{ stagesTotal }}</span>
+        <span class="today">hoje <b class="done-n" :class="{ some: stagesDone > 0 }">{{ stagesDone }}</b>/{{ stagesTotal }}</span>
+        <span class="pill-tip" role="tooltip">{{ streakTip }}</span>
       </button>
 
       <button
@@ -229,9 +235,7 @@ const SHORTCUTS: Array<[string, string]> = [
       </div>
     </div>
 
-    <div v-if="streakOpen" ref="streakPop" class="popover streak-pop">
-      <StreakPanel />
-    </div>
+    <StreakHistoryModal v-if="streakOpen" @close="close" />
 
     <PlaylistImportModal v-if="showImport" @close="showImport = false" @done="onImported" />
     <CuratorPanel v-if="showCurator" @close="showCurator = false" />
@@ -279,6 +283,21 @@ const SHORTCUTS: Array<[string, string]> = [
 .streak-pill.lit svg { color: var(--accent-ink); }
 .streak-pill .today { padding-left: 8px; border-left: 1px solid var(--line-2); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .streak-pill.lit .today { color: var(--ok-ink); }
+.streak-pill .done-n { font-weight: 700; color: var(--text-soft); }
+.streak-pill .done-n.some { color: var(--ok-ink); }
+/* Chama acesa: laranja com leve tremular (sem animação em reduzir movimento) */
+.streak-pill svg.flame.on { color: #fb923c; fill: rgb(251 146 60 / 0.3); transform-origin: 50% 90%; animation: flicker 1.6s ease-in-out infinite; }
+@keyframes flicker {
+  0%, 100% { transform: scale(1) rotate(0deg); filter: drop-shadow(0 0 0 rgb(251 146 60 / 0)); }
+  30% { transform: scale(1.12, 1.18) rotate(-4deg); filter: drop-shadow(0 1px 3px rgb(251 146 60 / 0.55)); }
+  60% { transform: scale(0.96, 1.04) rotate(3deg); }
+}
+@media (prefers-reduced-motion: reduce) { .streak-pill svg.flame.on { animation: none; } }
+/* Tooltip com recorde e total (hover e foco de teclado) */
+.streak-pill { position: relative; }
+.pill-tip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 50; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); color: var(--text-soft); font-size: var(--fs-label); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -4px); transition: opacity .15s ease-out, transform .15s ease-out; }
+@media (hover: hover) { .streak-pill:hover .pill-tip { opacity: 1; transform: translate(-50%, 0); transition-delay: .3s; } }
+.streak-pill:focus-visible .pill-tip { opacity: 1; transform: translate(-50%, 0); }
 /* Atalhos só fazem sentido com teclado */
 @media (pointer: coarse), (max-width: 640px) { .icon-btn.shortcuts-btn { display: none; } }
 .icon-btn {
@@ -333,9 +352,6 @@ const SHORTCUTS: Array<[string, string]> = [
   position: absolute; right: 24px; top: 64px; width: min(360px, calc(100vw - 32px)); padding: 14px; border-radius: 14px;
   background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop);
 }
-.streak-pop :deep(.streak-count) { color: var(--text-strong); }
-.streak-pop :deep(.calendar-day:not(.practiced)) { background: var(--surface-2); }
-.streak-pop :deep(.streak-label), .streak-pop :deep(.streak-stats) { color: var(--text-muted); }
 .import-toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 110; padding: 10px 16px; border-radius: 10px;
   background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); font-size: var(--fs-label);

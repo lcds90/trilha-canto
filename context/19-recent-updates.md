@@ -2,6 +2,11 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Modal de ofensiva com histórico (2026-12-05)
+- `StreakPanel.vue` (popover com 30 dias) substituído por `StreakHistoryModal.vue` (contexto 14): calendário mensal fixo + detalhe do dia rolável, cards por etapa expansíveis, frases de incentivo (`src/data/streakPhrases.ts`) e rajada de emojis na chama.
+- `DayRecord` ganhou `cards` (podados após 90 dias) e `durationFromCards`; o tempo do dia passou a somar só os vídeos dos cards concluídos (antes somava a rotina inteira, inclusive não feitos/arquivados). `exerciseDuration` extraída em `routine.ts`.
+- `AppHeader.vue`: chama acesa/tremulando, contagem de etapas em verde e tooltip `.pill-tip` com recorde/total.
+
 ## Filtro/arquivamento de cards e cabeçalho compacto (2026-12-05)
 - `CardList.vue`: filtro persistido em `localStorage` (`trilha-canto:card-filters`: hideDone, archived, video/media exclusivos) e arquivar com desfazer (`routineStore.setArchived`, campo `archived` em `Exercise`); modo de edição ignora o filtro.
 - `StageView.vue`: no desktop (≥901px) o `.stage-head` ficou compacto; `.progress-txt` removido, a contagem virou `.progress-tip` (tooltip em hover/focus da barra) e entra no `aria-label` dos segmentos. Badge da aba Sugestões removido.
