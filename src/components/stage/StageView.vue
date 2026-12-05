@@ -327,7 +327,7 @@ onUnmounted(() => {
         <span class="mb-time">{{ timerLabel }}</span>
         <span class="mb-txt">
           <strong>{{ practicing ? 'Pausar' : playerStore.activeExercise?.completed ? 'Praticar novamente' : 'Praticar' }}</strong>
-          <small>{{ cardPos }} de {{ total }} · {{ playerStore.activeExercise?.name ?? '' }}</small>
+          <small>{{ cardPos }} de {{ total }}</small>
         </span>
       </button>
       <button type="button" class="mb-check" :class="{ done: playerStore.activeExercise?.completed }" :aria-pressed="!!playerStore.activeExercise?.completed" :aria-label="playerStore.activeExercise?.completed ? 'Desmarcar exercício' : 'Marcar exercício como concluído'" @click="toggleActiveDone">✓</button>
@@ -437,6 +437,18 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   .mb-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
   .mb-txt strong { font-size: var(--fs-title); }
   .mb-txt small { font-size: var(--fs-label); opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Botão de prática fluido: tempo e texto encolhem com a largura disponível (ex.: Galaxy S23, 360px) */
+  .mb-play { container-type: inline-size; justify-content: center; } /* grupo tempo+texto centralizado: sem sobra só à direita */
+  .mb-txt strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @container (max-width: 220px) {
+    .mb-time { font-size: clamp(18px, 11cqi, 26px); }
+    .mb-txt strong { font-size: clamp(13px, 7.5cqi, 17px); white-space: normal; line-height: 1.1; }
+  }
+  @media (max-width: 420px) {
+    .mobile-bar { gap: 6px; padding-left: 10px; padding-right: 10px; }
+    .mb-arrow, .mb-check { width: 42px; }
+    .mb-play { gap: 10px; padding: 0 12px; }
+  }
   /* Prática primeiro, lista depois, dica por último (dica vive dentro da coluna da lista) */
   .cols { flex-direction: column; align-items: stretch; }
   .col-main { order: -1; flex: none; }

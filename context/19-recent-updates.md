@@ -187,6 +187,7 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - Quando a etapa ativa já está concluída, os destaques de "selecionado" passam do amarelo (`--accent`) para o verde (`--ok`) sem perder ênfase: nó do mapa com aro duplo e halo `glowOk`, `.stage-num.done`, `.seg.done.current`, `.card.selected.done`, `.instruction.done`, `.advice-title.done`, `.avatar.done` e `AppLogo` com prop `done`.
 - Foco de teclado dentro de card concluído usa verde escuro `#15803D`.
 - Botão Praticar (desktop e barra mobile) vira "Praticar novamente" em verde quando o card já foi feito.
+- Barra de prática mobile: botão fluido (container query) com tempo e texto que encolhem/quebram em telas estreitas (ex.: Galaxy S23), setas e check de 42px até 420px, conteúdo centralizado e subtítulo reduzido a "N de M".
 - `.btn-new` e `.btn-edit` (inclusive "Pronto") ficaram neutros; a tecla `H` do cabeçalho deixou de ser amarela.
 
 ## Nova versão bloqueia o app
