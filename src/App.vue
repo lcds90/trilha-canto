@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { getLocalDayISO } from '@/lib/date'
 import { useRoutineStore } from '@/stores/routine'
 import { useStreakStore } from '@/stores/streak'
@@ -41,21 +41,22 @@ const blockForNewVersion = computed(() =>
 // Busca o número da nova versão para exibir na tela de atualização
 watch(needRefresh, v => { if (v) refreshVersion() })
 
-// Registra a ofensiva quando todas as etapas do dia forem concluídas
-watch(() => routineStore.isAllCompleted, done => {
-  if (done) {
-    const ids = routineStore.nodes.filter(n => n.completed).map(n => n.id)
-    streakStore.recordPractice(ids, routineStore.totalDuration)
-  }
-})
-
-onMounted(() => {
+// Reset diário antes do watch da ofensiva (evita contar progresso de ontem hoje)
+{
   const today = getLocalDayISO()
   if (localStorage.getItem('trilha-canto-last-active') !== today) {
     routineStore.resetDaily()
     localStorage.setItem('trilha-canto-last-active', today)
   }
-})
+}
+
+// Ofensiva: o dia conta assim que pelo menos 1 etapa for concluída
+// (e o registro do dia é atualizado a cada nova etapa concluída)
+watch(
+  () => routineStore.nodes.filter(n => n.completed).map(n => n.id).join(','),
+  joined => streakStore.syncToday(joined ? joined.split(',') : [], routineStore.totalDuration),
+  { immediate: true },
+)
 </script>
 
 <template>

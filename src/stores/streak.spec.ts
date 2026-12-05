@@ -1,0 +1,89 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+
+const fb = vi.hoisted(() => ({
+  auth: { currentUser: null as null | { uid: string } },
+  getDoc: vi.fn(),
+  setDoc: vi.fn(),
+}))
+vi.mock('@/lib/firebase', () => ({ db: {}, auth: fb.auth }))
+vi.mock('firebase/firestore', () => ({ doc: vi.fn(), getDoc: fb.getDoc, setDoc: fb.setDoc }))
+
+describe('streak — ofensiva com etapas concluídas', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    fb.auth.currentUser = null
+    fb.getDoc.mockReset()
+    fb.setDoc.mockReset()
+  })
+
+  it('1 etapa concluída já conta a ofensiva do dia', async () => {
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    s.syncToday(['respiracao'], 600)
+    expect(s.currentStreak).toBe(1)
+    expect(s.todayRecord?.completedNodes).toEqual(['respiracao'])
+  })
+
+  it('nenhuma etapa concluída não registra o dia', async () => {
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    s.syncToday([], 600)
+    expect(s.currentStreak).toBe(0)
+    expect(s.todayRecord).toBeUndefined()
+  })
+
+  it('novas etapas atualizam o registro do dia sem duplicar', async () => {
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    s.syncToday(['respiracao'], 600)
+    s.syncToday(['respiracao', 'aquecimento'], 600)
+    expect(s.history).toHaveLength(1)
+    expect(s.todayRecord?.completedNodes).toEqual(['respiracao', 'aquecimento'])
+  })
+})
+
+describe('streak — sync com a nuvem ao logar', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    fb.auth.currentUser = null
+    fb.getDoc.mockReset()
+    fb.setDoc.mockReset()
+  })
+
+  it('preserva o dia registrado localmente antes do login e sobe para a nuvem', async () => {
+    const { getLocalDayISO } = await import('@/lib/date')
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    s.syncToday(['respiracao'], 600) // antes do login: só local
+    await new Promise(r => setTimeout(r, 0)) // deixa o saveToCloud (sem usuário) terminar
+    const today = getLocalDayISO()
+
+    fb.auth.currentUser = { uid: 'u1' }
+    fb.getDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ streak: [{ date: '2026-01-01', completedNodes: ['x'], totalDuration: 1 }] }),
+    })
+    await s.syncFromCloud()
+
+    expect(s.history.map(d => d.date)).toEqual(['2026-01-01', today])
+    expect(fb.setDoc).toHaveBeenCalledTimes(1)
+    expect(fb.setDoc.mock.calls[0]![1].streak.map((d: { date: string }) => d.date)).toEqual(['2026-01-01', today])
+  })
+
+  it('nuvem com tudo que há localmente: só adota, sem regravar', async () => {
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    fb.auth.currentUser = { uid: 'u1' }
+    fb.getDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ streak: [{ date: '2026-01-01', completedNodes: ['x'], totalDuration: 1 }] }),
+    })
+    await s.syncFromCloud()
+    expect(s.history.map(d => d.date)).toEqual(['2026-01-01'])
+    expect(fb.setDoc).not.toHaveBeenCalled()
+  })
+})

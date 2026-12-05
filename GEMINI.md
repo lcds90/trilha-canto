@@ -125,7 +125,8 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Dias consecutivos de prática (current + recorde)
 - Calendário visual dos últimos 30 dias (grid 7x~5)
 - Animação de pulso no emoji de fogo
-- Persiste em localStorage
+- O dia conta assim que **pelo menos 1 etapa** for concluída (`streakStore.syncToday`, observado em `App.vue`); novas etapas atualizam o registro do dia
+- Persiste em localStorage e no Firestore; ao logar, `syncFromCloud` **mescla** (dias só locais são preservados e enviados para a nuvem)
 
 ### IA Generativa (Firebase AI Logic)
 - Modelo: Gemini 2.5 Flash via `firebase/ai`

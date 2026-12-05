@@ -36,8 +36,14 @@ export const useStreakStore = defineStore('streak', () => {
     try {
       const snapshot = await getDoc(docRef)
       if (snapshot.exists() && snapshot.data().streak) {
-        history.value = snapshot.data().streak
+        // Mescla em vez de sobrescrever: dias registrados localmente antes do
+        // login (ex.: etapa concluída com o auth ainda carregando) não se perdem.
+        const cloud: DayRecord[] = snapshot.data().streak
+        const cloudDates = new Set(cloud.map(d => d.date))
+        const localOnly = history.value.filter(d => !cloudDates.has(d.date))
+        history.value = [...cloud, ...localOnly].sort((a, b) => a.date.localeCompare(b.date))
         localStorage.setItem(STORAGE_KEY, JSON.stringify(history.value))
+        if (localOnly.length > 0) await saveToCloud()
       } else {
         await saveToCloud()
       }
@@ -131,6 +137,12 @@ export const useStreakStore = defineStore('streak', () => {
     saveHistory()
   }
 
+  /** Regra da ofensiva: o dia conta com pelo menos 1 etapa concluída. */
+  function syncToday(completedNodes: string[], totalDuration: number): void {
+    if (completedNodes.length === 0) return
+    recordPractice(completedNodes, totalDuration)
+  }
+
   return {
     history,
     currentStreak,
@@ -138,6 +150,7 @@ export const useStreakStore = defineStore('streak', () => {
     todayRecord,
     last30Days,
     recordPractice,
+    syncToday,
     syncFromCloud,
   }
 })
