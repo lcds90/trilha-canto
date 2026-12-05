@@ -15,6 +15,8 @@ const routineStore = useRoutineStore()
 
 const showSettings = ref(false)
 
+const instruction = computed(() => playerStore.activeExercise?.instruction)
+
 const hasVideo = computed(() => (playerStore.activeExercise?.kind ?? 'video') === 'video' && !!mainVideo(playerStore.activeExercise))
 const practicing = computed(() => (hasVideo.value ? playerStore.isPlaying : metronome.isTimerRunning))
 const ringStyle = computed(() => ({
@@ -58,6 +60,8 @@ function completeStage() {
 
 <template>
   <div class="toolbar">
+    <p v-if="instruction" class="instruction">{{ instruction }}</p>
+
     <button
       type="button"
       class="ring"
@@ -138,15 +142,27 @@ function completeStage() {
 .complete { height: 48px; padding: 0 16px; border-radius: 12px; background: transparent; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
 .complete:disabled { border-color: var(--ok); color: var(--ok); cursor: default; }
 .settings { flex-basis: 100%; }
+.instruction {
+  flex-basis: 100%; margin: 0; width: fit-content; max-width: 100%; overflow-wrap: anywhere;
+  padding: 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px;
+}
+
 .ring.pulse { box-shadow: 0 0 0 4px rgba(255, 229, 0, 0.35); transition: box-shadow 60ms; }
 .cadence { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .cadence .badge { position: relative; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 13px; cursor: help; }
-.cadence .tip-pop { display: none; position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: rgba(8, 8, 22, 0.95); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-weight: 400; font-size: 13px; line-height: 1.4; }
+.cadence .tip-pop { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: rgba(8, 8, 22, 0.95); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-weight: 400; font-size: 13px; line-height: 1.4; }
 .cadence .badge:hover .tip-pop, .cadence .badge:focus .tip-pop { display: block; }
 .cadence .rep { font-size: 11px; color: var(--text-muted); }
 .save-cadence { height: 40px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px dashed var(--accent); color: var(--accent); font-size: 13px; }
 @media (max-width: 640px) {
-  .bpm { border-right: 0; padding-right: 0; flex: 1; justify-content: flex-end; }
-  .complete { flex: 1; }
+  .toolbar { gap: 10px; padding: 12px; }
+  .ring { width: 56px; height: 56px; }
+  .bpm { border-right: 0; padding-right: 0; flex: 1; justify-content: flex-end; gap: 4px; }
+  .bpm button { width: 34px; height: 36px; }
+  .bpm .bpm-val { min-width: 48px; }
+  .bpm .tap { padding: 0 8px; }
+  .practice { flex: 1 1 auto; }
+  .complete { flex: 0 0 auto; }
+  .save-cadence { flex-basis: 100%; }
 }
 </style>

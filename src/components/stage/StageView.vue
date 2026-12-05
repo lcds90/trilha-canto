@@ -196,6 +196,8 @@ onUnmounted(() => {
       <CardList class="col-list" @completed="onCardCompleted" />
 
       <section class="col-main">
+        <PracticeToolbar class="toolbar-desktop" @practice="onPractice" />
+
         <CardForm v-if="playerStore.editingCardId" :key="playerStore.editingCardId" />
         <CardDetail v-else-if="playerStore.activeExercise" />
 
@@ -206,14 +208,12 @@ onUnmounted(() => {
           </div>
         </details>
 
-        <PracticeToolbar class="toolbar-desktop" @practice="onPractice" />
       </section>
     </div>
 
     <!-- Barra fixa no mobile -->
     <div class="mobile-bar">
       <button type="button" class="mb-arrow" aria-label="Card anterior" @click="selectRelative(-1)">‹</button>
-      <button type="button" class="mb-play" @click="playerStore.togglePlay(); onPractice($event)">{{ playerStore.isPlaying ? '❚❚ Pausar' : '▶ Praticar card' }}</button>
       <button type="button" class="mb-arrow" aria-label="Próximo card" @click="selectRelative(1)">›</button>
     </div>
   </main>
@@ -247,6 +247,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: 30px; font-we
 .module { border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .module summary { cursor: pointer; padding: 14px 16px; min-height: 44px; font-weight: 600; color: var(--purple-soft); list-style-position: inside; }
 .module-body { padding: 0 12px 12px; }
+.toolbar-desktop { position: sticky; top: 0; z-index: 30; }
 .mobile-bar { display: none; }
 
 @media (max-width: 900px) {
@@ -256,11 +257,11 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: 30px; font-we
   h1 { font-size: 26px; }
   .progress { max-width: none; }
   .col-list { max-width: none; }
+  .toolbar-desktop { position: static; }
   .mobile-bar {
-    display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: flex; justify-content: space-between; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
     padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--surface-0); border-top: 1px solid var(--line);
   }
   .mb-arrow { width: 52px; height: 52px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 20px; }
-  .mb-play { flex: 1; height: 52px; border-radius: 12px; border: 0; background: var(--accent); color: var(--surface-0); font-weight: 700; font-size: 16px; }
 }
 </style>

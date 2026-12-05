@@ -139,3 +139,9 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - A seta "‹" ao lado do mapa era "Etapa anterior" e parecia recolher a trilha. Agora há um botão real de recolher no topo do mapa (desktop) e a navegação de etapas virou pílulas com o nome da etapa anterior/próxima.
 - Mapa animado extraído para `StageMapPath.vue` (+ `useStages.ts`), reutilizado no desktop e no bottom sheet mobile. Nós da direita centralizados no caminho (`translate: -50%`) para não serem cortados pela borda.
 - Testes: `src/composables/useMapCollapsed.spec.ts`, `e2e/trilha.spec.ts`.
+
+## 13. Instrução na Barra de Prática (topo)
+- A instrução do card (`Exercise.instruction`) saiu do `CardDetail` e virou a primeira linha da `PracticeToolbar` (some quando o card não tem instrução).
+- A `PracticeToolbar` passou a ser o primeiro item de `.col-main` no `StageView`; no desktop (>900px) fica `sticky` no topo ao rolar. No mobile fica no topo, sem sticky, em 3 linhas (instrução / timer + Cadência + BPM / Praticar + Concluir).
+- A `.mobile-bar` fixa no rodapé do mobile ficou só com as setas ‹ › (o "Praticar" já está na barra).
+- O tooltip da Cadência agora abre para baixo, para não ser cortado com a barra no topo.

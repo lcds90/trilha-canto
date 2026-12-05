@@ -35,7 +35,7 @@ Adiciona suporte nativo a metrônomo acústico/digital para cantores e estudante
 - Repetições: `timerRepetitions` / `currentRepetition`; ao fim de cada repetição há pausa de 450 ms e recomeço; só a última dispara os `onTimerFinish` (conclusão + auto-avanço). A voz anuncia "Iniciando" na primeira e "Repetição N de T" nas seguintes; o auto-avanço de 1 s é cancelado se o usuário trocar de card antes. Pausar preserva a repetição; `resetTimer` volta para 1.
 - `visualOnly`: silencia `playSoundAtTime` sem alterar o volume; o anel do `PracticeToolbar` pulsa a cada `beatTick`.
 - Ajustes manuais durante a Cadência não são persistidos em `localStorage`; `currentAsCadence()` alimenta o botão "Salvar como cadência do card" (modo edição).
-- UI: badge "Cadência" com tooltip (explica cadência musical e indica "Metrônomo de prática") e contador `rep. N/T` no `PracticeToolbar`; campos no `CardForm`.
+- UI: badge "Cadência" com tooltip (explica cadência musical e indica "Metrônomo de prática") e contador `rep. N/T` no `PracticeToolbar` (tooltip abre para baixo); a instrução do card é a primeira linha do `PracticeToolbar`, que fica no topo da coluna (sticky no desktop); campos no `CardForm`.
 - Dados legados `breath` são convertidos na carga (`applyBreathGuide` em `routine.ts`).
 - Testes unitários: `src/lib/cadence.spec.ts`, `src/stores/metronome.spec.ts`, `src/stores/routine.spec.ts` (`npm run test:unit`).
 

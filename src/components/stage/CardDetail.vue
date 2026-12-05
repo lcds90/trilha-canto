@@ -130,8 +130,6 @@ function openMedia(m: MediaItem) {
 
 <template>
   <div v-if="card" class="detail">
-    <p v-if="card.instruction" class="instruction">{{ card.instruction }}</p>
-
     <!-- CARD DE VÍDEO -->
     <template v-if="isVideo">
       <div class="video-box">
@@ -275,7 +273,6 @@ function openMedia(m: MediaItem) {
 .rich { font-size: 15px; line-height: 1.6; color: var(--text-soft); }
 .rich :deep(p) { margin: 0 0 .5em; }
 .rich :deep(ul), .rich :deep(ol) { padding-left: 1.3em; margin: 0 0 .5em; }
-.instruction { margin: 0 0 12px; display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
 .tip { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #1F1C0A; border: 1px solid #4A400F; color: #FDE68A; font-size: 14px; }
 .dialog-backdrop { position: fixed; inset: 0; background: rgba(4,5,12,.8); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
 .lightbox { max-width: min(900px, 100%); display: flex; flex-direction: column; gap: 10px; align-items: center; color: var(--text-soft); }

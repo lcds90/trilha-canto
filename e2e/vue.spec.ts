@@ -53,3 +53,32 @@ test('card com Cadência mostra badge, repetições e tooltip', async ({ page })
   await expect(cadence).toContainText('rep. 1/2')
   await expect(cadence.locator('[role="tooltip"]')).toContainText('Metrônomo de prática')
 })
+
+test('instrução aparece na barra de prática, no topo da coluna', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '+ Novo card' }).click()
+  await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
+  await page.getByLabel('Título').fill('Com instrução')
+  await page.getByLabel('Instrução').fill("⚡ Staccato ('S')")
+  await page.getByRole('button', { name: 'Salvar card' }).click()
+  await expect(page.locator('.toolbar-desktop .instruction')).toHaveText("⚡ Staccato ('S')")
+  await expect(page.locator('.detail .instruction')).toHaveCount(0)
+  await expect(page.locator('.col-main > :first-child')).toHaveClass(/toolbar-desktop/)
+})
+
+test('card sem instrução não mostra a linha', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '+ Novo card' }).click()
+  await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
+  await page.getByLabel('Título').fill('Sem instrução')
+  await page.getByRole('button', { name: 'Salvar card' }).click()
+  await expect(page.locator('.toolbar-desktop .instruction')).toHaveCount(0)
+})
+
+test('mobile: barra no topo e mobile-bar só com setas', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.col-main > :first-child')).toHaveClass(/toolbar-desktop/)
+  await expect(page.locator('.mobile-bar button')).toHaveCount(2)
+  await expect(page.locator('.mobile-bar')).not.toContainText('Praticar')
+})
