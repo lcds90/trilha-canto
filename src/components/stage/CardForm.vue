@@ -4,7 +4,8 @@ import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import { MEDIA_LABEL, extraMedia, formatTime, mainVideo, parseTime } from '@/lib/media'
-import type { BreathingPhaseType, CardKind, Exercise, MediaItem, MediaKind } from '@/types'
+import type { CardKind, Exercise, MediaItem, MediaKind } from '@/types'
+import { CADENCE_TOOLTIP, clampCadence } from '@/lib/cadence'
 
 const routineStore = useRoutineStore()
 const playerStore = usePlayerStore()
@@ -28,13 +29,14 @@ const form = reactive({
   notes: src?.notes ?? '',
   referencePhotoUrl: src?.referencePhotoUrl ?? '',
   ts: (src?.timestamps ?? []).map(m => ({ id: m.id, t: formatTime(m.t), label: m.label })) as TsRow[],
-  breathOn: !!src?.breath,
-  breath: {
-    phase: (src?.breath?.phase ?? 'inhale') as BreathingPhaseType,
-    seconds: src?.breath?.seconds ?? 5,
-    cycles: src?.breath?.cycles ?? 3,
-    consonant: (src?.breath?.consonant ?? 's') as 's' | 'f' | 'x',
-    bpm: src?.breath?.bpm ?? 90,
+  instruction: src?.instruction ?? '',
+  cadenceOn: !!src?.cadence,
+  cadence: {
+    bpm: src?.cadence?.bpm ?? 60,
+    beatsPerMeasure: src?.cadence?.beatsPerMeasure ?? 4,
+    seconds: src?.cadence?.seconds ?? 60,
+    repetitions: src?.cadence?.repetitions ?? 1,
+    visualOnly: !!src?.cadence?.visualOnly,
   },
   media: extraMedia(src).map(m => ({ id: m.id, type: m.type, url: m.url, title: m.title ?? '' })) as MediaRow[],
 })
@@ -69,14 +71,8 @@ function save() {
       .filter(r => r.t.trim() || r.label.trim())
       .map(r => ({ id: r.id, t: parseTime(r.t), label: r.label.trim() || 'Marcador' })),
     media,
-    breath: form.breathOn
-      ? {
-          phase: form.breath.phase,
-          seconds: Math.max(2, Math.min(600, Number(form.breath.seconds) || 5)),
-          cycles: Math.max(1, Math.min(50, Number(form.breath.cycles) || 1)),
-          ...(form.breath.phase === 'staccato' ? { consonant: form.breath.consonant, bpm: Number(form.breath.bpm) || 90 } : {}),
-        }
-      : undefined,
+    instruction: form.instruction.trim() || undefined,
+    cadence: form.cadenceOn ? clampCadence(form.cadence) : undefined,
   }
   if (isNew.value) {
     const id = routineStore.createCard(node.value.id, data)
@@ -88,12 +84,6 @@ function save() {
   close()
 }
 
-const PHASES: { v: BreathingPhaseType; l: string }[] = [
-  { v: 'inhale', l: 'Inspiração' },
-  { v: 'hold', l: 'Isometria' },
-  { v: 'staccato', l: 'Staccato' },
-  { v: 'exhale', l: 'Expiração contínua' },
-]
 const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
 </script>
 
@@ -145,30 +135,29 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
       </label>
     </div>
 
-    <div class="group breath">
-      <label class="check"><input v-model="form.breathOn" type="checkbox" /> Timer guiado de respiração</label>
-      <div v-if="form.breathOn" class="breath-row">
-        <label>Fase
-          <select v-model="form.breath.phase">
-            <option v-for="p in PHASES" :key="p.v" :value="p.v">{{ p.l }}</option>
-          </select>
+    <label>Instrução
+      <input v-model="form.instruction" placeholder="Ex.: ⚡ Staccato ('S')" />
+    </label>
+
+    <div class="group cadence">
+      <label class="check">
+        <input v-model="form.cadenceOn" type="checkbox" /> Cadência
+        <span class="info" tabindex="0" aria-describedby="cadence-form-tip">ⓘ<span id="cadence-form-tip" role="tooltip" class="tip-pop">{{ CADENCE_TOOLTIP }}</span></span>
+      </label>
+      <div v-if="form.cadenceOn" class="cadence-row">
+        <label class="num">BPM
+          <input v-model.number="form.cadence.bpm" type="number" min="30" max="260" />
         </label>
-        <label class="num">Segundos
-          <input v-model.number="form.breath.seconds" type="number" min="2" max="600" />
+        <label class="num">Compasso
+          <input v-model.number="form.cadence.beatsPerMeasure" type="number" min="1" max="12" />
         </label>
-        <label class="num">Ciclos
-          <input v-model.number="form.breath.cycles" type="number" min="1" max="50" />
+        <label class="num">Duração (s)
+          <input v-model.number="form.cadence.seconds" type="number" min="2" max="600" />
         </label>
-        <template v-if="form.breath.phase === 'staccato'">
-          <label class="num">Consoante
-            <select v-model="form.breath.consonant">
-              <option value="s">S</option><option value="f">F</option><option value="x">X</option>
-            </select>
-          </label>
-          <label class="num">BPM
-            <input v-model.number="form.breath.bpm" type="number" min="30" max="240" />
-          </label>
-        </template>
+        <label class="num">Repetições
+          <input v-model.number="form.cadence.repetitions" type="number" min="1" max="50" />
+        </label>
+        <label class="check"><input v-model="form.cadence.visualOnly" type="checkbox" /> Só visual (sem som)</label>
       </div>
     </div>
 
@@ -210,8 +199,11 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .dur { width: 110px; }
 .check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
 .check input { width: 18px; height: 18px; }
-.breath-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.breath-row .num { width: 100px; }
+.cadence-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.cadence-row .num { width: 110px; }
+.info { position: relative; color: var(--accent); cursor: help; }
+.info .tip-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: rgba(8, 8, 22, 0.95); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-size: 13px; line-height: 1.4; }
+.info:hover .tip-pop, .info:focus .tip-pop { display: block; }
 .foot { display: flex; justify-content: flex-end; gap: 8px; }
 .ghost { height: 44px; padding: 0 16px; border-radius: 10px; background: transparent; border: 1px solid #383E63; color: var(--text-soft); font-size: 14px; }
 .primary { height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700; font-size: 14px; }

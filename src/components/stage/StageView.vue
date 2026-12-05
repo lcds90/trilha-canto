@@ -132,9 +132,9 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 // ============ CADÊNCIA ============
-// Ao trocar de card: devolve o metrônomo ao estado do usuário e aplica a Cadência do novo card (se houver)
+// Ao trocar de card (ou editar sua Cadência): devolve o metrônomo ao estado do usuário e aplica a Cadência do novo card (se houver)
 watch(
-  () => playerStore.activeExercise?.id,
+  () => [playerStore.activeExercise?.id, JSON.stringify(playerStore.activeExercise?.cadence ?? null)],
   () => {
     metronome.releaseCadence()
     const cadence = playerStore.activeExercise?.cadence
