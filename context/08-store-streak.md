@@ -159,3 +159,10 @@ Foram adicionadas funções para sincronizar a ofensiva no Firestore quando o us
 - `syncToday(completedNodes, totalDuration)`: registra o dia se houver **pelo menos 1 etapa concluída** (lista vazia não registra); chamadas repetidas no mesmo dia atualizam o registro sem duplicar.
 - `App.vue` observa os IDs das etapas concluídas (`immediate: true`) e chama `syncToday`. O reset diário (`resetDaily`) roda no setup **antes** desse watch, para não contar progresso de ontem no dia novo.
 - Testes: `src/stores/streak.spec.ts`.
+
+## Estatística do afinador (v1.25.0)
+
+- `tunerStats: Record<data, TunerDayStats>` (`notes`, `rounds`, `byNote: { [nota]: { h, m } }`), fora de `history`: **não conta a ofensiva**.
+- `addTunerStats({ notes?, rounds?, hit?, miss? })` acumula em `localStorage` (`trilha-canto-tuner-stats`, 365 dias) e grava em lote: `flushTunerStats` após `TUNER_FLUSH_MS` (30 s) sem novos acertos, ao esconder o app ou desmontar o afinador. Escrita = `setDoc(users/{uid}, { tunerStats: { [dia]: ... } }, { merge: true })`, só os dias alterados.
+- `syncFromCloud` mescla pelo maior valor por dia/nota. `noteHighlights` e `sumByNote` alimentam "Mais acertadas / Dificuldade" no `StreakHistoryModal` (dia e últimos 30 dias).
+- Erro = segurar nota errada (arpejo) ou ficar fora do verde (nota/contínua) por 1,5 s; acerto = nota do arpejo ou barra completa.

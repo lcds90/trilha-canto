@@ -75,3 +75,13 @@ Este documento detalha os dois módulos didáticos interativos adicionados à si
 
 ## Responsividade do afinador
 Mobile-first: base para celular (alvos de 44px, select com 16px, comparativo em 2 colunas com a direção embaixo); `@media (min-width: 640px)` restaura o layout em linha de 3 colunas.
+
+## Afinador guiado e arpejos (v1.25.0)
+
+- **Layout (`VocalizePitchModule.vue`):** topo com `<details class="tuner-help">` ("Como funciona e ajustes": microfone, explicação, filtro de ruído) e botão rápido `mic-quick` (liga/desliga). Sem microfone, `.guided-body` fica `inert` (sem clique/foco).
+- **Painel "Configure o exercício":** "Som de referência" (`soundMode`: `note` | `drone` | `arpeggio`); em nota/contínua, "Tempo para encher a barra" (1–30 s, `trilha-canto:tuner-hold-seconds`); em arpejo, seletor "Padrão" (`src/lib/arpeggios.ts`: `ARPEGGIO_PATTERNS`, `buildArpeggio` desce a tônica para caber em E4) ou "Personalizado" (até `CUSTOM_MAX_NOTES` = 8, `trilha-canto:arp-custom`; padrão em `trilha-canto:arp-pattern`).
+- **Notas:** escolha por oitava (`octave`, setas + tooltip), só notas naturais da tessitura; `selectedNote` é a tônica do usuário (o arpejo muda `targetNote` a cada passo, ela não).
+- **Leitura:** três cards iguais (Referência com região da voz · estado/cents/tolerância "grave/agudo · meta ±15c" · Sua voz); cores do design (`--ok` afinado, `--info` fora).
+- **Barra de progresso:** tempo segurando (`usePitchTracker` agora conta por tempo real via `holdSeconds`) ou notas certas do arpejo (nota vale após 350 ms nela). A 100% comemora com emojis e reinicia. Play do som fica ao lado da barra.
+- **Estatística:** acertos/erros por nota vão para `streakStore.addTunerStats` (ver `context/08-store-streak.md`).
+- `playBaritoneArpeggio(root, ms, sequence?)` aceita sequência pronta.

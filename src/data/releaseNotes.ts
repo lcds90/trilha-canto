@@ -13,6 +13,18 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.25.0',
+    date: '2026-12-05',
+    items: [
+      'Afinador reformulado: ligue o microfone no topo, escolha o som (nota, nota contínua ou arpejo), a nota pela oitava e acompanhe a afinação em três cards lado a lado.',
+      'Arpejos variados (maior, menor, oitava, sétima, escalas, terças, quinta, cromático) e um modo Personalizado para montar sua própria sequência de até 8 notas.',
+      'Configure quantos segundos segurar a nota; no arpejo a barra conta as notas certas. Ao completar, emojis comemoram e a barra recomeça.',
+      'A ofensiva mostra quantas notas você acertou no afinador, as notas mais acertadas e as que têm mais dificuldade (no dia e nos últimos 30 dias).',
+      'No celular, o Metrônomo virou um painel como no computador; os painéis abrem e fecham com animação, podem ser reordenados e o afinador só aparece em Vocalizes e Aplicação na Música.',
+      'O cabeçalho fica fixo no topo ao rolar a página.',
+    ],
+  },
+  {
     version: '1.24.0',
     date: '2026-12-05',
     items: [

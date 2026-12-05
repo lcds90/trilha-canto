@@ -250,3 +250,12 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - `CardDetail.vue`: loop A–B entre marcadores (`loopFromId`/`loopToId`/`loopTimes`, `checkLoop()` no poll de 250 ms), faixa destacada na barra de seek e pill de contagem no painel de marcadores; lista de marcadores com rolagem acima de 5 itens.
 - `CardList.vue`: cabeçalho fixo com `flex-wrap` para não cortar "+ Novo"/"Pronto" em larguras estreitas.
 - `PanelFrame.vue`: título do painel com ellipsis.
+
+## v1.25.0 — Afinador guiado, arpejos e painéis no mobile (2026-12-05)
+- `VocalizePitchModule.vue`: reformulação completa (ajuda + atalho do microfone, som de referência único com play, notas por oitava, três cards de leitura, barra por tempo/notas que reinicia a 100%, ícones SVG, cores do design). Ver `context/24`.
+- `src/lib/arpeggios.ts`: 12 padrões + personalizado; `useAudioSynthesizer.playBaritoneArpeggio` aceita sequência.
+- `usePitchTracker.ts`: barra por tempo real (`holdSeconds`), cores por token.
+- `streak.ts`: `tunerStats` (notas, rodadas, acertos/erros por nota) com gravação em lote; `StreakHistoryModal` mostra destaques do dia e de 30 dias.
+- `CardDetail.vue`/`PanelFrame.vue`: Metrônomo como painel também no mobile, cabeçalho clicável, reordenar no mobile, animação de abrir/fechar e de entrada/saída, painéis sem rolagem interna, `.aside` sem barra; afinador só em `vocalizes`/`pratica` (`showTuner`).
+- `StageView.vue`: pílulas de etapa com "pulinho" do texto e seta animada no hover.
+- `AppHeader.vue`: cabeçalho `sticky`, saudação com ellipsis.
