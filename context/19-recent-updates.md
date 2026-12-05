@@ -169,3 +169,6 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 ## Trilha segmentada da etapa no mobile
 
 - **Etapa no mobile (`StageView.vue`, ≤900px):** a barra de progresso vira uma trilha segmentada (um segmento tocável de 40px por exercício: verde = concluído, amarelo = card atual) que navega entre os cards. O detalhe do card vem logo abaixo; a lista completa e a Dica do dia ficam recolhidas em "Ver todos os exercícios (N)" e voltam a recolher ao trocar de etapa. Com a lista recolhida, trocar de card não rola a página. No desktop seguem a barra contínua e as duas colunas.
+
+## Afinador e vocalizes responsivo (2026-12-05)
+- `VocalizePitchModule.vue` passou a ser mobile-first: no celular o botão do microfone e os de referência (Tocar nota, Sustentar, Arpejo) ocupam a largura, o seletor de nota estica entre os botões de semitom (fonte 16px, alvos de 44px) e o comparativo mostra Referência e Sua voz lado a lado com a direção (Subir/Afinado/Descer) embaixo. A partir de 640px volta o layout em linha com a direção no centro.

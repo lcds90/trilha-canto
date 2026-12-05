@@ -427,6 +427,9 @@ onUnmounted(() => {
 }
 
 .mic-toggle-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 44px;
   background: var(--inverse-bg);
   color: var(--inverse-fg);
   border: 1px solid var(--inverse-bg);
@@ -497,6 +500,7 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  width: 100%;
 }
 
 .target-label {
@@ -513,6 +517,9 @@ onUnmounted(() => {
 }
 
 .semitone-btn {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
   background: var(--surface-1);
   border: 1px solid var(--line-2);
   border-radius: 6px;
@@ -533,11 +540,14 @@ onUnmounted(() => {
 }
 
 .note-select {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
   background: var(--surface-1);
   border: 1px solid var(--inverse-bg);
   border-radius: 6px;
   padding: 4px 8px;
-  font-size: var(--fs-label);
+  font-size: 16px;
   font-weight: 800;
   color: var(--text);
   cursor: pointer;
@@ -550,12 +560,14 @@ onUnmounted(() => {
 }
 
 .tone-actions-group {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 6px;
+  width: 100%;
 }
 
 .tone-btn {
+  min-height: 44px;
   background: var(--surface-1);
   border: 1px solid var(--line-2);
   border-radius: 8px;
@@ -605,6 +617,8 @@ onUnmounted(() => {
 }
 
 .note-preset-chip {
+  min-width: 40px;
+  min-height: 36px;
   background: var(--surface-1);
   border: 1px solid var(--line-2);
   border-radius: 5px;
@@ -683,7 +697,8 @@ onUnmounted(() => {
 
 .frequency-comparison-grid {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: 'ref voice' 'dir dir';
   gap: 8px;
   align-items: center;
 }
@@ -719,7 +734,11 @@ onUnmounted(() => {
   color: var(--text-soft);
 }
 
+.frequency-comparison-grid > .freq-card:first-child { grid-area: ref; }
+.frequency-comparison-grid > .freq-card:last-child { grid-area: voice; }
+
 .direction-indicator-box {
+  grid-area: dir;
   background: var(--surface-1);
   border: 2px solid var(--line-2);
   border-radius: 10px;
@@ -728,7 +747,7 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 104px;
+  min-width: 0;
 }
 
 .direction-arrow {
@@ -757,6 +776,8 @@ onUnmounted(() => {
 .cents-scale-labels {
   display: flex;
   justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
   font-size: var(--fs-caption);
   font-weight: 700;
   color: var(--text-muted);
@@ -875,6 +896,7 @@ onUnmounted(() => {
 }
 
 .complete-vocalize-btn {
+  min-height: 44px;
   margin-top: 4px;
   background: var(--ok);
   color: #ffffff;
@@ -901,6 +923,8 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
   font-size: var(--fs-caption);
   color: var(--text-soft);
 }
@@ -943,8 +967,26 @@ onUnmounted(() => {
 
 .threshold-slider {
   width: 100%;
-  height: 4px;
+  height: 24px;
   accent-color: var(--text);
   cursor: pointer;
+}
+
+/* ============ Telas maiores ============ */
+@media (min-width: 640px) {
+  .vocalize-pitch-card { padding: 16px; }
+  .mic-toggle-btn { width: auto; min-height: 36px; }
+  .target-note-badge-box { width: auto; }
+  .semitone-btn { min-width: 0; min-height: 32px; }
+  .note-select { flex: 0 1 auto; min-height: 32px; font-size: var(--fs-label); }
+  .tone-actions-group { display: flex; flex-wrap: wrap; width: auto; }
+  .tone-btn { min-height: 36px; }
+  .note-preset-chip { min-width: 0; min-height: 28px; }
+  .frequency-comparison-grid {
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-areas: 'ref dir voice';
+  }
+  .direction-indicator-box { min-width: 104px; }
+  .complete-vocalize-btn { min-height: 36px; }
 }
 </style>

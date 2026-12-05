@@ -72,3 +72,6 @@ Este documento detalha os dois módulos didáticos interativos adicionados à si
 ## 3. Tipos Associados (`src/types/index.ts`)
 - **Respiração:** `BreathingPhaseType`, `BreathingStepConfig`.
 - **Afinação & Tessitura:** `BaritoneNoteName`, `BaritoneNoteInfo`, `PitchAccuracyStatus`, `PitchDirectionHint`, `PitchTrackerSnapshot`.
+
+## Responsividade do afinador
+Mobile-first: base para celular (alvos de 44px, select com 16px, comparativo em 2 colunas com a direção embaixo); `@media (min-width: 640px)` restaura o layout em linha de 3 colunas.
