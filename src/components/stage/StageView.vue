@@ -37,6 +37,10 @@ const total = computed(() => node.value?.exercises.length ?? 0)
 const done = computed(() => node.value?.exercises.filter(e => e.completed).length ?? 0)
 const pct = computed(() => (total.value ? Math.round((done.value / total.value) * 100) : 0))
 
+// No mobile a lista completa fica recolhida: a trilha segmentada do progresso é a navegação entre cards
+const listOpen = ref(false)
+watch(() => node.value?.id, () => { listOpen.value = false })
+
 // ============ PARTÍCULAS ============
 function burst(ev: MouseEvent | null | undefined, emojis: string[]) {
   if (!ev || typeof ev.clientX !== 'number' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -110,7 +114,8 @@ watch(
   () => [playerStore.activeNodeIndex, playerStore.activeExerciseIndex],
   () => nextTick(() => {
     const card = stageRef.value?.querySelector('.card.selected')
-    if (!card) return
+    // Lista recolhida no mobile: nada a rolar, o detalhe do card continua à vista
+    if (!card || !card.getClientRects().length) return
     const mobile = window.matchMedia('(max-width: 900px)').matches
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     card.scrollIntoView({ block: mobile ? 'center' : 'nearest', behavior: smooth ? 'smooth' : 'auto' })
@@ -239,6 +244,18 @@ onUnmounted(() => {
         <div class="progress">
           <div class="progress-txt"><span>{{ done }} de {{ total }} concluídos</span><strong>{{ pct }}%</strong></div>
           <div class="bar"><div class="fill" :class="{ full: pct === 100 }" :style="{ width: pct + '%' }"></div></div>
+          <ol v-if="total" class="segs" aria-label="Exercícios da etapa">
+            <li v-for="(ex, i) in node.exercises" :key="ex.id">
+              <button
+                type="button"
+                class="seg"
+                :class="{ done: ex.completed, current: playerStore.activeExerciseIndex === i }"
+                :aria-current="playerStore.activeExerciseIndex === i ? 'step' : undefined"
+                :aria-label="`${i + 1}. ${ex.name}${ex.completed ? ', concluído' : ''}`"
+                @click="selectRelative(i - (playerStore.activeExerciseIndex ?? 0))"
+              ></button>
+            </li>
+          </ol>
         </div>
       </div>
       </Transition>
@@ -250,7 +267,11 @@ onUnmounted(() => {
     </div>
 
     <div class="cols">
-      <div class="col-list">
+      <button type="button" class="list-toggle" :aria-expanded="listOpen" aria-controls="stage-list" @click="listOpen = !listOpen">
+        <span>{{ listOpen ? 'Recolher exercícios' : `Ver todos os exercícios (${total})` }}</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      <div id="stage-list" class="col-list" :class="{ open: listOpen }">
         <CardList @completed="onCardCompleted" />
         <DailyAdvice />
       </div>
@@ -325,6 +346,32 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .module-body { padding: 0 12px 12px; }
 .mobile-bar { display: none; }
 
+/* Trilha segmentada + lista recolhível: mobile-first, o desktop volta à barra e às duas colunas */
+.segs { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.segs li { flex: 1; min-width: 0; }
+.seg { width: 100%; height: 40px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; cursor: pointer; }
+.seg::before { content: ''; width: 100%; height: 8px; border-radius: 99px; background: var(--line); transition: background .2s, height .2s; }
+.seg.done::before { background: var(--ok); }
+.seg.current::before { height: 12px; background: var(--accent); box-shadow: 0 0 10px rgba(255, 229, 0, .35); }
+.seg.done.current::before { background: var(--ok); box-shadow: 0 0 0 2px var(--accent); }
+.seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.progress .bar { display: none; }
+.progress-txt { margin-bottom: 0; }
+.list-toggle {
+  order: 1; min-height: 48px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px;
+  border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-soft); font-size: var(--fs-body); font-weight: 600;
+}
+.list-toggle svg { transition: transform .2s; }
+.list-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.col-list:not(.open) { display: none; }
+@media (prefers-reduced-motion: reduce) { .seg::before, .list-toggle svg { transition: none; } }
+@media (min-width: 901px) {
+  .segs, .list-toggle { display: none; }
+  .progress .bar { display: block; }
+  .progress-txt { margin-bottom: 6px; }
+  .col-list:not(.open) { display: flex; }
+}
+
 @media (max-width: 900px) {
   .stage { padding: 16px 16px calc(112px + env(safe-area-inset-bottom)); gap: 14px; overflow: visible; }
   .stage-head { grid-template-columns: 1fr; }
@@ -351,6 +398,6 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   /* Prática primeiro, lista depois, dica por último (dica vive dentro da coluna da lista) */
   .cols { flex-direction: column; align-items: stretch; }
   .col-main { order: -1; flex: none; }
-  .col-list { flex: none; }
+  .col-list { flex: none; order: 2; }
 }
 </style>

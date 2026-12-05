@@ -165,3 +165,7 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - **Tokens de papel** novos em `src/App.vue` e bloco `:root[data-theme='light']`; cores fixas de 14 componentes migradas para tokens.
 - Metrônomo (ajustes), afinador e calendário da ofensiva, antes brancos mesmo no escuro, agora seguem o tema.
 - Texto amarelo/verde usa `--accent-ink`/`--ok-ink` para manter contraste no claro. Modal de celebração permanece escuro.
+
+## Trilha segmentada da etapa no mobile
+
+- **Etapa no mobile (`StageView.vue`, ≤900px):** a barra de progresso vira uma trilha segmentada (um segmento tocável de 40px por exercício: verde = concluído, amarelo = card atual) que navega entre os cards. O detalhe do card vem logo abaixo; a lista completa e a Dica do dia ficam recolhidas em "Ver todos os exercícios (N)" e voltam a recolher ao trocar de etapa. Com a lista recolhida, trocar de card não rola a página. No desktop seguem a barra contínua e as duas colunas.
