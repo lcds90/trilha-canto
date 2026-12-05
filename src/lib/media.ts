@@ -27,6 +27,16 @@ export function mainVideo(ex: Exercise | null | undefined): MediaItem | null {
   return list.find(m => m.type === 'video' && m.url) ?? null
 }
 
+/** Duração do card em segundos: vídeo principal (cards de vídeo) ou Cadência somada; null se nenhuma. */
+export function cardDuration(ex: Exercise): number | null {
+  if ((ex.kind ?? 'video') === 'video') {
+    const d = mainVideo(ex)?.duration
+    if (d && d > 0) return d
+  }
+  if (ex.cadence) return ex.cadence.seconds * ex.cadence.repetitions
+  return null
+}
+
 /** Mídias extras (não-vídeo) de um card. */
 export function extraMedia(ex: Exercise | null | undefined): MediaItem[] {
   return (ex?.media ?? []).filter(m => m.type !== 'video')

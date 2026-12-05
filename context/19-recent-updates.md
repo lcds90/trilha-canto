@@ -177,3 +177,8 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - **Regra:** uma etapa conta como concluída quando tem ≥1 card feito (`isNodeDone` em `src/stores/routine.ts`). Racional: a rotina é flexível e o app não deve dar a entender que é preciso fazer todos os cards. Etapas vazias não contam para o dia, e os dados antigos são recalculados ao carregar.
 - **UI sem fração:** `StageView` e `ExerciseModal` mostram "X concluídos" sem total e sem %. A barra contínua de % saiu, e a trilha segmentada aparece também no desktop. O `pct` saiu de `useStages`. Na celebração ficam "n / n" seções (só as com cards) e "N exercícios feitos" no lugar de "100% Progresso Geral".
 - "Concluir etapa" continua marcando todos os cards, com Desfazer.
+
+## Duração no card da lista (2026-12-05)
+- **Lista de cards:** a linha secundária mostra a duração (`cardDuration` em `src/lib/media.ts`): duração do vídeo principal em cards de vídeo, senão a Cadência somada (`seconds × repetitions`). Se não houver nenhuma das duas, a linha fica vazia. Saiu o "Foto + N mídias" dos cards de mídia.
+- **Removido `durationLabel`** (campo "Duração" digitado no `CardForm`), que não era usado. Dados antigos com o campo são ignorados.
+- **CardForm — Cadência sempre visível:** os campos da Cadência aparecem mesmo com o checkbox desmarcado; nesse caso ficam desabilitados exibindo `-` (`<fieldset :disabled>`) e o card salva sem `cadence`.

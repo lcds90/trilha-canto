@@ -36,7 +36,6 @@ export interface Exercise {
   tip?: string            // Dica exibida abaixo das instruções
   timestamps?: VideoTimestamp[] // Marcadores do vídeo principal
   referencePhotoUrl?: string    // Foto de referência (cards sem vídeo)
-  durationLabel?: string        // Duração sugerida digitada (ex: '3:00')
   /** @deprecated Legado: migrado para `cadence` + `instruction` na carga. */
   breath?: BreathTimerConfig
   cadence?: CadenceConfig       // Cadência: metrônomo de prática do card (opcional)

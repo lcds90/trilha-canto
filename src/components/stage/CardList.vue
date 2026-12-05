@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
-import { extraMedia, formatTime, mainVideo } from '@/lib/media'
+import { cardDuration, formatTime, mainVideo } from '@/lib/media'
 import type { Exercise } from '@/types'
 import { useUndo } from '@/composables/useUndo'
 
@@ -19,14 +19,10 @@ const node = computed(() => playerStore.activeNode)
 const cards = computed(() => node.value?.exercises ?? [])
 
 function meta(c: Exercise): string {
-  if ((c.kind ?? 'video') === 'video') {
-    const v = mainVideo(c)
-    const dur = v?.duration ? formatTime(v.duration) : c.durationLabel
-    const n = c.timestamps?.length ?? 0
-    return [dur, n ? `${n} ${n === 1 ? 'trecho marcado' : 'trechos marcados'}` : ''].filter(Boolean).join(' · ')
-  }
-  const m = extraMedia(c).length
-  return `${c.referencePhotoUrl ? 'Foto + ' : ''}${m} ${m === 1 ? 'mídia' : 'mídias'}`
+  const secs = cardDuration(c)
+  const dur = secs !== null ? formatTime(secs) : ''
+  const n = (c.kind ?? 'video') === 'video' ? (c.timestamps?.length ?? 0) : 0
+  return [dur, n ? `${n} ${n === 1 ? 'trecho marcado' : 'trechos marcados'}` : ''].filter(Boolean).join(' · ')
 }
 
 function thumb(c: Exercise): string | null {
@@ -107,7 +103,7 @@ function onDrop(i: number) {
         v-for="(c, i) in cards"
         :key="c.id"
         class="card"
-        :class="{ selected: playerStore.activeExerciseIndex === i, dragging: dragFrom === i, over: dragOver === i && dragFrom !== i }"
+        :class="{ selected: playerStore.activeExerciseIndex === i, done: c.completed, dragging: dragFrom === i, over: dragOver === i && dragFrom !== i }"
         :draggable="editing"
         @dragstart="onDragStart(i, $event)"
         @dragover.prevent="dragOver = i"
@@ -164,6 +160,8 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
   transition: border-color .15s, background .15s, opacity .15s;
 }
 .card.selected { background: var(--accent-tint); border-color: var(--accent); color: var(--text-strong); }
+/* Selecionado + concluído: verde em vez de amarelo */
+.card.selected.done { background: var(--ok-tint); border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
 .card.dragging { opacity: .4; }
 .card.over { border-style: dashed; border-color: var(--accent); }
 .row { display: flex; align-items: center; gap: 10px; }

@@ -24,7 +24,6 @@ const video = mainVideo(src)
 const form = reactive({
   kind: (src?.kind ?? 'video') as CardKind,
   name: src?.name ?? '',
-  durationLabel: src?.durationLabel ?? '',
   url: video?.url ?? '',
   notes: src?.notes ?? '',
   referencePhotoUrl: src?.referencePhotoUrl ?? '',
@@ -64,7 +63,6 @@ function save() {
   const data: Partial<Exercise> = {
     kind: form.kind,
     name: form.name.trim() || 'Novo card',
-    durationLabel: form.durationLabel.trim() || undefined,
     notes: form.notes,
     referencePhotoUrl: form.referencePhotoUrl.trim() || undefined,
     timestamps: form.ts
@@ -83,6 +81,14 @@ function save() {
   }
   close()
 }
+
+// Cadência desligada: os campos seguem visíveis, desabilitados e com '-'
+const CADENCE_FIELDS = [
+  { key: 'bpm', label: 'BPM', min: 30, max: 260 },
+  { key: 'beatsPerMeasure', label: 'Compasso', min: 1, max: 12 },
+  { key: 'seconds', label: 'Duração (s)', min: 2, max: 600 },
+  { key: 'repetitions', label: 'Repetições', min: 1, max: 50 },
+] as const
 
 const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
 </script>
@@ -126,14 +132,9 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
       <button type="button" class="dashed" @click="addMedia">+ Adicionar mídia</button>
     </div>
 
-    <div class="two">
-      <label class="grow">Título
-        <input v-model="form.name" required />
-      </label>
-      <label class="dur">Duração
-        <input v-model="form.durationLabel" placeholder="3:00" />
-      </label>
-    </div>
+    <label>Título
+      <input v-model="form.name" required />
+    </label>
 
     <label>Instrução
       <input v-model="form.instruction" placeholder="Ex.: ⚡ Staccato ('S')" />
@@ -144,21 +145,13 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
         <input v-model="form.cadenceOn" type="checkbox" /> Cadência
         <span class="info" tabindex="0" aria-describedby="cadence-form-tip">ⓘ<span id="cadence-form-tip" role="tooltip" class="tip-pop">{{ CADENCE_TOOLTIP }}</span></span>
       </label>
-      <div v-if="form.cadenceOn" class="cadence-row">
-        <label class="num">BPM
-          <input v-model.number="form.cadence.bpm" type="number" min="30" max="260" />
-        </label>
-        <label class="num">Compasso
-          <input v-model.number="form.cadence.beatsPerMeasure" type="number" min="1" max="12" />
-        </label>
-        <label class="num">Duração (s)
-          <input v-model.number="form.cadence.seconds" type="number" min="2" max="600" />
-        </label>
-        <label class="num">Repetições
-          <input v-model.number="form.cadence.repetitions" type="number" min="1" max="50" />
+      <fieldset class="cadence-row" :disabled="!form.cadenceOn">
+        <label v-for="f in CADENCE_FIELDS" :key="f.key" class="num">{{ f.label }}
+          <input v-if="form.cadenceOn" v-model.number="form.cadence[f.key]" type="number" :min="f.min" :max="f.max" />
+          <input v-else type="text" value="-" />
         </label>
         <label class="check"><input v-model="form.cadence.visualOnly" type="checkbox" /> Só visual (sem som)</label>
-      </div>
+      </fieldset>
     </div>
 
     <div class="field">
@@ -195,11 +188,12 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .x { width: 44px; height: 44px; flex: none; border-radius: 8px; background: transparent; border: 1px solid var(--line-strong); color: #FDA4AF; font-size: var(--fs-title); }
 .dashed { align-self: flex-start; height: 36px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px dashed var(--line-strong); color: var(--text-soft); font-size: var(--fs-label); }
 .preview { max-height: 160px; max-width: 100%; align-self: flex-start; border-radius: 10px; border: 1px solid var(--line-2); }
-.two { display: flex; gap: 12px; }
-.dur { width: 110px; }
 .check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
 .check input { width: 18px; height: 18px; }
-.cadence-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.cadence-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+/* Cadência desligada: valores seguem visíveis, mas sem edição */
+.cadence-row:disabled { opacity: .45; }
+.cadence-row:disabled input { cursor: not-allowed; }
 .cadence-row .num { width: 110px; }
 .info { position: relative; color: var(--accent-ink); cursor: help; }
 .info .tip-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: var(--surface-1); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-label); line-height: 1.4; }
