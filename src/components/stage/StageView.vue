@@ -340,7 +340,8 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .module-body { padding: 0 12px 12px; }
 .mobile-bar { display: none; }
 
-/* Trilha segmentada + lista recolhível: mobile-first, o desktop volta à barra e às duas colunas */
+/* Trilha segmentada + lista recolhível: mobile-first; no desktop a trilha fica mais baixa e a lista volta às duas colunas.
+   Não há barra contínua de %: a etapa conclui com 1 card, então nada sugere "complete todos". */
 .segs { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
 .segs li { flex: 1; min-width: 0; }
 .seg { width: 100%; height: 40px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; cursor: pointer; }
@@ -359,7 +360,8 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .col-list:not(.open) { display: none; }
 @media (prefers-reduced-motion: reduce) { .seg::before, .list-toggle svg { transition: none; } }
 @media (min-width: 901px) {
-  .segs, .list-toggle { display: none; }
+  .list-toggle { display: none; }
+  .seg { height: 20px; }
   .progress-txt { margin-bottom: 6px; }
   .col-list:not(.open) { display: flex; }
 }
