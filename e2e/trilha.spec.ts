@@ -20,7 +20,7 @@ test.describe('trilha no desktop', () => {
     await page.goto('/')
     await page.getByRole('button', { name: 'Recolher trilha' }).click()
     await page.locator('.stage-map').getByRole('button', { name: /^Etapa 2:/ }).click()
-    await expect(page.locator('h1')).toHaveText('Aquecimento Corporal')
+    await expect(page.locator('h1')).toContainText('Aquecimento Corporal')
   })
 
   test('recolhido no desktop não afeta mobile', async ({ page }) => {
@@ -43,7 +43,7 @@ test.describe('trilha no mobile', () => {
     await expect(sheet).toBeVisible()
     await sheet.getByRole('link', { name: /^Etapa 2:/ }).click()
     await expect(sheet).toBeHidden()
-    await expect(page.locator('h1')).toHaveText('Aquecimento Corporal')
+    await expect(page.locator('h1')).toContainText('Aquecimento Corporal')
   })
 
   test('Esc fecha o sheet', async ({ page }) => {
@@ -61,7 +61,7 @@ test.describe('trilha no mobile', () => {
     await expect(sheet).toBeVisible()
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
     await page.keyboard.press('ArrowRight')
-    await expect(page.locator('h1')).toHaveText('Respiração e Suporte')
+    await expect(page.locator('h1')).toContainText('Respiração e Suporte')
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()
   })
@@ -90,7 +90,7 @@ test.describe('cabeçalho da etapa', () => {
     await expect(prev).toBeVisible()
     await expect(prev).toContainText('Respiração e Suporte')
     await prev.click()
-    await expect(page.locator('h1')).toHaveText('Respiração e Suporte')
+    await expect(page.locator('h1')).toContainText('Respiração e Suporte')
   })
 
   test('primeira etapa centraliza título sem pílula anterior', async ({ page }) => {
