@@ -5,20 +5,11 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { Plugin } from 'vite'
-import { execSync } from 'node:child_process'
 import pkg from './package.json' with { type: 'json' }
 
-// Versão exibida: semver do package.json + identificador do build (hash do git,
-// ou data/hora se não houver git). Cada deploy mostra uma versão diferente na
-// tela de atualização, mesmo sem aumentar o "version" manualmente.
-function buildId(): string {
-  try {
-    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
-  } catch {
-    return new Date().toISOString().slice(0, 16).replace(/\D/g, '')
-  }
-}
-const appVersion = `${pkg.version}+${buildId()}`
+// Versão exibida: semver do package.json. É incrementada a cada commit
+// fix/feat na main (ver regra de versionamento no CLAUDE.md).
+const appVersion = pkg.version
 
 // Atualização obrigatória: a build publica /version.json com a versão mínima
 // aceita (package.json "minAppVersion"). Um app instalado abaixo dela é

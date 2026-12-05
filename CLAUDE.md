@@ -84,4 +84,10 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 Sempre antes de executar `git commit`, `git push` ou abrir Pull Request:
 1. Revisar e atualizar os documentos afetados em `context/`.
 2. Sincronizar `GEMINI.md` com novas funcionalidades, stores, componentes, composables ou mudanças estruturais.
-3. Atualizar este `CLAUDE.md` caso haja novos arquivos em `context/`, novos domínios, mudança nos comandos de build/test/lint ou novos invariantes arquiteturais.
+3. **Versionamento (SemVer) em commits na `main`:** antes de commitar, incrementar `version` no `package.json` (e no `package-lock.json`, via `npm version <tipo> --no-git-tag-version`) conforme o tipo do commit (Conventional Commits):
+   - `fix:` → **patch** (`1.2.3` → `1.2.4`)
+   - `feat:` → **minor** (`1.2.3` → `1.3.0`)
+   - `BREAKING CHANGE` ou `feat!:`/`fix!:` → **major** (`1.2.3` → `2.0.0`)
+   - Demais tipos (`docs`, `chore`, `refactor`, `style`, `test`, `ci`) → não alteram a versão.
+   - A versão exibida no app (`__APP_VERSION__` em `vite.config.ts`) vem direto desse campo. Só alterar `minAppVersion` quando a mudança exigir bloquear versões antigas.
+4. Atualizar este `CLAUDE.md` caso haja novos arquivos em `context/`, novos domínios, mudança nos comandos de build/test/lint ou novos invariantes arquiteturais.
