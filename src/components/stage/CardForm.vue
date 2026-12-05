@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
 import RichTextEditor from '@/components/RichTextEditor.vue'
@@ -51,6 +51,19 @@ function close() {
   playerStore.editingCardId = null
 }
 
+// Tela cheia: trava o scroll do fundo e leva o foco para o formulário
+const sheet = ref<HTMLElement | null>(null)
+let prevOverflow = ''
+onMounted(async () => {
+  prevOverflow = document.body.style.overflow
+  document.body.style.overflow = 'hidden'
+  await nextTick()
+  sheet.value?.querySelector<HTMLElement>('.seg button.on, input')?.focus({ preventScroll: true })
+})
+onUnmounted(() => {
+  document.body.style.overflow = prevOverflow
+})
+
 function save() {
   if (!node.value) return
   const media: MediaItem[] = []
@@ -94,8 +107,20 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
 </script>
 
 <template>
+  <Teleport to="body">
+  <div ref="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="card-form-title">
   <form class="card-form" @submit.prevent="save" @keydown.esc="close">
-    <h2>{{ isNew ? 'Novo card' : 'Editar card' }}</h2>
+    <header class="head">
+      <button type="button" class="close" aria-label="Fechar sem salvar" @click="close">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+      <div class="head-text">
+        <h2 id="card-form-title">{{ isNew ? 'Novo card' : 'Editar card' }}</h2>
+        <small v-if="node">{{ node.title }}</small>
+      </div>
+    </header>
+
+    <div class="body">
 
     <div role="group" aria-label="Tipo de card" class="seg">
       <button type="button" :aria-pressed="form.kind === 'video'" :class="{ on: form.kind === 'video' }" @click="form.kind = 'video'">Vídeo do YouTube</button>
@@ -159,15 +184,30 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
       <div class="rte"><RichTextEditor v-model="form.notes" /></div>
     </div>
 
+    </div>
+
     <div class="foot">
       <button type="button" class="ghost" @click="close">Cancelar</button>
       <button type="submit" class="primary">Salvar card</button>
     </div>
   </form>
+  </div>
+  </Teleport>
 </template>
 
 <style scoped>
-.card-form { padding: 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--accent); display: flex; flex-direction: column; gap: 14px; }
+.sheet { position: fixed; inset: 0; z-index: 200; background: var(--bg, #080816); display: flex; justify-content: center; animation: sheet-in .22s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.card-form { width: 100%; max-width: 760px; height: 100%; display: flex; flex-direction: column; }
+.head { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 20px 14px; border-bottom: 1px solid var(--line-2); }
+.head-text { min-width: 0; display: flex; flex-direction: column; }
+.head-text small { font-size: var(--fs-label); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.close { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); }
+.close:hover { color: var(--text); border-color: var(--text-muted); }
+.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+.foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); background: var(--surface-0); }
+@media (max-width: 640px) { .foot button { flex: 1; } .body { padding: 16px; } .head { padding-left: 16px; padding-right: 16px; } }
 h2 { font-family: var(--font-display); font-size: var(--fs-title-lg); color: var(--text-strong); }
 .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-0); border: 1px solid var(--line-2); }
 .seg button { min-height: 40px; border-radius: 9px; font-size: var(--fs-body); font-weight: 600; border: 0; background: transparent; color: var(--text-soft); }
@@ -198,7 +238,6 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .info { position: relative; color: var(--accent-ink); cursor: help; }
 .info .tip-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: var(--surface-1); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-label); line-height: 1.4; }
 .info:hover .tip-pop, .info:focus .tip-pop { display: block; }
-.foot { display: flex; justify-content: flex-end; gap: 8px; }
 .ghost { height: 44px; padding: 0 16px; border-radius: 10px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); font-size: var(--fs-body); }
 .primary { height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
 @media (max-width: 640px) {

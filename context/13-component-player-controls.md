@@ -255,3 +255,5 @@ Ao ativar `playerStore.editModeNodeId` (via tecla `E`, botão ⚙️ na cena ou 
   - **Badges de Posição:** Exibição da ordem numérica atual `#1`, `#2`, etc.
   - **Preservação de Foco:** Se o exercício reordenado for o ativo no player, seu índice é automaticamente atualizado sem interromper a seleção.
   - **Persistência Imediata:** Salva as alterações instantaneamente no `localStorage` e na nuvem (Firestore).
+
+> **Atualização (stage view):** o modo de edição da lista agora é global (`playerStore.routineEditing`) e trava/esmaece o painel de prática do `StageView`; ver `context/19-recent-updates.md` e `GEMINI.md`.

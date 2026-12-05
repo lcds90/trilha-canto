@@ -14,6 +14,8 @@ export const usePlayerStore = defineStore('player', () => {
   const editModeNodeId = ref<string | null>(null)
   /** Card em edição no painel direito: id do card, 'new' para criar, ou null. */
   const editingCardId = ref<string | null>(null)
+  /** Modo de edição da lista (reordenar, duplicar, excluir): o painel de prática fica esmaecido e travado. */
+  const routineEditing = ref(false)
   /** Tempo atual (s) do vídeo do card ativo, atualizado pelo player do YouTube. */
   const videoTime = ref(0)
   /** Pedido de seek pendente para o player do YouTube (segundos). */
@@ -113,6 +115,7 @@ export const usePlayerStore = defineStore('player', () => {
       }
       activeVideoIndex.value = 0
       editingCardId.value = null
+      routineEditing.value = false
     }
   }
 
@@ -195,6 +198,7 @@ export const usePlayerStore = defineStore('player', () => {
     autoAdvance,
     editModeNodeId,
     editingCardId,
+    routineEditing,
     videoTime,
     seekRequest,
     seekTo,

@@ -55,7 +55,9 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Câmera centraliza suavemente no exercício ativo via GSAP (eixo Y)
 - É possível arrastar para navegar pelo mapa livremente
 - Cores dinâmicas: Verde (concluído), Amarelo (em progresso), Opaco (inativo)
-- **Etapa selecionada já concluída:** tudo que seria amarelo de "ativo" vira verde mantendo o destaque — nó do mapa (`StageMapPath`), número da etapa, segmento atual, card selecionado (foco do teclado em verde escuro `#15803D`), instrução, título da Dica do dia, avatar e logo do cabeçalho (`AppLogo` prop `done`). O botão vira "Praticar novamente" em verde. "Editar rotina"/"Pronto"/"+ Novo" são neutros (amarelo reservado ao estado ativo).
+- **Etapa selecionada já concluída:** tudo que seria amarelo de "ativo" vira verde mantendo o destaque — nó do mapa (`StageMapPath`), número da etapa, segmento atual, card selecionado (foco do teclado em verde escuro `#15803D`), instrução, título da Dica do dia, avatar e logo do cabeçalho (`AppLogo` prop `done`). O botão vira "Praticar novamente" em verde. "Editar rotina" e "+ Novo" são neutros; "Pronto" fica amarelo por sinalizar o modo de edição ativo.
+- **Modo de edição da rotina** (`playerStore.routineEditing`, botão "Editar rotina" do `CardList`): cabeçalho vira "● Editando rotina", todos os cards mostram ações (↑ ↓ Editar Duplicar Excluir) com borda tracejada, somem os checks de concluir, a Dica do dia e a barra fixa do mobile. O painel de prática (`StageView .col-main`) fica esmaecido/blur, `inert` e coberto por um véu clicável que sai do modo. Ao entrar, a lista abre e rola até ela (no mobile ela passa à frente da prática). Atalhos pausados; `Esc` sai. O modo é desligado ao trocar de etapa (`goTo`).
+- **Formulário de card** (`CardForm`) abre em tela cheia via `Teleport` (dialog modal, trava o scroll do fundo e foca o primeiro campo).
 - A cada seção, uma lista contextual (`.exercise-side-list`) é exibida com os exercícios pertencentes
 
 ### Gestão de Exercícios (Modo de Edição)

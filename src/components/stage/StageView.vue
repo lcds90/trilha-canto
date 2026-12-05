@@ -40,6 +40,21 @@ const done = computed(() => node.value?.exercises.filter(e => e.completed).lengt
 // Lista aberta por padrão; navegar pelas setas reabre se estiver recolhida
 const listOpen = ref(true)
 
+// ============ MODO DE EDIÇÃO DA ROTINA ============
+const locked = computed(() => playerStore.routineEditing && !playerStore.editingCardId)
+// Ao entrar no modo: abre a lista (mobile) e rola até ela, para o usuário cair direto no contexto de edição
+watch(
+  () => playerStore.routineEditing,
+  (on) => {
+    if (!on) return
+    listOpen.value = true
+    nextTick(() => {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.getElementById('stage-list')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    })
+  },
+)
+
 // ============ PARTÍCULAS ============
 function burst(ev: MouseEvent | null | undefined, emojis: string[]) {
   if (!ev || typeof ev.clientX !== 'number' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -166,8 +181,13 @@ function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
     if (props.shortcutsOpen) emit('update:shortcutsOpen', false)
     else if (playerStore.editingCardId) playerStore.editingCardId = null
+    else if (playerStore.routineEditing) playerStore.routineEditing = false
     return
   }
+  // Modo de edição da rotina: só Esc (acima) sai; atalhos de prática ficam pausados
+  if (playerStore.routineEditing && !playerStore.editingCardId) return
+  // Formulário em tela cheia aberto: atalhos do player ficam pausados
+  if (playerStore.editingCardId) return
   if (e.ctrlKey || e.metaKey || e.altKey) return
   switch (e.key.toLowerCase()) {
     case ' ':
@@ -272,10 +292,19 @@ onUnmounted(() => {
       </button>
       <div id="stage-list" class="col-list" :class="{ open: listOpen }">
         <CardList @completed="onCardCompleted" />
-        <DailyAdvice />
+        <DailyAdvice v-if="!playerStore.routineEditing" />
       </div>
 
-      <section class="col-main">
+      <section class="col-main" :class="{ locked }">
+        <button
+          v-if="locked"
+          type="button"
+          class="lock-veil"
+          aria-label="Sair do modo de edição da rotina"
+          @click="playerStore.routineEditing = false"
+        ><span class="lock-hint">Editando a rotina · toque aqui ou em Pronto para voltar</span></button>
+        <!-- inert: no modo de edição, nada aqui recebe foco por Tab nem leitor de tela -->
+        <div class="main-inner" :inert="locked">
         <PracticeToolbar class="toolbar-desktop" @practice="onPractice" />
 
         <CardForm v-if="playerStore.editingCardId" :key="playerStore.editingCardId" />
@@ -287,12 +316,12 @@ onUnmounted(() => {
             <VocalizePitchModule />
           </div>
         </details>
-
+        </div>
       </section>
     </div>
 
     <!-- Barra de prática fixa no mobile: legível com o aparelho no suporte -->
-    <div class="mobile-bar">
+    <div v-if="!playerStore.routineEditing" class="mobile-bar">
       <button type="button" class="mb-arrow" aria-label="Exercício anterior" @click="selectRelative(-1)">‹</button>
       <button type="button" class="mb-play" :class="{ on: practicing, again: !practicing && playerStore.activeExercise?.completed }" :aria-label="practicing ? 'Pausar prática' : 'Praticar este exercício'" @click="practiceFromBar">
         <span class="mb-time">{{ timerLabel }}</span>
@@ -336,8 +365,20 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chev { font-size: 22px; flex: none; }
 .cols { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.col-list { flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 20px; }
-.col-main { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.col-list { scroll-margin-top: 16px; flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 20px; }
+.col-main { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; position: relative; }
+.main-inner { display: flex; flex-direction: column; gap: 14px; min-width: 0; transition: opacity .2s ease, filter .2s ease; }
+/* Modo de edição da rotina: prática esmaecida e travada, para o contexto ficar na lista */
+.col-main.locked .main-inner { opacity: .3; filter: blur(2px) saturate(.4); pointer-events: none; user-select: none; }
+.lock-veil {
+  position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: center; padding-top: 120px;
+  background: transparent; border: 0; border-radius: 16px; cursor: pointer;
+}
+.lock-hint {
+  padding: 10px 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--accent-line);
+  color: var(--text-soft); font-size: var(--fs-label); font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) { .main-inner { transition: none; } }
 .module { border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .module summary { cursor: pointer; padding: 14px 16px; min-height: 44px; font-weight: 600; color: var(--purple-soft); list-style-position: inside; }
 .module-body { padding: 0 12px 12px; }
@@ -399,6 +440,8 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   /* Prática primeiro, lista depois, dica por último (dica vive dentro da coluna da lista) */
   .cols { flex-direction: column; align-items: stretch; }
   .col-main { order: -1; flex: none; }
+  /* Em edição, a lista vem primeiro e a prática esmaecida desce */
+  .col-main.locked { order: 3; }
   .col-list { flex: none; order: 2; }
 }
 </style>

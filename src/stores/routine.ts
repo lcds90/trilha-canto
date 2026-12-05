@@ -371,7 +371,8 @@ export const useRoutineStore = defineStore('routine', () => {
     if (!node) return null
     const idx = node.exercises.findIndex(e => e.id === exerciseId)
     if (idx === -1) return null
-    const copy: Exercise = structuredClone({ ...node.exercises[idx]! })
+    // JSON: structuredClone falha com os proxies reativos aninhados (media, timestamps)
+    const copy = JSON.parse(JSON.stringify(node.exercises[idx]!)) as Exercise
     copy.id = `${nodeId}-${Date.now()}`
     copy.name = `${copy.name} (cópia)`
     copy.completed = false

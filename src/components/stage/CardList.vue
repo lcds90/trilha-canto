@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
 import { cardDuration, formatTime, mainVideo } from '@/lib/media'
@@ -13,7 +13,7 @@ const playerStore = usePlayerStore()
 const { offerUndo } = useUndo()
 
 // Praticar é o padrão; reordenar, duplicar e excluir ficam no modo de edição da rotina
-const editing = ref(false)
+const editing = toRef(playerStore, 'routineEditing')
 
 const node = computed(() => playerStore.activeNode)
 const cards = computed(() => node.value?.exercises ?? [])
@@ -89,10 +89,11 @@ function onDrop(i: number) {
 <template>
   <section class="card-list" :class="{ editing }" aria-label="Exercícios da etapa">
     <div class="head">
-      <h2>Exercícios · {{ cards.length }}</h2>
+      <h2 v-if="editing" class="mode-label"><span class="dot" aria-hidden="true"></span>Editando rotina</h2>
+      <h2 v-else>Exercícios · {{ cards.length }}</h2>
       <div class="head-actions">
         <button v-if="editing" type="button" class="btn-new" @click="playerStore.editingCardId = 'new'">+ Novo</button>
-        <button type="button" class="btn-edit" :aria-pressed="editing" @click="editing = !editing">
+        <button type="button" class="btn-edit" :class="{ on: editing }" :aria-pressed="editing" @click="editing = !editing">
           {{ editing ? 'Pronto' : 'Editar rotina' }}
         </button>
       </div>
@@ -124,6 +125,7 @@ function onDrop(i: number) {
             </span>
           </button>
           <button
+            v-if="!editing"
             type="button"
             class="check"
             :class="{ on: c.completed }"
@@ -132,7 +134,7 @@ function onDrop(i: number) {
             @click="toggleDone(c, $event)"
           >✓</button>
         </div>
-        <div v-if="editing && playerStore.activeExerciseIndex === i" class="tools">
+        <div v-if="editing" class="tools">
           <button type="button" aria-label="Mover para cima" :disabled="i === 0" @click="move(i, i - 1)">↑</button>
           <button type="button" aria-label="Mover para baixo" :disabled="i === cards.length - 1" @click="move(i, i + 1)">↓</button>
           <button type="button" class="grow" @click="edit(i, c)">Editar</button>
@@ -148,11 +150,16 @@ function onDrop(i: number) {
 
 <style scoped>
 .card-list { display: flex; flex-direction: column; gap: 10px; }
-.head { display: flex; align-items: center; justify-content: space-between; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
 .head-actions { display: flex; gap: 8px; }
-.btn-edit { height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
-.btn-new { height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
+.btn-edit { white-space: nowrap; height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
+.btn-edit.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.mode-label { display: flex; align-items: center; gap: 8px; color: var(--accent-ink); white-space: nowrap; }
+.mode-label .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.card-list.editing .card { border-style: dashed; border-color: var(--accent-line); }
+.card-list.editing .card.selected { border-style: solid; border-color: var(--accent); }
+.btn-new { white-space: nowrap; height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
 ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .card {
   padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-soft);

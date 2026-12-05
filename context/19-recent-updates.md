@@ -202,3 +202,9 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - `AppHeader`: menu da conta e ofensiva viraram um painel único por vez (`openPanel`), fecham com clique fora ou `Esc`. No mobile (≤640px) ambos são a mesma folha ancorada no cabeçalho (`top: calc(100% + 8px)`, margens de 14px), sem caixas soltas em alturas diferentes.
 - `StreakPanel`: calendário com gap de 5px, células de 16px no mobile e anel de "hoje" via `box-shadow` que não invade as vizinhas; zoom no hover só com `hover: hover`.
 - `PracticeToolbar`: botão "Concluir etapa" removido. `StageView`: barra mobile ganhou `.mb-check` para marcar/desmarcar o exercício ativo; lista de cards aberta por padrão.
+
+## Modo de edição da rotina com contexto dedicado
+- `routineEditing` saiu do estado local do `CardList` para a store do player, para o `StageView` reagir.
+- Em edição: prática esmaecida (opacidade .3, blur 2px), `inert` e véu clicável "Editando a rotina · toque aqui ou em Pronto para voltar"; cabeçalho "● Editando rotina" (`--accent-ink`), "Pronto" amarelo, ações em todos os cards, sem checks, sem Dica do dia e sem barra fixa no mobile.
+- Ao entrar: lista abre e rola suavemente até ela (sem animação com `prefers-reduced-motion`); no mobile a lista vem antes da prática. Atalhos pausados, `Esc` sai.
+- `CardForm` passou a abrir em tela cheia (`Teleport` + `role="dialog"`); `duplicateExercise` usa cópia via JSON porque `structuredClone` falhava com proxies reativos.
