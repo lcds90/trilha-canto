@@ -10,15 +10,15 @@ const KEY = 'trilha-canto:tuner-prefs'
 describe('tunerPrefs', () => {
   it('salva e carrega', () => {
     const s = memStorage()
-    saveTunerPrefs({ voice: 'soprano', instrument: 'piano', picker: 'teclado' }, s)
-    expect(loadTunerPrefs(s)).toEqual({ voice: 'soprano', instrument: 'piano', picker: 'teclado' })
+    saveTunerPrefs({ voice: 'soprano', instrument: 'piano', picker: 'teclado', mode: 'vocalizes' }, s)
+    expect(loadTunerPrefs(s)).toEqual({ voice: 'soprano', instrument: 'piano', picker: 'teclado', mode: 'vocalizes' })
   })
   it('JSON inválido cai nos padrões', () => {
     expect(loadTunerPrefs(memStorage({ [KEY]: '{oops' }))).toEqual(DEFAULT_TUNER_PREFS)
   })
   it('campo inválido volta só ele ao padrão', () => {
-    const s = memStorage({ [KEY]: JSON.stringify({ voice: 'xyz', instrument: 'piano', picker: 'teclado' }) })
-    expect(loadTunerPrefs(s)).toEqual({ voice: 'baritono', instrument: 'piano', picker: 'teclado' })
+    const s = memStorage({ [KEY]: JSON.stringify({ voice: 'xyz', instrument: 'piano', picker: 'teclado', mode: 'abc' }) })
+    expect(loadTunerPrefs(s)).toEqual({ voice: 'baritono', instrument: 'piano', picker: 'teclado', mode: 'livre' })
   })
   it('storage que lança não quebra', () => {
     const bad = { getItem() { throw new Error('x') }, setItem() { throw new Error('x') } } as unknown as Storage

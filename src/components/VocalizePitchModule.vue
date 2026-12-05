@@ -7,6 +7,7 @@ import { useStreakStore } from '@/stores/streak'
 import { ARPEGGIO_PATTERNS, CUSTOM_MAX_NOTES, CUSTOM_PATTERN_ID, buildArpeggio } from '@/lib/arpeggios'
 import { VOICE_PARTS, voiceNoteInfos, type VoicePart } from '@/lib/notes'
 import { loadTunerPrefs, saveTunerPrefs } from '@/lib/tunerPrefs'
+import StreakTrackedNote from '@/components/tuner/StreakTrackedNote.vue'
 
 // Naipe: o mesmo do afinador em tela cheia (preferência compartilhada)
 const voicePart = ref<VoicePart>(loadTunerPrefs().voice)
@@ -608,6 +609,7 @@ onUnmounted(() => {
         </div>
         <p class="sr-only" aria-live="polite">{{ celebrating ? 'Muito bem! Você segurou a nota afinada.' : '' }}</p>
       </div>
+      <StreakTrackedNote class="tracked-note" />
     </div>
 
     </div>
@@ -659,6 +661,7 @@ onUnmounted(() => {
 
 /* Comemoração: emojis saltam acima da barra */
 .mastery-row { position: relative; }
+.tracked-note { margin-top: 10px; }
 .celebrate { position: absolute; left: 0; right: 0; bottom: 100%; height: 0; display: flex; justify-content: space-around; pointer-events: none; }
 .celebrate span { font-size: var(--fs-title-lg); animation: emoji-jump 1.6s cubic-bezier(0.34, 1.56, 0.64, 1) both; animation-delay: calc(var(--i) * 60ms); }
 @keyframes emoji-jump {

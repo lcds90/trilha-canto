@@ -22,6 +22,8 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       'Metrônomo em tela cheia, aberto pelo ícone no topo, com BPM grande e todos os ajustes.',
       'No modo Teclado do afinador, toque as notas pelo teclado do computador (A até ;, com Z e X para mudar a oitava). Enquanto isso os atalhos do app ficam pausados, e o botão de atalhos no topo mostra isso.',
       'O afinador dos vocalizes também deixa escolher o naipe; a escolha vale para o afinador em tela cheia e vice-versa.',
+      'O afinador em tela cheia ganhou a aba Vocalizes, com o mesmo exercício guiado do card (nota, nota contínua, arpejos e barra de progresso).',
+      'O afinador avisa que seus acertos e rodadas ficam registrados na Ofensiva, tanto no card quanto na tela cheia.',
     ],
   },
   {
