@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import gsap from 'gsap'
 import { usePlayerStore } from '@/stores/player'
@@ -224,7 +225,10 @@ function handleTimerFinished() {
 }
 
 // ============ ATALHOS GLOBAIS ============
+const keyboardCapture = useKeyboardCapture()
 function onKeydown(e: KeyboardEvent) {
+  // Teclado tocando notas no afinador: atalhos globais desativados
+  if (keyboardCapture.captured.value) return
   const t = e.target as HTMLElement
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable) return
   if (e.key === 'Escape') {

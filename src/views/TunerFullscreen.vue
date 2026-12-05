@@ -5,7 +5,9 @@ import { usePitchTracker } from '@/composables/usePitchTracker'
 import { useInstrument, type InstrumentKind } from '@/composables/useInstrument'
 import { useMidiInput } from '@/composables/useMidiInput'
 import { useTunerTarget } from '@/composables/useTunerTarget'
-import { VOICE_PARTS, voiceRange, type NoteName } from '@/lib/notes'
+import { useComputerKeyboardPiano } from '@/composables/useComputerKeyboardPiano'
+import { KEY_ROW, noteToKey } from '@/lib/computerKeyboard'
+import { VOICE_PARTS, midiToNote, noteToMidi, voiceRange, type NoteName } from '@/lib/notes'
 import { loadTunerPrefs, saveTunerPrefs, type NotePickerMode } from '@/lib/tunerPrefs'
 import VoicePartPicker from '@/components/tuner/VoicePartPicker.vue'
 import PianoKeyboard from '@/components/tuner/PianoKeyboard.vue'
@@ -51,6 +53,30 @@ function tapGrid(n: NoteName) {
   press(n)
   void instrument.playNote(n)
 }
+
+// ============ TECLADO DO COMPUTADOR ============
+/** Oitava base: começa no primeiro Dó dentro da faixa do naipe. */
+function startOctave(): number {
+  const low = voice.value.low
+  const o = Number(low.slice(-1))
+  return low.startsWith('C') && !low.startsWith('C#') ? o : o + 1
+}
+const keyboardMode = computed(() => prefs.value.picker === 'teclado')
+const { baseOctave } = useComputerKeyboardPiano(keyboardMode, { onNoteOn, onNoteOff }, startOctave())
+watch(() => prefs.value.voice, () => { baseOctave.value = startOctave() })
+/** Letra de cada tecla do piano na tela que o teclado do computador toca. */
+const keyLabels = computed<Record<NoteName, string>>(() => {
+  const out: Record<NoteName, string> = {}
+  for (const n of keyboardNotes.value) {
+    const k = noteToKey(n, baseOctave.value)
+    if (k) out[n] = k.toUpperCase()
+  }
+  return out
+})
+const kbdSpan = computed(() => {
+  const first = `C${baseOctave.value}`
+  return `${first}–${midiToNote(noteToMidi(first) + KEY_ROW.length - 1)}`
+})
 
 // ============ MIDI ============
 const midi = useMidiInput({ onNoteOn, onNoteOff })
@@ -161,6 +187,10 @@ onUnmounted(() => {
 
     <section class="picker">
       <p class="range">Faixa {{ voice.label }}: {{ voice.low }}–{{ voice.high }}</p>
+      <p v-if="keyboardMode" class="kbd-hint">
+        Toque também pelo teclado do computador: <kbd>A</kbd>…<kbd>;</kbd> tocam {{ kbdSpan }} ·
+        <kbd>Z</kbd> <kbd>X</kbd> descem e sobem a oitava. Os atalhos do app ficam desativados neste modo.
+      </p>
       <!-- Troca de modo só com entrada: o painel novo aparece no lugar, sem quadro vazio -->
       <PianoKeyboard
           v-if="prefs.picker === 'teclado'"
@@ -169,6 +199,7 @@ onUnmounted(() => {
           :notes="keyboardNotes"
           :target="target"
           :held="instrument.held.value"
+          :key-labels="keyLabels"
           @note-on="onNoteOn"
           @note-off="onNoteOff"
         />
@@ -246,6 +277,10 @@ onUnmounted(() => {
 /* ---- Seleção de nota ---- */
 .picker { display: flex; flex-direction: column; gap: 8px; }
 .range { margin: 0; font-size: var(--fs-caption); color: var(--text-muted); }
+.kbd-hint { margin: 0; font-size: var(--fs-caption); color: var(--text-soft); line-height: 1.7; }
+.kbd-hint kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-2); font-family: var(--font-display); font-weight: 700; font-size: 12px; color: var(--text); }
+/* Sem teclado físico (toque), a dica não se aplica */
+@media (pointer: coarse) { .kbd-hint { display: none; } }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
 .grid button {
   min-height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text);

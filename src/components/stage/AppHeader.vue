@@ -2,6 +2,7 @@
 import AppLogo from '@/components/AppLogo.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
 import { useAuthStore } from '@/stores/auth'
 import { useStreakStore } from '@/stores/streak'
 import { useRoutineStore } from '@/stores/routine'
@@ -19,6 +20,8 @@ defineProps<{ showShortcuts: boolean }>()
 const emit = defineEmits<{ (e: 'update:showShortcuts', v: boolean): void }>()
 
 const route = useRoute()
+// Modo Teclado do afinador: as teclas tocam notas e os atalhos ficam desativados
+const { captured: keysCaptured } = useKeyboardCapture()
 const router = useRouter()
 const authStore = useAuthStore()
 const brandHover = ref(false)
@@ -204,9 +207,20 @@ const SHORTCUTS: Array<[string, string]> = [
         <span class="hide-sm">{{ isVoiceEnabled ? 'Voz' : 'Mudo' }}</span>
       </button>
 
-      <button type="button" class="icon-btn shortcuts-btn" aria-label="Atalhos de teclado (H)" title="Atalhos de teclado (H)" @click="openShortcuts">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg>
-        <kbd class="hide-sm">H</kbd>
+      <button
+        type="button"
+        class="icon-btn shortcuts-btn"
+        :class="{ captured: keysCaptured }"
+        :aria-label="keysCaptured ? 'Atalhos de teclado desativados: o teclado está tocando notas no afinador' : 'Atalhos de teclado (H)'"
+        :title="keysCaptured ? 'Atalhos desativados: o teclado está tocando notas' : 'Atalhos de teclado (H)'"
+        @click="openShortcuts"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /><path v-if="keysCaptured" d="M3 3l18 18" /></svg>
+        <kbd v-if="!keysCaptured" class="hide-sm">H</kbd>
+        <span v-else class="hide-sm keys-off">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+          Notas
+        </span>
       </button>
 
       <div ref="accountEl" class="account">
@@ -271,6 +285,10 @@ const SHORTCUTS: Array<[string, string]> = [
     <div v-if="showShortcuts" class="dialog-backdrop" @click.self="emit('update:showShortcuts', false)">
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
         <h2 id="shortcuts-title">Atalhos de teclado</h2>
+        <p v-if="keysCaptured" class="captured-note">
+          Desativados agora: no modo Teclado do afinador, as teclas tocam notas
+          (<kbd>A</kbd>…<kbd>;</kbd>, <kbd>Z</kbd>/<kbd>X</kbd> mudam a oitava). Volte para "Notas" ou saia do afinador para reativá-los.
+        </p>
         <dl>
           <template v-for="[k, d] in SHORTCUTS" :key="k">
             <dt><kbd>{{ k }}</kbd></dt>
@@ -343,6 +361,11 @@ const SHORTCUTS: Array<[string, string]> = [
 .avatar.done { border-color: var(--ok); color: var(--ok-ink); }
 /* Atalho no botão do cabeçalho: neutro, o amarelo fica reservado ao estado ativo */
 .icon-btn kbd { color: var(--text-soft); }
+/* Atalhos desativados (teclado tocando notas): tracejado = suspenso, ícone riscado */
+.icon-btn.shortcuts-btn.captured { border-style: dashed; color: var(--text-muted); }
+.keys-off { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-caption); color: var(--text-soft); }
+.captured-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--line-strong); color: var(--text-soft); font-size: var(--fs-caption); line-height: 1.6; }
+.captured-note kbd { font-size: 11px; }
 /* Rota ativa: estado neutro e forte (o amarelo fica com o "agora" dentro da tela) */
 .icon-btn.mode-btn.on { color: var(--text-strong); border-color: var(--line-strong); }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }

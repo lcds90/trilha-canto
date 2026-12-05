@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { isBlackKey, type NoteName } from '@/lib/notes'
 
-const props = defineProps<{ notes: NoteName[]; target: NoteName; held: Set<NoteName> }>()
+const props = defineProps<{ notes: NoteName[]; target: NoteName; held: Set<NoteName>; keyLabels?: Record<NoteName, string> }>()
 const emit = defineEmits<{ (e: 'noteOn', n: NoteName): void; (e: 'noteOff', n: NoteName): void }>()
 
 const WHITE_W = 44
@@ -61,6 +61,7 @@ watch(() => props.notes, () => nextTick(centerTarget))
         @lostpointercapture="up"
         @contextmenu.prevent
       >
+        <span v-if="keyLabels?.[k.n]" class="pc-key" aria-hidden="true">{{ keyLabels[k.n] }}</span>
         <span v-if="!k.black && (k.n.startsWith('C') || k.n === target)" class="lbl">{{ k.n }}</span>
       </button>
     </div>
@@ -70,7 +71,7 @@ watch(() => props.notes, () => nextTick(centerTarget))
 <style scoped>
 .kb-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; scrollbar-color: var(--line-strong) transparent; }
 .kb { position: relative; height: 170px; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
-.key { position: absolute; top: 0; border: 0; padding: 0; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; transform-origin: top; }
+.key { position: absolute; top: 0; border: 0; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; transform-origin: top; }
 /* Material de piano: marfim e ébano, iguais nos dois temas */
 .key.white {
   width: 44px; height: 100%; background: linear-gradient(#e9e9ef, #f7f7fa 18%); border: 1px solid #15172a; border-radius: 0 0 8px 8px; z-index: 1;
@@ -88,6 +89,12 @@ watch(() => props.notes, () => nextTick(centerTarget))
 .key.held.target.white { box-shadow: inset 0 -2px 0 var(--accent); background: linear-gradient(#efd24e, #f6e38a 30%); }
 .key.held.black { transform: scaleY(.98); box-shadow: inset 0 -2px 0 #05060c, 0 1px 2px rgba(0, 0, 0, .4); }
 .key:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+/* Letra do teclado do computador (só com teclado físico) */
+.pc-key { font-family: var(--font-display); font-weight: 700; font-size: 10px; line-height: 1; min-width: 16px; padding: 2px 3px; border-radius: 4px; pointer-events: none; text-align: center; }
+.key.white .pc-key { color: #4a4c63; background: rgba(21, 23, 42, .07); }
+.key.black .pc-key { color: #c9cbe0; background: rgba(255, 255, 255, .08); margin-bottom: 8px; }
+.key.white:not(:has(.lbl)) .pc-key { margin-bottom: 10px; }
+@media (pointer: coarse) { .pc-key { display: none; } }
 .lbl { font-family: var(--font-display); font-weight: 700; font-size: 11px; color: #4a4c63; padding-bottom: 10px; pointer-events: none; }
 .key.target .lbl { color: #3a3206; }
 @media (min-width: 720px) { .kb { height: 200px; } }
