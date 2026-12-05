@@ -84,3 +84,6 @@ Permitir que o aplicativo seja instalado em qualquer dispositivo (Android, iOS, 
 ## Etapa no mobile: trilha segmentada e lista recolhida
 
 - **Etapa no mobile (`StageView.vue`, ≤900px):** a barra de progresso vira uma trilha segmentada (um segmento tocável de 40px por exercício: verde = concluído, amarelo = card atual) que navega entre os cards. O detalhe do card vem logo abaixo; a lista completa e a Dica do dia ficam recolhidas em "Ver todos os exercícios (N)" e voltam a recolher ao trocar de etapa. Com a lista recolhida, trocar de card não rola a página. No desktop seguem a barra contínua e as duas colunas.
+
+## Cache dos samples de piano (v1.26.0)
+`runtimeCaching` com `CacheFirst` em `/audio/piano/` (cache `piano-samples`, até 40 entradas). Os `.mp3` ficam fora do precache (`globPatterns` não inclui mp3): baixados no primeiro uso do Piano e disponíveis offline depois.

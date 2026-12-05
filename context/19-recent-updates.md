@@ -2,6 +2,11 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Modos em tela cheia: afinador e metrônomo (2026-12-05)
+- Rotas `/afinador` e `/metronomo` com ícones no `AppHeader`; `App.vue` escolhe a tela por `route.name` (contexto 15).
+- Afinador livre multi-naipe com teclado na tela, MIDI e piano em samples (contexto 24); metrônomo ampliado (contexto 22); cache `piano-samples` (contexto 23).
+- Novos: `src/views/`, `src/components/tuner/`, `src/lib/{notes,midi,pianoSamples,tunerPrefs}.ts`, `src/composables/{useInstrument,useMidiInput,useTunerTarget}.ts`, `scripts/fetch-piano-samples.sh`, `public/audio/piano/`.
+
 ## Modal de ofensiva com histórico (2026-12-05)
 - `StreakPanel.vue` (popover com 30 dias) substituído por `StreakHistoryModal.vue` (contexto 14): calendário mensal fixo + detalhe do dia rolável, cards por etapa expansíveis, frases de incentivo (`src/data/streakPhrases.ts`) e rajada de emojis na chama.
 - `DayRecord` ganhou `cards` (podados após 90 dias) e `durationFromCards`; o tempo do dia passou a somar só os vídeos dos cards concluídos (antes somava a rotina inteira, inclusive não feitos/arquivados). `exerciseDuration` extraída em `routine.ts`.

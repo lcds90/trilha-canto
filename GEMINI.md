@@ -125,6 +125,11 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - **Referência Sonora (`useAudioSynthesizer.ts` + Tone.js):** Notas individuais, drone sustentado e arpejos maiores (`1-3-5-3-1`) respeitando a tessitura de Barítono (`G2` 98 Hz a `E4` 329.63 Hz).
 - **Detecção em Tempo Real (`usePitchTracker.ts` + Web Audio API + Pitchfinder YIN):** Captura o microfone, filtra ruídos de fundo via Noise Gate RMS (`volumeThreshold`), calcula desvio em cents e exibe medidor visual com margem de acerto de `±15 cents` (verde) ou dica direcional (`SUBIR`/`DESCER`), encerrando tracks e `AudioContext` em `onUnmounted`.
 
+### Modos em Tela Cheia: Afinador e Metrônomo (`/afinador`, `/metronomo`)
+- **Acesso:** ícones de diapasão e metrônomo no `AppHeader`; `App.vue` troca mapa + etapa pela tela do modo conforme a rota. Independentes de card/lição.
+- **Afinador (`src/views/TunerFullscreen.vue`):** naipe selecionável (baixo, barítono, tenor, contralto, mezzo, soprano — `src/lib/notes.ts`), modo "Notas" (grade) ou "Teclado" (`PianoKeyboard.vue`), teclado MIDI via Web MIDI (`useMidiInput.ts`), som Sintetizador ou Piano (`useInstrument.ts`, samples Salamander CC-BY 3.0 em `public/audio/piano/`, cache em runtime). Tecla tocada soa e vira a nota-alvo; microfone segue medindo (dica de fone). Preferências em `trilha-canto:tuner-prefs`.
+- **Metrônomo (`src/views/MetronomeFullscreen.vue`):** BPM grande, pulsos, TAP e `MetronomeWidget`; mesmo store global, não para ao trocar de tela.
+
 ### Importar Playlist do YouTube (`PlaylistImportModal.vue`)
 - Item **"Importar playlist"** no menu do avatar (`AppHeader.vue`). O usuário cola o link (`list=`), o app lê até 200 vídeos pela **YouTube Data API v3** (`src/lib/youtube.ts`, chave gratuita `YOUTUBE_API_KEY` restrita por referrer) e classifica tudo nas 5 etapas com **uma** chamada Gemini em JSON estruturado (`classifyPlaylist` em `src/lib/ai.ts`, respeitando `aiUsageStore`).
 - Checkboxes **"Agrupar karaokê + original"** (karaokê = vídeo, original = referência) e **"Renomear com IA"**, ambos marcados por padrão.
@@ -189,11 +194,13 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ├── CONTEXT.md                               # Glossário de domínio (Cadência, Repetição, Instrução do card)
 ├── context/                                 # Especificações modulares (01..24-*.md)
 └── src/
-    ├── lib/firebase.ts, ai.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts
+    ├── lib/firebase.ts, ai.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts
     ├── types/index.ts
     ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades)
     ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts
+    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useInstrument.ts, useMidiInput.ts, useTunerTarget.ts
+    ├── views/TunerFullscreen.vue, MetronomeFullscreen.vue   # Modos em tela cheia
+    ├── components/tuner/PianoKeyboard.vue, VoicePartPicker.vue
     ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakHistoryModal.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
     ├── App.vue, main.ts, router/index.ts
 ```

@@ -13,6 +13,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.26.0',
+    date: '2026-12-05',
+    items: [
+      'Afinador em tela cheia, aberto pelo ícone de diapasão no topo, com escolha do seu naipe de voz (baixo, barítono, tenor, contralto, mezzo ou soprano).',
+      'Toque as notas num teclado de piano na tela ou num teclado MIDI conectado (Chrome ou Edge): a nota soa e vira o alvo para você cantar.',
+      'Novo som de piano, além do sintetizador. Ele é baixado na primeira vez e depois funciona offline.',
+      'Metrônomo em tela cheia, aberto pelo ícone no topo, com BPM grande e todos os ajustes.',
+    ],
+  },
+  {
     version: '1.25.0',
     date: '2026-12-05',
     items: [

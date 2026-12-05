@@ -62,3 +62,6 @@ Adiciona suporte nativo a metrônomo acústico/digital para cantores e estudante
 - **Ondas Sonoras (Sonar Waves):** Anéis concêntricos se propagam a partir do nó ativo a cada batida, com brilho dourado (#ffe500) nos acentos e azul (#38bdf8) nos tempos fracos.
 - **Trajeto Rítmico:** O caminho SVG iluminado pulsa no ritmo enquanto o metrônomo toca.
 - **Scene Floating HUD:** Um pill flutuante no topo do cenário 3D exibe agulha oscilante estilo metrônomo tradicional, leitura do BPM e dots de contagem em tempo real, permitindo pausar com um clique diretamente no diagrama.
+
+## Metrônomo em tela cheia (v1.26.0)
+`/metronomo` (`src/views/MetronomeFullscreen.vue`): pulsos do compasso, BPM grande com −/+, Tocar/Pausar, TAP e o `MetronomeWidget` para os ajustes. Usa o mesmo store global; entrar ou sair da tela não para o metrônomo.

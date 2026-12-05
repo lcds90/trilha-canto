@@ -85,3 +85,14 @@ Mobile-first: base para celular (alvos de 44px, select com 16px, comparativo em 
 - **Barra de progresso:** tempo segurando (`usePitchTracker` agora conta por tempo real via `holdSeconds`) ou notas certas do arpejo (nota vale após 350 ms nela). A 100% comemora com emojis e reinicia. Play do som fica ao lado da barra.
 - **Estatística:** acertos/erros por nota vão para `streakStore.addTunerStats` (ver `context/08-store-streak.md`).
 - `playBaritoneArpeggio(root, ms, sequence?)` aceita sequência pronta.
+
+## Afinador em tela cheia (v1.26.0)
+
+Modo livre em `/afinador` (`src/views/TunerFullscreen.vue`), separado do card; o `VocalizePitchModule` do card não mudou (barítono G2–E4, `useAudioSynthesizer`).
+
+- **Naipes (`src/lib/notes.ts`):** `VOICE_PARTS` (baixo E2–E4, barítono G2–E4, tenor C3–C5, contralto F3–F5, mezzo A3–A5, soprano C4–C6), `voiceRange(part, margin)`, `noteToMidi`/`midiToNote`/`noteFrequency`. `VoicePartPicker.vue` escolhe.
+- **Seleção de nota:** modo "Notas" (grade cromática da faixa, toque curto com `playNote`) ou "Teclado" (`components/tuner/PianoKeyboard.vue`, faixa ±3 semitons, Pointer Events com captura, sustenta enquanto pressionado). A última nota tocada vira o alvo (`useTunerTarget`), mesmo fora da faixa.
+- **MIDI (`src/lib/midi.ts` + `useMidiInput.ts`):** Web MIDI nativa, todos os inputs e hot-plug (`onstatechange`); note-on com velocity 0 = note-off; CC/sistema ignorados. Sem suporte → aviso "use Chrome ou Edge".
+- **Som (`useInstrument.ts`):** `'synth'` (PolySynth triangle8, mesmo timbre do card) ou `'piano'` (`Tone.Sampler` com 22 samples Salamander em `public/audio/piano/`, A1–C7 a cada terça menor, CC-BY 3.0 — ver `LICENSE.txt`; script `scripts/fetch-piano-samples.sh`). Falha ao carregar o piano → volta ao synth com aviso. Contexto global do Tone nunca é fechado; só os próprios nós sofrem `dispose`.
+- **Microfone:** continua medindo enquanto a nota soa (cantar junto); dica "Use fone de ouvido".
+- **Preferências (`src/lib/tunerPrefs.ts`):** `trilha-canto:tuner-prefs` com `{ voice, instrument, picker }`; campo inválido volta ao padrão (barítono, synth, grade).

@@ -36,3 +36,6 @@ O layout só é montado com usuário logado; sem sessão o `App.vue` renderiza `
   - Renderizado no nível raiz de `App.vue` (`z-index: 12000`) sob condição `v-if="routineStore.showCompletionCelebration"`.
   - Exibe animação centralizada com som de efeito festivo Web Audio API, chuva de confetes, balões animados, pulso sonar concêntrico e mensagem "Treino concluído 🎉🎈🎤".
   - Fecha ao clicar em "Continuar", no backdrop, no botão fechar (✕), tecla `Escape` ou automaticamente após 8 segundos.
+
+## Rotas dos modos em tela cheia (v1.26.0)
+`router/index.ts` ganhou `afinador` (`/afinador`) e `metronomo` (`/metronomo`) antes do catch-all `home`. `App.vue` não usa `<router-view>`: mantém o `AppHeader` e troca `.app-body` (mapa + etapa) por `TunerFullscreen`/`MetronomeFullscreen` (`defineAsyncComponent`) conforme `route.name`. Os atalhos globais do `StageView` ficam inativos nessas telas. O `AppHeader` tem dois botões `.mode-btn` ("Afinador em tela cheia", "Metrônomo em tela cheia"), amarelos na rota ativa.
