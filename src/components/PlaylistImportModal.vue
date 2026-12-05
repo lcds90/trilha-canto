@@ -11,6 +11,9 @@ import {
   fallbackGroups,
   normalizeGroups,
   parsePlaylistId,
+  loadPlaylistHistory,
+  rememberPlaylist,
+  savePlaylistHistory,
   type ImportGroup,
   type PlaylistVideo,
 } from '@/lib/playlistImport'
@@ -67,6 +70,15 @@ const canRead = computed(() => ytStatus.value.level === 'ok')
 
 const selectedCount = computed(() => buildExercises(groups.value, videos.value).length)
 
+// Playlists já importadas: "Atualizar" traz só os vídeos que ainda não estão na rotina
+const history = ref(loadPlaylistHistory())
+const onlyNew = ref(false)
+function refresh(id: string) {
+  url.value = `https://www.youtube.com/playlist?list=${id}`
+  onlyNew.value = true
+  read()
+}
+
 async function read() {
   error.value = ''
   notice.value = ''
@@ -80,6 +92,18 @@ async function read() {
   try {
     const res = await fetchPlaylist(playlistId)
     if (!res.videos.length) throw new Error('Essa playlist não tem vídeos disponíveis.')
+    history.value = rememberPlaylist(history.value, {
+      id: playlistId,
+      title: history.value.find(p => p.id === playlistId)?.title || res.videos[0]?.channel || playlistId,
+      importedAt: Date.now(),
+    })
+    savePlaylistHistory(history.value)
+    if (onlyNew.value) {
+      const have = existingVideoIds(routineStore.nodes)
+      res.videos = res.videos.filter(v => !have.has(v.videoId))
+      onlyNew.value = false
+      if (!res.videos.length) throw new Error('Nenhum vídeo novo nesta playlist: a rotina já tem todos.')
+    }
     videos.value = res.videos
     const notes: string[] = []
     if (res.total > MAX_VIDEOS) notes.push(`Mostrando ${MAX_VIDEOS} de ${res.total} vídeos.`)
@@ -263,6 +287,12 @@ onUnmounted(() => {
     <!-- Rodapé fixo: link da playlist sempre à mão; ações aparecem na revisão -->
     <footer class="foot">
       <form id="import-form" class="import-form" @submit.prevent="read">
+        <div v-if="history.length && status === 'idle'" class="history">
+          <span class="field-label">Atualizar playlist importada (só vídeos novos)</span>
+          <div class="history-list">
+            <button v-for="p in history" :key="p.id" type="button" class="btn-ghost" :disabled="!canRead" @click="refresh(p.id)">↻ {{ p.title }}</button>
+          </div>
+        </div>
         <label class="field-label" for="playlist-url">Link da playlist</label>
         <div class="url-row">
           <input
@@ -344,6 +374,9 @@ code { font-size: .92em; padding: 1px 5px; border-radius: 5px; background: var(-
 .status-row.off .dot { background: var(--danger); }
 .status-note { margin: 4px 0 0; font-size: var(--fs-label); color: var(--text-soft); line-height: 1.5; }
 .import-form { display: flex; flex-direction: column; gap: 10px; }
+.history { display: flex; flex-direction: column; gap: 6px; }
+.history-list { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.history-list button { flex: none; max-width: 240px; min-height: 36px; padding: 0 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; }
 .btn-ghost:disabled { opacity: .5; cursor: not-allowed; }
 .field-label { font-size: var(--fs-label); color: var(--text-muted); }

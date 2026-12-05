@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
+import { reportPlayerMeta } from '@/lib/ytCache'
 
 const props = defineProps<{
   videoId: string
@@ -55,7 +56,12 @@ function initPlayer() {
     events: {
       onReady: onPlayerReady,
       onStateChange: onPlayerStateChange,
-      onError: () => { loading.value = false; failed.value = true },
+      onError: (e: { data?: number }) => {
+        loading.value = false; failed.value = true
+        // 100 = removido/privado; 101/150 = dono bloqueou a incorporação
+        if (e?.data === 100) reportPlayerMeta(props.videoId, { status: 'removed' }).catch(() => {})
+        else if (e?.data === 101 || e?.data === 150) reportPlayerMeta(props.videoId, { status: 'blocked' }).catch(() => {})
+      },
     }
   })
 }
@@ -63,6 +69,9 @@ function initPlayer() {
 function onPlayerReady(event: any) {
   loading.value = false
   emit('ready', player)
+  // Duração real sem gastar cota da API
+  const d = player?.getDuration?.()
+  if (d > 0) reportPlayerMeta(props.videoId, { duration: d }).catch(() => {})
   if (props.autoplay) {
     player.playVideo()
   }

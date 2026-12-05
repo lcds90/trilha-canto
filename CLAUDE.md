@@ -1,7 +1,7 @@
 # CLAUDE.md — Guia Operacional e Roteador de Contexto
 
 ## 1. Resumo do Projeto
-**Trilha de Prática de Canto** (`trilha-canto`) é um PWA interativo de rotina diária de prática vocal construído em **Vue 3** (`<script setup lang="ts">`), **TypeScript** (`~6.0`), **Pinia**, **Vite**, **GSAP + SVG/DOM**, **Web Audio API**, **Tone.js**, **Pitchfinder (YIN)** e **Firebase** (Auth Google, Firestore e Firebase AI Logic com Gemini 2.5 Flash no plano Spark).
+**Trilha de Prática de Canto** (`trilha-canto`) é um PWA interativo de rotina diária de prática vocal construído em **Vue 3** (`<script setup lang="ts">`), **TypeScript** (`~6.0`), **Pinia**, **Vite**, **GSAP + SVG/DOM**, **Web Audio API**, **Tone.js**, **Pitchfinder (YIN)** e **Firebase** (Auth Google, Firestore e Firebase AI Logic com Gemini 3.5 Flash-Lite no plano Spark).
 
 ---
 
@@ -59,7 +59,7 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 | **Cena, UI & Design** | `context/18-design-system.md` | Paleta dark (`#080816`), glassmorphism, cores de estado e CSS | Antes de estilizar ou criar qualquer componente visual |
 | **Áudio & Módulos Vocais** | `context/24-modulos-respiracao-e-afinacao.md` | Stepper de respiração, síntese Tone.js (G2–E4) e Pitchfinder YIN | Ao mexer em `BreathingStepperModule.vue`, `VocalizePitchModule.vue`, `useAudioSynthesizer.ts` ou `usePitchTracker.ts` |
 | **Firebase & IA** | `context/04-firebase.md` | Inicialização Firebase App, Auth, Firestore e env `VITE_` | Ao mexer em `src/lib/firebase.ts` ou regras de conexão |
-| **Firebase & IA** | `context/05-firebase-ai.md` | Integração Firebase AI Logic + Gemini 2.5 Flash | Ao mexer em `src/lib/ai.ts` ou prompts de análise |
+| **Firebase & IA** | `context/05-firebase-ai.md` | Integração Firebase AI Logic + Gemini 3.5 Flash-Lite | Ao mexer em `src/lib/ai.ts` ou prompts de análise |
 | **PWA & Mobile** | `context/23-pwa-e-responsividade.md` | Manifest, Workbox, `usePwa.ts`, Bottom Sheet e touch UX | Ao mexer em `vite.config.ts` (PWA), `usePwa.ts` ou responsividade mobile |
 | **Histórico & Governança** | `context/19-recent-updates.md` | Changelog detalhado das evoluções recentes de UI/UX | Para entender o racional por trás das últimas mudanças |
 | **Histórico & Governança** | `context/21-agent-workflow.md` | Política multi-agente de contexto e regras pré-commit | Antes de commitar ou atualizar a documentação |

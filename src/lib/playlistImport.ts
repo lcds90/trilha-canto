@@ -131,3 +131,24 @@ export function buildExercises(
   }
   return out
 }
+
+// ============ HISTÓRICO (atualizar playlist importada) ============
+
+export interface ImportedPlaylist { id: string; title: string; importedAt: number }
+const HISTORY_KEY = 'yt:playlists'
+
+export function loadPlaylistHistory(): ImportedPlaylist[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? '[]')
+    return Array.isArray(raw) ? raw.filter(p => p && typeof p.id === 'string') : []
+  } catch { return [] }
+}
+
+/** Registra a playlist importada (mais recente primeiro, máx. 10). */
+export function rememberPlaylist(list: ImportedPlaylist[], entry: ImportedPlaylist): ImportedPlaylist[] {
+  return [entry, ...list.filter(p => p.id !== entry.id)].slice(0, 10)
+}
+
+export function savePlaylistHistory(list: ImportedPlaylist[]): void {
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)) } catch { /* cheio */ }
+}

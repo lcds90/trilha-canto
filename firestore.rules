@@ -1,0 +1,58 @@
+rules_version = '2';
+
+// Regras do Firestore da Trilha de Canto.
+// Publique pelo console do Firebase ou com `firebase deploy --only firestore:rules`.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == 'tiR6YgJ1KfSbbO0aLztcdoLWo3B2'; }
+
+    // Rotina, ofensiva e histórico de cada usuário
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Dica do dia (cache compartilhado gerado pela IA)
+    match /daily_advice/{day} {
+      allow read, write: if signedIn();
+    }
+
+    // ===== YouTube =====
+    // Canais curados: todos leem, só o admin edita
+    match /ytChannels/{channelId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Configuração da curadoria (ex.: sugestões por etapa): todos leem, só o admin edita
+    match /ytConfig/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.perStage is int
+        && request.resource.data.perStage >= 1
+        && request.resource.data.perStage <= 10;
+    }
+
+    // Sugestões de canal: qualquer usuário envia a sua; só o admin lê e modera
+    match /ytChannelSuggestions/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.input is string
+        && request.resource.data.input.size() <= 300;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Caches compartilhados para economizar a cota da API
+    match /ytVideos/{videoId} {
+      allow read, write: if signedIn();
+    }
+    match /ytDaily/{day} {
+      allow read, write: if signedIn();
+    }
+    match /ytQuota/{day} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.resource.data.used is number;
+    }
+  }
+}

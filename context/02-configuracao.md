@@ -94,3 +94,8 @@ Alterar:
 
 ## YouTube Data API (Importar playlist)
 `YOUTUBE_API_KEY` (opcional, tipada em `env.d.ts`): chave gratuita do Google Cloud com a YouTube Data API v3 habilitada, restrita por referrer HTTP (domínio do app + `localhost`) e à API. Sem ela, o item "Importar playlist" mostra aviso de não configurado.
+
+### App Check
+- `RECAPTCHA_SITE_KEY` (ou `VITE_RECAPTCHA_SITE_KEY`): chave do site reCAPTCHA (Enterprise por padrão).
+- `RECAPTCHA_PROVIDER`: `enterprise` (padrão) ou `v3`.
+- `APPCHECK_DEBUG_TOKEN`: só em dev; `true` gera debug token no console.

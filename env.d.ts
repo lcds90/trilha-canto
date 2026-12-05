@@ -9,6 +9,14 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_MESSAGING_SENDER_ID: string
   readonly VITE_FIREBASE_APP_ID: string
   readonly VITE_FIREBASE_MEASUREMENT_ID: string
+  /** App Check: chave do site reCAPTCHA (Enterprise por padrão) */
+  readonly VITE_RECAPTCHA_SITE_KEY?: string
+  /** App Check: mesma chave, sem prefixo VITE_ (preferida na Vercel) */
+  readonly RECAPTCHA_SITE_KEY?: string
+  /** 'enterprise' (padrão) ou 'v3' */
+  readonly RECAPTCHA_PROVIDER?: 'enterprise' | 'v3'
+  /** Só em dev: debug token do App Check ('true' gera um novo no console) */
+  readonly APPCHECK_DEBUG_TOKEN?: string
   readonly YOUTUBE_API_KEY?: string
 }
 

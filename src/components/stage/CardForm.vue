@@ -3,9 +3,10 @@ import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
 import RichTextEditor from '@/components/RichTextEditor.vue'
-import { MEDIA_LABEL, extraMedia, formatTime, mainVideo, parseTime } from '@/lib/media'
+import { MEDIA_LABEL, extraMedia, extractYouTubeId, formatTime, mainVideo, parseTime } from '@/lib/media'
 import type { CardKind, Exercise, MediaItem, MediaKind } from '@/types'
 import { CADENCE_TOOLTIP, clampCadence } from '@/lib/cadence'
+import { getVideoMeta, type VideoMeta } from '@/lib/ytCache'
 
 const routineStore = useRoutineStore()
 const playerStore = usePlayerStore()
@@ -40,6 +41,29 @@ const form = reactive({
   media: extraMedia(src).map(m => ({ id: m.id, type: m.type, url: m.url, title: m.title ?? '' })) as MediaRow[],
 })
 
+// Ao colar o link: título, canal, duração e capítulos vêm do cache/API (fallback oEmbed)
+const meta = ref<VideoMeta | null>(null)
+const metaLoading = ref(false)
+let lookupId = ''
+async function lookupVideo() {
+  const id = extractYouTubeId(form.url)
+  if (!id || id === lookupId) return
+  lookupId = id
+  metaLoading.value = true
+  const m = await getVideoMeta(id).catch(() => null)
+  metaLoading.value = false
+  if (lookupId !== id) return
+  meta.value = m
+  if (m?.title && !form.name.trim()) form.name = m.title
+}
+onMounted(() => { if (form.url) lookupVideo() })
+function onPaste() { setTimeout(lookupVideo) }
+const chaptersAvailable = computed(() =>
+  form.ts.length === 0 && meta.value?.videoId === extractYouTubeId(form.url) ? (meta.value?.chapters.length ?? 0) : 0)
+function importChapters() {
+  form.ts = (meta.value?.chapters ?? []).map(c => ({ id: `ts-${Date.now()}-${c.t}`, t: formatTime(c.t), label: c.label }))
+}
+
 function addTs() {
   form.ts.push({ id: `ts-${Date.now()}`, t: '', label: '' })
 }
@@ -68,7 +92,9 @@ function save() {
   if (!node.value) return
   const media: MediaItem[] = []
   if (form.url.trim()) {
-    media.push({ id: video?.id ?? `media-${Date.now()}-v`, type: 'video', url: form.url.trim(), duration: video?.url === form.url.trim() ? video?.duration : undefined })
+    const sameVideo = meta.value && meta.value.videoId === extractYouTubeId(form.url)
+    const duration = video?.url === form.url.trim() ? video?.duration : undefined
+    media.push({ id: video?.id ?? `media-${Date.now()}-v`, type: 'video', url: form.url.trim(), duration: duration ?? (sameVideo ? meta.value?.duration : undefined) })
   }
   for (const m of form.media) {
     if (m.url.trim()) media.push({ id: m.id, type: m.type, url: m.url.trim(), title: m.title.trim() || undefined })
@@ -129,8 +155,18 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
 
     <div v-if="form.kind === 'video'" class="group">
       <label>Link do YouTube
-        <input v-model="form.url" type="url" placeholder="https://youtube.com/watch?v=…" />
+        <input v-model="form.url" type="url" placeholder="https://youtube.com/watch?v=…" @change="lookupVideo" @blur="lookupVideo" @paste="onPaste" />
       </label>
+      <p v-if="metaLoading" class="yt-meta muted" role="status">Buscando informações do vídeo…</p>
+      <div v-else-if="meta && meta.videoId === extractYouTubeId(form.url)" class="yt-meta">
+        <img :src="meta.thumb" alt="" referrerpolicy="no-referrer" />
+        <div>
+          <strong>{{ meta.title || 'Vídeo do YouTube' }}</strong>
+          <small>{{ [meta.channel, meta.duration ? formatTime(meta.duration) : ''].filter(Boolean).join(' · ') }}</small>
+          <small v-if="meta.status !== 'ok'" class="warn">Vídeo indisponível para reprodução</small>
+        </div>
+      </div>
+      <button v-if="chaptersAvailable" type="button" class="dashed" @click="importChapters">Importar {{ chaptersAvailable }} marcadores dos capítulos</button>
       <div class="sub">Marcadores (timestamps)</div>
       <div v-for="(r, i) in form.ts" :key="r.id" class="ts-row">
         <input v-model="r.t" aria-label="Tempo" placeholder="0:45" class="t" />
@@ -244,4 +280,12 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
   .media-row { flex-wrap: wrap; }
   .media-row .grow { flex-basis: 100%; order: 3; }
 }
+
+.yt-meta { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 12px; background: var(--surface-1); font-size: var(--fs-small, .85rem); }
+.yt-meta.muted { color: var(--text-soft); }
+.yt-meta img { width: 96px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; flex: none; }
+.yt-meta div { display: grid; gap: 2px; min-width: 0; }
+.yt-meta strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yt-meta small { color: var(--text-soft); }
+.yt-meta .warn { color: #f87171; }
 </style>

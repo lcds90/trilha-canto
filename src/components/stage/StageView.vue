@@ -8,6 +8,8 @@ import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import DailyAdvice from '@/components/DailyAdvice.vue'
 import VocalizePitchModule from '@/components/VocalizePitchModule.vue'
 import CardList from './CardList.vue'
+import SuggestionsTab from './SuggestionsTab.vue'
+import { useDailySuggestions } from '@/composables/useDailySuggestions'
 import CardDetail from './CardDetail.vue'
 import CardForm from './CardForm.vue'
 import PracticeToolbar from './PracticeToolbar.vue'
@@ -30,6 +32,13 @@ function practiceFromBar(ev: MouseEvent) {
 }
 
 const node = computed(() => playerStore.activeNode)
+
+// Guias "Rotina" | "Sugestões" do painel da etapa (última escolha lembrada)
+const { daily } = useDailySuggestions()
+const stageTab = ref<'routine' | 'suggestions'>(localStorage.getItem('stage-tab') === 'suggestions' ? 'suggestions' : 'routine')
+watch(stageTab, t => localStorage.setItem('stage-tab', t))
+const suggCount = computed(() => (node.value && daily.value && !daily.value.stale ? daily.value.sections[node.value.id]?.length ?? 0 : 0))
+const showSuggestions = computed(() => stageTab.value === 'suggestions' && !playerStore.routineEditing)
 const nodeIndex = computed(() => playerStore.activeNodeIndex ?? 0)
 const nextNode = computed(() => routineStore.nodes[nodeIndex.value + 1] ?? null)
 const prevNodeItem = computed(() => routineStore.nodes[nodeIndex.value - 1] ?? null)
@@ -291,8 +300,19 @@ onUnmounted(() => {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
       <div id="stage-list" class="col-list" :class="{ open: listOpen }">
-        <CardList @completed="onCardCompleted" />
-        <DailyAdvice v-if="!playerStore.routineEditing" />
+        <div v-if="!playerStore.routineEditing" class="stage-tabs" role="tablist" aria-label="Conteúdo da etapa">
+          <button id="tab-routine" type="button" role="tab" :aria-selected="!showSuggestions" aria-controls="panel-stage" @click="stageTab = 'routine'">Rotina</button>
+          <button id="tab-sugg" type="button" role="tab" :aria-selected="showSuggestions" aria-controls="panel-stage" @click="stageTab = 'suggestions'">
+            Sugestões<span v-if="suggCount" class="tab-badge" :aria-label="`${suggCount} novas`">{{ suggCount }}</span>
+          </button>
+        </div>
+        <div id="panel-stage" role="tabpanel" :aria-labelledby="showSuggestions ? 'tab-sugg' : 'tab-routine'" class="stage-panel">
+          <SuggestionsTab v-if="showSuggestions" />
+          <template v-else>
+            <CardList @completed="onCardCompleted" />
+            <DailyAdvice v-if="!playerStore.routineEditing" />
+          </template>
+        </div>
       </div>
 
       <section class="col-main" :class="{ locked }">
@@ -365,6 +385,11 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chev { font-size: 22px; flex: none; }
 .cols { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.stage-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); }
+.stage-tabs button { flex: 1; min-height: 40px; border-radius: 9px; background: transparent; border: 0; color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.stage-tabs button[aria-selected="true"] { background: var(--accent-tint); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--accent); }
+.tab-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #8b5cf6; color: #fff; font-size: var(--fs-caption); display: inline-grid; place-items: center; }
+.stage-panel { display: flex; flex-direction: column; gap: 20px; }
 .col-list { scroll-margin-top: 16px; flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 20px; }
 .col-main { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; position: relative; }
 .main-inner { display: flex; flex-direction: column; gap: 14px; min-width: 0; transition: opacity .2s ease, filter .2s ease; }
@@ -409,6 +434,12 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   .seg { height: 20px; }
   .progress-txt { margin-bottom: 6px; }
   .col-list:not(.open) { display: flex; }
+  /* Lista longa rola sozinha: a prática (player) nunca sai de vista */
+  .col-list {
+    position: sticky; top: 0; align-self: flex-start;
+    max-height: calc(100dvh - 64px - 52px); overflow-y: auto; overscroll-behavior: contain;
+    padding-right: 4px; scrollbar-gutter: stable;
+  }
 }
 
 @media (max-width: 900px) {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
-import { cardDuration, formatTime, mainVideo } from '@/lib/media'
+import { cardDuration, extractYouTubeId, formatTime, mainVideo } from '@/lib/media'
+import { checkVideos, type VideoStatus } from '@/lib/ytCache'
 import type { Exercise } from '@/types'
 import { useUndo } from '@/composables/useUndo'
 
@@ -30,6 +31,22 @@ function thumb(c: Exercise): string | null {
   const url = mainVideo(c)?.url
   const id = url?.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{6,})/)?.[1]
   return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null
+}
+
+// Saúde dos vídeos: checa em lote (cache de 7 dias) ao abrir a etapa
+const health = ref<Record<string, VideoStatus>>({})
+watch(() => cards.value.map(c => extractYouTubeId(mainVideo(c)?.url)).filter((x): x is string => !!x).join(','), async ids => {
+  if (!ids) return
+  const res = await checkVideos(ids.split(',')).catch(() => null)
+  if (!res) return
+  const next = { ...health.value }
+  for (const [id, m] of res) next[id] = m.status
+  health.value = next
+}, { immediate: true })
+function broken(c: Exercise): boolean {
+  if ((c.kind ?? 'video') !== 'video') return false
+  const id = extractYouTubeId(mainVideo(c)?.url)
+  return !!id && !!health.value[id] && health.value[id] !== 'ok'
 }
 
 function move(from: number, to: number) {
@@ -122,6 +139,7 @@ function onDrop(i: number) {
             <span class="txt">
               <span class="title">{{ c.name }}</span>
               <span v-if="meta(c)" class="meta">{{ meta(c) }}</span>
+              <span v-if="broken(c)" class="broken">Vídeo indisponível · troque o link</span>
             </span>
           </button>
           <button
@@ -184,6 +202,7 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .yt { width: 22px; height: 16px; border-radius: 4px; background: #E11D48; display: flex; align-items: center; justify-content: center; }
 .txt { min-width: 0; }
 .title { display: block; font-size: var(--fs-body); font-weight: 600; line-height: 1.3; }
+.broken { display: block; margin-top: 2px; font-size: var(--fs-caption); font-weight: 600; color: var(--danger); }
 .meta { display: block; font-size: var(--fs-caption); color: var(--text-dim); margin-top: 2px; }
 .check {
   width: 44px; height: 44px; flex: none; border-radius: 999px; font-weight: 700; font-size: var(--fs-title); background: transparent; border: 2px solid var(--text-dim); color: var(--text-dim);

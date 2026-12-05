@@ -6,6 +6,7 @@ import {
   normalizeGroups,
   parseIsoDuration,
   parsePlaylistId,
+  rememberPlaylist,
   type PlaylistVideo,
 } from './playlistImport'
 import type { RoadmapNode } from '@/types'
@@ -99,5 +100,15 @@ describe('buildExercises', () => {
       ['reference', 'https://www.youtube.com/watch?v=c3', 'T c3', 60],
     ])
     expect(new Set(out[0]!.media.map(m => m.id)).size).toBe(2)
+  })
+})
+
+describe('rememberPlaylist', () => {
+  it('põe a mais recente primeiro, sem duplicar, máx. 10', () => {
+    const base = Array.from({ length: 10 }, (_, i) => ({ id: `p${i}`, title: '', importedAt: i }))
+    const out = rememberPlaylist(base, { id: 'p5', title: 'nova', importedAt: 99 })
+    expect(out[0]).toEqual({ id: 'p5', title: 'nova', importedAt: 99 })
+    expect(out.filter(p => p.id === 'p5')).toHaveLength(1)
+    expect(rememberPlaylist(base, { id: 'x', title: '', importedAt: 1 })).toHaveLength(10)
   })
 })

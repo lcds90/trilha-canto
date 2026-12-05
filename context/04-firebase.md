@@ -42,3 +42,14 @@ export const auth = getAuth(firebaseApp)
 - `import.meta.env` é a forma do Vite de acessar variáveis de ambiente
 - Variáveis com prefixo `VITE_` são expostas ao client-side
 - As chaves do Firebase são de configuração pública (não são secrets de API privada)
+
+## Regras do Firestore (`firestore.rules`)
+Versionadas no repo (`firebase.json` aponta para elas); publicar pelo console ou `firebase deploy --only firestore:rules`.
+- `users/{uid}`: só o dono. `daily_advice/*`: autenticados.
+- `ytChannels`: leitura autenticados, escrita só admin (`tiR6YgJ1KfSbbO0aLztcdoLWo3B2`).
+- `ytConfig/settings`: leitura autenticados; escrita só admin, `perStage` inteiro 1–10.
+- `ytChannelSuggestions`: create pelo próprio usuário com `status: 'pending'`; leitura/moderação só admin.
+- `ytVideos`, `ytDaily`, `ytQuota`: caches compartilhados, autenticados.
+
+## App Check (`src/lib/firebase.ts`)
+Com o enforcement do App Check ligado para o Firebase AI Logic, chamadas sem token falham com `401 Firebase App Check token is invalid`. O app inicializa o App Check antes de `getAI` quando `RECAPTCHA_SITE_KEY` (ou `VITE_RECAPTCHA_SITE_KEY`) existe (reCAPTCHA Enterprise por padrão; `RECAPTCHA_PROVIDER=v3` para v3). Em dev, `APPCHECK_DEBUG_TOKEN` define o debug token (`true` gera um e imprime no console para cadastrar em App Check › Apps › Gerenciar tokens de depuração).

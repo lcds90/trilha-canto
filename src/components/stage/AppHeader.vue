@@ -10,6 +10,7 @@ import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import { useTheme, type ThemePreference } from '@/composables/useTheme'
 import StreakPanel from '@/components/StreakPanel.vue'
 import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
+import CuratorPanel from '@/components/CuratorPanel.vue'
 
 defineProps<{ showShortcuts: boolean }>()
 const emit = defineEmits<{ (e: 'update:showShortcuts', v: boolean): void }>()
@@ -54,6 +55,12 @@ const importToast = ref('')
 function openImport() {
   close()
   showImport.value = true
+}
+// Curadoria de canais das sugestões diárias (CRUD só para o admin)
+const showCurator = ref(false)
+function openCurator() {
+  close()
+  showCurator.value = true
 }
 function onImported(count: number) {
   showImport.value = false
@@ -190,6 +197,7 @@ const SHORTCUTS: Array<[string, string]> = [
             </div>
           </div>
           <button type="button" role="menuitem" @click="openImport"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h12M3 12h12M3 18h7" /><path d="M18 14v7M15 18l3 3 3-3" /></svg>Importar playlist</button>
+          <button type="button" role="menuitem" @click="openCurator"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="m10 9 5 3-5 3z" /></svg>Curadoria de canais</button>
           <button v-if="canInstall && !isInstalled" type="button" role="menuitem" @click="promptInstall(); close()"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>Instalar app</button>
           <button type="button" role="menuitem" class="danger" @click="authStore.logout(); close()"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></svg>Sair</button>
         </div>
@@ -201,6 +209,7 @@ const SHORTCUTS: Array<[string, string]> = [
     </div>
 
     <PlaylistImportModal v-if="showImport" @close="showImport = false" @done="onImported" />
+    <CuratorPanel v-if="showCurator" @close="showCurator = false" />
     <p v-if="importToast" class="import-toast" role="status">{{ importToast }}</p>
 
     <div v-if="showShortcuts" class="dialog-backdrop" @click.self="emit('update:showShortcuts', false)">

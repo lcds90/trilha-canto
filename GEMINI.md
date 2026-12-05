@@ -13,7 +13,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - **UI Components:** Native HTML/CSS
 - **Estado:** Pinia (^4.0) — stores: routine, player, streak, aiUsage, auth, metronome
 - **Backend:** Firebase (plano Spark) — apenas AI Logic
-- **IA:** Firebase AI Logic + Gemini 2.5 Flash — análise de seções
+- **IA:** Firebase AI Logic + Gemini 3.5 Flash-Lite — análise de seções
 - **Persistência:** localStorage (offline) e Firestore (sync cloud via Autenticação Google)
 - **Áudio:** Web Audio API nativo (metrônomo lookahead scheduler + captura de microfone), **Tone.js** (síntese de notas e arpejos de referência para Barítono G2–E4) e **Pitchfinder** (detecção de afinação em tempo real com algoritmo YIN)
 - **PWA e Offline:** vite-plugin-pwa (^2.0) com Workbox para precaching do app shell e suporte a instalação nativa (celular e desktop)
@@ -129,6 +129,13 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Revisão antes de salvar: checkbox por vídeo, seletor de etapa e nome editável; vídeos já presentes na rotina vêm desmarcados ("já na rotina"). Sem IA/cota → tudo em "Aplicação na Música" para distribuir à mão. Bottom sheet no mobile.
 - Tela cheia (como "Editar card"), com guia "Como funciona" (etapas e limites) e **status verificado ao abrir** (YouTube configurado/online; IA disponível, limite por minuto com contagem regressiva ou cota diária esgotada), sem gastar cota. Item do menu do avatar com ícones (e-mail, Tema, Importar playlist, Instalar app, Sair).
 - Lógica pura e testada em `src/lib/playlistImport.ts` (parse do link, duração ISO 8601, duplicados, validação da resposta da IA, montagem dos exercícios).
+- **YouTube além da importação** (spec `docs/superpowers/specs/2026-12-05-youtube-curadoria-design.md`): toda chamada à Data API passa por um orçamento compartilhado `ytQuota/{dia do Pacífico}` (teto **9.000/10.000** un.; `src/lib/ytQuota.ts`), nunca usa `search.list`, e cai para **oEmbed** (sem cota) + **iframe API** (duração e erros 100/101/150) quando não há chave/cota. Metadados ficam em cache em camadas (`localStorage` → `ytVideos/{id}` → API → oEmbed; TTL 30 d metadados / 7 d status) em `src/lib/ytCache.ts`.
+  - **CardForm**: ao colar o link preenche título, mostra capa/canal/duração e oferece **importar capítulos** da descrição como marcadores.
+  - **CardList**: selo "Vídeo indisponível" (checagem em lote, cache 7 d). **IA** (`analyzeSection`) recebe título — canal (duração) do cache.
+  - **Importar playlist** guarda histórico (`yt:playlists`) e oferece **atualizar** trazendo só vídeos novos.
+  - **Sugestões diárias**: painel da etapa ganha guias **Rotina | Sugestões** (`SuggestionsTab.vue`, `useDailySuggestions`). O primeiro cliente do dia faz claim transacional em `ytDaily/{dia}`, lê uploads dos canais curados (1 un./canal), filtra (60 s–30 min, incorporável, sem repetir 7 dias) e o Gemini escolhe até N por etapa (N configurável 1–10 em `ytConfig/settings`, padrão 3; `pickDailyVideos`, validado por `sanitizeDaily`; sem IA, `fallbackDaily` pega os uploads mais recentes). Demais clientes só leem.
+  - **Curadoria de canais** (`CuratorPanel.vue`, item abaixo de "Importar playlist"): admin (`ADMIN_UID` em `src/lib/ytCuration.ts`) faz CRUD de `ytChannels`, modera `ytChannelSuggestions`, define sugestões por etapa, vê a cota e regera as sugestões; a guia Sugestões mostra os canais da etapa (recolhível, com link); demais usuários veem canais por etapa e sugerem canais.
+  - **Regras** versionadas em `firestore.rules` + `firebase.json` (publicar via console/CLI).
 
 ### Streak (Ofensiva)
 - Dias consecutivos de prática (current + recorde)
@@ -138,7 +145,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Persiste em localStorage e no Firestore; ao logar, `syncFromCloud` **mescla** (dias só locais são preservados e enviados para a nuvem)
 
 ### IA Generativa (Firebase AI Logic)
-- Modelo: Gemini 2.5 Flash via `firebase/ai`
+- Modelo: Gemini 3.5 Flash-Lite via `firebase/ai`
 - Analisa seção ativa: gera feedback + sugestões
 - Rate limiting local: 1500 req/dia, 10 req/min
 - Avisos progressivos: 80% (amarelo), 95% (vermelho), 100% (bloqueio)

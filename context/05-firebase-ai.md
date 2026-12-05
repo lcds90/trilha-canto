@@ -41,7 +41,7 @@ import type { AIAnalysis, RoadmapNode } from '@/types'
 export const ai = getAI(firebaseApp, { backend: new GoogleAIBackend() })
 
 // Modelo Gemini (melhor para multimodalidade: vídeo/áudio)
-export const model = getGenerativeModel(ai, { model: 'gemini-2.5-flash' })
+export const model = getGenerativeModel(ai, { model: GEMINI_MODEL }) // GEMINI_MODEL = 'gemini-3.5-flash-lite'
 
 /**
  * Analisa uma seção da rotina de canto usando IA generativa.
@@ -127,4 +127,9 @@ async function analyzeWithAI() {
 - Erros de rede/API do Firebase são propagados para o caller tratar
 
 ## `classifyPlaylist` (Importar playlist)
-Modelo Gemini 2.5 Flash com `responseMimeType: 'application/json'` + `responseSchema` (`Schema` de `firebase/ai`). Recebe vídeos `{videoId,title,channel,duration}`, etapas e flags `group`/`rename`; devolve `RawGroup[]` crus que **devem** passar por `normalizeGroups` (`src/lib/playlistImport.ts`). O caller (`PlaylistImportModal.vue`) checa `canCall` e chama `recordCall()`; sem cota usa `fallbackGroups` sem gastar chamada.
+Modelo Gemini 3.5 Flash-Lite com `responseMimeType: 'application/json'` + `responseSchema` (`Schema` de `firebase/ai`). Recebe vídeos `{videoId,title,channel,duration}`, etapas e flags `group`/`rename`; devolve `RawGroup[]` crus que **devem** passar por `normalizeGroups` (`src/lib/playlistImport.ts`). O caller (`PlaylistImportModal.vue`) checa `canCall` e chama `recordCall()`; sem cota usa `fallbackGroups` sem gastar chamada.
+
+## `pickDailyVideos` (Sugestões diárias)
+Uma chamada por dia (para todos os usuários) escolhe 2–3 vídeos por etapa entre os uploads recentes dos canais curados. Chamado por `ensureDaily` (`src/lib/ytDaily.ts`), que checa `aiUsageStore.canCall` e chama `recordCall()` antes; a resposta é validada por `sanitizeDaily` (`src/lib/ytPure.ts`), que descarta ids inventados, etapas inválidas e duplicados.
+
+`analyzeSection` agora descreve o vídeo do card como `título — canal (m:ss)` a partir do cache `peekVideoMeta`, caindo para a URL.

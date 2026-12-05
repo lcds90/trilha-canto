@@ -2,6 +2,9 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## YouTube: metadados, saúde, capítulos e sugestões curadas (2026-12-05)
+Orçamento compartilhado de cota (`ytQuota`, teto 9.000), cache `ytVideos` + fallback oEmbed/iframe, auto-preenchimento e capítulos no CardForm, selo de vídeo indisponível, contexto de vídeo na IA, atualizar playlist importada, guias Rotina | Sugestões com sugestões diárias (`ytDaily`) a partir de canais curados e painel "Curadoria de canais" (CRUD só admin). Regras em `firestore.rules`. Spec: `docs/superpowers/specs/2026-12-05-youtube-curadoria-design.md`.
+
 ## Importar playlist do YouTube (2026-12-05)
 Novo fluxo no menu do avatar: link da playlist → Data API v3 → classificação Gemini (uma chamada, JSON schema) → revisão → `addExercise`. Spec: `docs/superpowers/specs/2026-12-05-importar-playlist-design.md`.
 

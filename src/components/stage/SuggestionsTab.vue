@@ -1,0 +1,127 @@
+<script setup lang="ts">
+import { computed, onUnmounted, ref, watch } from 'vue'
+import { usePlayerStore } from '@/stores/player'
+import { useRoutineStore } from '@/stores/routine'
+import { useDailySuggestions } from '@/composables/useDailySuggestions'
+import { existingVideoIds } from '@/lib/playlistImport'
+import { formatTime } from '@/lib/media'
+import YouTubePlayer from '@/components/YouTubePlayer.vue'
+import type { SuggestedVideo } from '@/lib/ytPure'
+import { watchChannels, type Channel } from '@/lib/ytCuration'
+
+/** Guia "Sugestões" da etapa: vídeos do dia escolhidos entre os canais curados. */
+
+const playerStore = usePlayerStore()
+const routineStore = useRoutineStore()
+const { daily } = useDailySuggestions()
+
+const node = computed(() => playerStore.activeNode)
+const list = computed<SuggestedVideo[]>(() => (node.value && daily.value?.sections[node.value.id]) || [])
+const inRoutine = computed(() => existingVideoIds(routineStore.nodes))
+const watching = ref<string | null>(null)
+
+// Canais da curadoria desta etapa (recolhível; estado lembrado)
+const channels = ref<Channel[]>([])
+const stopChannels = watchChannels(l => (channels.value = l))
+onUnmounted(stopChannels)
+const stageChannels = computed(() => channels.value.filter(c => c.active && node.value && c.sections.includes(node.value.id)))
+const channelsOpen = ref(localStorage.getItem('sugg-channels-open') === '1')
+watch(channelsOpen, v => localStorage.setItem('sugg-channels-open', v ? '1' : '0'))
+const channelUrl = (id: string) => `https://www.youtube.com/channel/${id}`
+/** Link do canal de um vídeo sugerido (pelo nome, entre os canais curados). */
+function channelLink(name: string): string | null {
+  const c = channels.value.find(x => x.title === name)
+  return c ? channelUrl(c.channelId) : null
+}
+const added = ref('')
+
+function add(v: SuggestedVideo) {
+  if (!node.value) return
+  routineStore.createCard(node.value.id, {
+    kind: 'video',
+    name: v.title,
+    media: [{ id: `media-${Date.now()}-v`, type: 'video', url: `https://www.youtube.com/watch?v=${v.videoId}`, duration: v.duration || undefined }],
+  })
+  added.value = `"${v.title}" adicionado à etapa`
+  setTimeout(() => (added.value = ''), 3000)
+}
+</script>
+
+<template>
+  <section class="sugg" aria-label="Sugestões de vídeos para esta etapa">
+    <details v-if="stageChannels.length" class="channels" :open="channelsOpen" @toggle="channelsOpen = ($event.target as HTMLDetailsElement).open">
+      <summary>
+        <span>Canais · {{ stageChannels.length }}</span>
+        <svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </summary>
+      <ul class="ch-list">
+        <li v-for="c in stageChannels" :key="c.channelId">
+          <a :href="channelUrl(c.channelId)" target="_blank" rel="noopener" :aria-label="`Abrir o canal ${c.title} no YouTube (nova aba)`">
+            <img v-if="c.thumb" :src="c.thumb" alt="" referrerpolicy="no-referrer" />
+            <span class="ch-name">{{ c.title }}</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+          </a>
+        </li>
+      </ul>
+    </details>
+    <p v-if="daily?.stale && list.length" class="stale">Sugestões de {{ daily.day.split('-').reverse().join('/') }} · as de hoje ainda não saíram</p>
+    <ul v-if="list.length">
+      <li v-for="v in list" :key="v.videoId" class="item">
+        <div v-if="watching === v.videoId" class="player"><YouTubePlayer :video-id="v.videoId" autoplay /></div>
+        <button v-else type="button" class="thumb" :aria-label="`Assistir ${v.title}`" @click="watching = v.videoId">
+          <img :src="`https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <span class="dur" v-if="v.duration">{{ formatTime(v.duration) }}</span>
+        </button>
+        <div class="txt">
+          <strong>{{ v.title }}</strong>
+          <a v-if="channelLink(v.channel)" :href="channelLink(v.channel)!" target="_blank" rel="noopener" class="ch-link">{{ v.channel }}</a>
+          <small v-else>{{ v.channel }}</small>
+          <p v-if="v.reason" class="reason">{{ v.reason }}</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-ghost" @click="watching = watching === v.videoId ? null : v.videoId">{{ watching === v.videoId ? 'Fechar' : 'Assistir' }}</button>
+          <button v-if="inRoutine.has(v.videoId)" type="button" class="btn-ghost" disabled>Já na rotina</button>
+          <button v-else type="button" class="btn-add" @click="add(v)">Adicionar à etapa</button>
+        </div>
+      </li>
+    </ul>
+    <div v-else class="empty">Sem sugestões para esta etapa hoje. Elas vêm dos canais da curadoria (menu da conta › Curadoria de canais).</div>
+    <p v-if="added" class="toast" role="status">{{ added }}</p>
+  </section>
+</template>
+
+<style scoped>
+.sugg { display: flex; flex-direction: column; gap: 10px; }
+.channels { border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); }
+.channels summary { list-style: none; cursor: pointer; min-height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-label); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+.channels summary::-webkit-details-marker { display: none; }
+.channels .chev { transition: transform .2s; }
+.channels[open] .chev { transform: rotate(180deg); }
+.ch-list { list-style: none; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 2px; }
+.ch-list a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; border-radius: 8px; color: var(--text-strong); font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
+.ch-list a:hover { background: var(--surface-2); }
+.ch-list img { width: 28px; height: 28px; border-radius: 50%; flex: none; }
+.ch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-list svg { color: var(--text-dim); flex: none; }
+.ch-link { color: var(--text-dim); font-size: var(--fs-caption); text-decoration: underline; text-underline-offset: 2px; width: fit-content; }
+.ch-link:hover { color: var(--text-strong); }
+@media (prefers-reduced-motion: reduce) { .channels .chev { transition: none; } }
+.stale { font-size: var(--fs-caption); color: var(--text-muted); }
+ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.item { padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); display: flex; flex-direction: column; gap: 10px; }
+.thumb { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 16/9; background: var(--surface-2); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dur { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(0, 0, 0, .75); color: #fff; font-size: var(--fs-caption); font-weight: 600; }
+.player { aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; }
+.txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.txt strong { color: var(--text-strong); font-size: var(--fs-body); line-height: 1.3; }
+.txt small { color: var(--text-dim); font-size: var(--fs-caption); }
+.reason { margin-top: 4px; font-size: var(--fs-label); color: var(--text-soft); }
+.actions { display: flex; gap: 6px; }
+.actions button { flex: 1; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: var(--fs-label); }
+.btn-ghost { background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); }
+.btn-ghost:disabled { opacity: .6; }
+.btn-add { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
+.empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
+.toast { font-size: var(--fs-label); color: var(--ok); }
+</style>
