@@ -32,11 +32,38 @@ function selectFromSheet(index: number) {
   playerStore.goTo(index)
   closeSheet()
 }
-/** Teclas dentro do sheet não disparam os atalhos globais da etapa. */
+const sheetEl = ref<HTMLElement | null>(null)
+
+/**
+ * Enquanto o sheet está aberto, captura o teclado na `window` (fase de captura):
+ * Esc fecha, Tab circula só dentro do sheet e nenhuma tecla chega aos atalhos globais da etapa.
+ */
 function onSheetKeydown(e: KeyboardEvent) {
   e.stopPropagation()
-  if (e.key === 'Escape') closeSheet()
+  if (e.key === 'Escape') {
+    e.preventDefault()
+    closeSheet()
+    return
+  }
+  if (e.key !== 'Tab' || !sheetEl.value) return
+  const items = Array.from(sheetEl.value.querySelectorAll<HTMLElement>('button, a[href]'))
+  if (!items.length) return
+  const first = items[0]!
+  const last = items[items.length - 1]!
+  const inside = sheetEl.value.contains(document.activeElement)
+  if (e.shiftKey && (!inside || document.activeElement === first)) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+    e.preventDefault()
+    first.focus()
+  }
 }
+watch(sheetOpen, open => {
+  if (open) window.addEventListener('keydown', onSheetKeydown, true)
+  else window.removeEventListener('keydown', onSheetKeydown, true)
+})
+onUnmounted(() => window.removeEventListener('keydown', onSheetKeydown, true))
 
 let mq: MediaQueryList | null = null
 function onBreakpoint(e: MediaQueryListEvent) {
@@ -115,7 +142,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
     <Teleport to="body">
       <Transition name="sheet">
         <div v-if="sheetOpen" class="sheet-backdrop" @click.self="closeSheet">
-          <div class="sheet" role="dialog" aria-modal="true" aria-label="Trilha completa" @keydown="onSheetKeydown">
+          <div class="sheet" role="dialog" aria-modal="true" ref="sheetEl" aria-label="Trilha completa">
             <div class="sheet-head">
               <span class="sheet-grip" aria-hidden="true"></span>
               <button ref="closeBtn" type="button" class="sheet-close" @click="closeSheet">Fechar</button>

@@ -54,6 +54,25 @@ test.describe('trilha no mobile', () => {
     await expect(page.getByRole('dialog', { name: 'Trilha completa' })).toBeHidden()
   })
 
+  test('atalhos globais não vazam com o sheet aberto e foco fora dele', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ver trilha completa/ }).click()
+    const sheet = page.getByRole('dialog', { name: 'Trilha completa' })
+    await expect(sheet).toBeVisible()
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+    await page.keyboard.press('ArrowRight')
+    await expect(page.locator('h1')).toHaveText('Respiração e Suporte')
+    await page.keyboard.press('Escape')
+    await expect(sheet).toBeHidden()
+  })
+
+  test('Tab fica preso dentro do sheet', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ver trilha completa/ }).click()
+    for (let i = 0; i < 8; i++) await page.keyboard.press('Tab')
+    expect(await page.evaluate(() => !!document.activeElement?.closest('.sheet'))).toBe(true)
+  })
+
   test('sheet fecha ao cruzar para desktop', async ({ page }) => {
     await page.goto('/')
     await page.getByRole('button', { name: /Ver trilha completa/ }).click()
