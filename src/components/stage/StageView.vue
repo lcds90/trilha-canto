@@ -323,7 +323,6 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .module { border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .module summary { cursor: pointer; padding: 14px 16px; min-height: 44px; font-weight: 600; color: var(--purple-soft); list-style-position: inside; }
 .module-body { padding: 0 12px 12px; }
-.toolbar-desktop { position: sticky; top: 0; z-index: 30; }
 .mobile-bar { display: none; }
 
 @media (max-width: 900px) {
@@ -335,7 +334,6 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   .stage-num { width: 48px; height: 48px; font-size: 24px; }
   .progress { max-width: none; }
   .col-list { max-width: none; }
-  .toolbar-desktop { position: static; }
   .mobile-bar {
     display: flex; justify-content: space-between; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
     padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--surface-0); border-top: 1px solid var(--line);

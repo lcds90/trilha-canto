@@ -180,8 +180,6 @@ function completeStage() {
   .instruction { font-size: 22px; line-height: 1.25; }
   .instruction .ins-label { display: inline; margin: 0 6px 0 0; font-size: var(--fs-label); }
 }
-/* Painel aberto: solta o sticky do pai para a barra alta não tampar o conteúdo */
-.toolbar.expanded { position: static; }
 
 .ring { transition: box-shadow .32s cubic-bezier(0.16, 1, 0.3, 1); }
 .ring span { transition: color .2s ease-out; }

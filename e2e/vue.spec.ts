@@ -83,10 +83,10 @@ test('mobile: barra no topo e mobile-bar só com setas', async ({ page }) => {
   await expect(page.locator('.mobile-bar')).not.toContainText('Praticar')
 })
 
-test('barra é sticky no desktop e static no mobile', async ({ page }) => {
+test('barra não é sticky no desktop nem no mobile', async ({ page }) => {
   await page.goto('/')
   const pos = () => page.locator('.toolbar-desktop').evaluate(el => getComputedStyle(el).position)
-  expect(await pos()).toBe('sticky')
+  expect(await pos()).not.toBe('sticky')
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await pos()).not.toBe('sticky')
 })
@@ -107,8 +107,7 @@ test('painel de ajustes aberto cabe na tela baixa do desktop', async ({ page }) 
   await page.setViewportSize({ width: 1280, height: 600 })
   await page.goto('/')
   await page.getByRole('button', { name: 'Ajustes do metrônomo e timer' }).click()
-  // Com o painel aberto a barra deixa de ser sticky para não tampar o conteúdo
-  expect(await page.locator('.toolbar-desktop').evaluate(el => getComputedStyle(el).position)).toBe('static')
+  expect(await page.locator('.toolbar-desktop').evaluate(el => getComputedStyle(el).position)).not.toBe('sticky')
 })
 
 test('instrução some da barra durante a edição do card', async ({ page }) => {

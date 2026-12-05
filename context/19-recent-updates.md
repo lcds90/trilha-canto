@@ -146,6 +146,7 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - A `.mobile-bar` fixa no rodapé do mobile ficou só com as setas ‹ › (o "Praticar" já está na barra).
 - O tooltip da Cadência agora abre para baixo, para não ser cortado com a barra no topo.
 - Com o painel de ajustes (⚙) aberto a barra deixa de ser sticky, para não tampar o conteúdo.
+- Depois, o sticky da barra foi removido também no desktop: ela rola junto com o conteúdo.
 - Durante a edição do card a instrução some da barra (o campo já está no `CardForm`); ao aparecer, entra com um fade curto.
 - No mobile o tooltip da Cadência ocupa a largura da barra (não passa da borda) e o `.stage` reserva `env(safe-area-inset-bottom)` além dos 96px da barra inferior.
 
