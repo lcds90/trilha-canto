@@ -2,6 +2,11 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Anotações editáveis no painel com salvamento automático (2026-12-05)
+- `CardDetail.vue`: o painel `notes` usa `RichTextEditor variant="inline"` com rascunho local; `useDebouncedSave` (`src/composables/useDebouncedSave.ts`, 1,2s) grava via `routineStore.updateExercise` uma vez quando a digitação para, e faz `flush` em `focusout`, troca de card, `visibilitychange` (hidden), `pagehide` e `onUnmounted`. Texto igual ao salvo não grava.
+- Slot `#actions` do painel: "Salvando…" (lápis + pontinhos) enquanto há pendência, depois "Salvo!" verde com check desenhado e confetes por 4s; `aria-live` "Anotações salvas"; respeita `prefers-reduced-motion`.
+- `RichTextEditor.vue`: prop `variant` (`full` no `CardForm`, `inline` no painel: sem caixa, barra B/I/Título/Lista abaixo do texto só com `:focus-within`). Barra com ícones SVG, botões 40px sem borda, ativo neutro (sem amarelo), `aria-pressed`/`aria-label`, `role="toolbar"`. "- " vira lista (atalho do StarterKit).
+
 ## Modos em tela cheia: afinador e metrônomo (2026-12-05)
 - Rotas `/afinador` e `/metronomo` com ícones no `AppHeader`; `App.vue` escolhe a tela por `route.name` (contexto 15).
 - Afinador livre multi-naipe com teclado na tela, MIDI e piano em samples (contexto 24); metrônomo ampliado (contexto 22); cache `piano-samples` (contexto 23).

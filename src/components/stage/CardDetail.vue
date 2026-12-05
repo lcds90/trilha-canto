@@ -6,6 +6,8 @@ import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import { usePanelLayout, type PanelId } from '@/composables/usePanelLayout'
 import YouTubePlayer from '@/components/YouTubePlayer.vue'
 import PanelFrame from './PanelFrame.vue'
+import RichTextEditor from '@/components/RichTextEditor.vue'
+import { useDebouncedSave } from '@/composables/useDebouncedSave'
 import { MEDIA_LABEL, extraMedia, extractYouTubeId, formatTime, mainVideo } from '@/lib/media'
 import type { MediaItem } from '@/types'
 
@@ -110,6 +112,60 @@ watch(videoId, () => {
 onUnmounted(() => {
   stopPoll()
   yt = null
+  notesSave.flush()
+  if (savedTimer) clearTimeout(savedTimer)
+  document.removeEventListener('visibilitychange', flushNotesOnHide)
+  window.removeEventListener('pagehide', notesSave.flush)
+})
+
+// ============ ANOTAÇÕES (edição direta, salvamento com debounce) ============
+interface NotesDraft { nodeId: string; cardId: string; html: string }
+/** Rascunho local: cada tecla só mexe aqui; a store é gravada uma vez quando a digitação para. */
+const notesDraft = ref(card.value?.notes ?? '')
+const notesSaved = ref(false)
+/** Há digitação ainda não gravada (mostra "Salvando…"). */
+const notesPending = ref(false)
+/** Muda a cada salvamento para reiniciar a animação do check. */
+const notesSavedKey = ref(0)
+let savedTimer: ReturnType<typeof setTimeout> | null = null
+
+const notesSave = useDebouncedSave<NotesDraft>(({ nodeId, cardId, html }) => {
+  notesPending.value = false
+  const target = routineStore.nodes.find(n => n.id === nodeId)?.exercises.find(e => e.id === cardId)
+  if (!target || (target.notes ?? '') === html) return
+  routineStore.updateExercise(nodeId, cardId, { notes: html })
+  // Só mostra o check se o card salvo ainda é o que está na tela
+  if (card.value?.id !== cardId) return
+  notesSaved.value = true
+  notesSavedKey.value++
+  if (savedTimer) clearTimeout(savedTimer)
+  savedTimer = setTimeout(() => { notesSaved.value = false }, 4000)
+}, 1200)
+
+function onNotesInput(html: string): void {
+  notesDraft.value = html
+  if (!node.value || !card.value) return
+  notesPending.value = true
+  notesSaved.value = false
+  notesSave.schedule({ nodeId: node.value.id, cardId: card.value.id, html })
+}
+
+// App em segundo plano/fechando (mobile nem sempre dispara blur): grava o pendente
+function flushNotesOnHide(): void {
+  if (document.visibilityState === 'hidden') notesSave.flush()
+}
+document.addEventListener('visibilitychange', flushNotesOnHide)
+window.addEventListener('pagehide', notesSave.flush)
+
+// Troca de card: grava o pendente do anterior e carrega as anotações do novo
+watch(() => card.value?.id, () => {
+  notesSave.flush()
+  notesDraft.value = card.value?.notes ?? ''
+  notesSaved.value = false
+})
+// Edição pelo formulário (botão Editar) atualiza o rascunho se não houver digitação pendente
+watch(() => card.value?.notes, (v) => {
+  if (!notesSave.hasPending()) notesDraft.value = v ?? ''
 })
 
 // ============ MARCADORES ============
@@ -365,12 +421,33 @@ function collapse(el: Element, done: () => void) {
           <button type="button" class="btn-outline btn-mark" :aria-label="`Marcar em ${formatTime(playerStore.videoTime)}`" @click.stop="addTimestampNow">+ {{ formatTime(playerStore.videoTime) }}</button>
         </template>
 
+        <template v-else-if="id === 'notes'" #actions>
+          <span class="sr-only" aria-live="polite">{{ notesSaved ? 'Anotações salvas' : '' }}</span>
+          <Transition name="saved" mode="out-in">
+            <span v-if="notesPending" key="saving" class="saving-badge" aria-hidden="true">
+              <svg class="saving-pen" viewBox="0 0 24 24" width="18" height="18"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3" /></svg>
+              <span>Salvando</span><span class="saving-dots"><i></i><i></i><i></i></span>
+            </span>
+            <span v-else-if="notesSaved" :key="notesSavedKey" class="saved-badge" aria-hidden="true">
+              <span class="saved-burst">
+                <i v-for="n in 6" :key="n" :style="{ '--a': `${n * 60}deg` }"></i>
+              </span>
+              <svg class="saved-check" viewBox="0 0 24 24" width="22" height="22">
+                <circle cx="12" cy="12" r="11" />
+                <path d="M7 12.5l3.2 3.2L17 9" />
+              </svg>
+              <span class="saved-text">Salvo!</span>
+            </span>
+          </Transition>
+        </template>
+
         <slot v-if="id === 'metronome'" name="toolbar" section="meters" />
 
         <template v-else-if="id === 'notes'">
-          <!-- eslint-disable-next-line vue/no-v-html -- HTML vem do próprio editor do usuário (TipTap) -->
-          <div v-if="card.notes" class="rich" v-html="card.notes"></div>
-          <p v-else class="hint">Sem anotações ainda. Clique em Editar para adicionar.</p>
+          <div class="notes-edit" @focusout="notesSave.flush()">
+            <RichTextEditor variant="inline" :model-value="notesDraft" @update:model-value="onNotesInput" />
+          </div>
+          <p v-if="!notesDraft || notesDraft === '<p></p>'" class="hint">Toque para escrever. Comece a linha com “- ” para virar lista; salvamos sozinho.</p>
         </template>
 
         <template v-else-if="id === 'markers'">
@@ -540,6 +617,46 @@ function collapse(el: Element, done: () => void) {
 .mbadge.pdf { background: var(--danger-tint); color: var(--danger); }
 .mlabel { font-size: var(--fs-caption); line-height: 1.3; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; }
 /* Mobile-first: base compacta, amplia em telas maiores */
+/* ---- "Salvando…" nas anotações ---- */
+.saving-badge { display: inline-flex; align-items: center; gap: 5px; color: var(--text-soft); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-caption); }
+.saving-pen { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform-origin: 20% 80%; animation: saving-scribble .5s ease-in-out infinite alternate; }
+.saving-dots { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; }
+.saving-dots i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; animation: saving-hop .9s ease-in-out infinite; }
+.saving-dots i:nth-child(2) { animation-delay: .15s; }
+.saving-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes saving-scribble { from { transform: rotate(-12deg) translateX(-1px); } to { transform: rotate(8deg) translateX(1px); } }
+@keyframes saving-hop { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+/* ---- Check de "salvo" nas anotações ---- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.saved-badge { position: relative; display: inline-flex; align-items: center; gap: 6px; color: #22c55e; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-caption); }
+.saved-check { overflow: visible; animation: saved-boing .6s cubic-bezier(.3, 1.6, .5, 1) both; }
+.saved-check circle { fill: rgba(34, 197, 94, .18); stroke: #22c55e; stroke-width: 2; }
+.saved-check path { fill: none; stroke: #22c55e; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; animation: saved-draw .35s .3s ease-out forwards; }
+.saved-text { animation: saved-slide .5s .4s cubic-bezier(.3, 1.6, .5, 1) both; }
+.saved-burst { position: absolute; left: 11px; top: 50%; width: 0; height: 0; pointer-events: none; }
+.saved-burst i { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #22c55e; opacity: 0; animation: saved-confetti .7s .2s ease-out forwards; }
+.saved-burst i:nth-child(3n+2) { background: #ffe500; }
+.saved-burst i:nth-child(3n) { background: #8b5cf6; border-radius: 1px; }
+@keyframes saved-boing { 0% { transform: scale(0) rotate(-90deg); } 60% { transform: scale(1.25) rotate(10deg); } 80% { transform: scale(.9) rotate(-4deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes saved-draw { to { stroke-dashoffset: 0; } }
+@keyframes saved-slide { 0% { opacity: 0; transform: translateX(-8px) rotate(-8deg); } 70% { opacity: 1; transform: translateX(2px) rotate(4deg); } 100% { opacity: 1; transform: none; } }
+@keyframes saved-confetti {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-20px) scale(.3); }
+}
+.saved-enter-active { transition: opacity .15s ease; }
+.saved-leave-active { transition: opacity .35s ease, transform .35s cubic-bezier(.5, -.6, .7, .3); }
+.saved-enter-from, .saved-leave-to { opacity: 0; }
+.saved-leave-to { transform: scale(.4) translateY(-6px); }
+.notes-edit { margin-bottom: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .saved-check, .saved-check path, .saved-text { animation: none; stroke-dashoffset: 0; }
+  .saved-burst { display: none; }
+  .saving-pen, .saving-dots i { animation: none; }
+  .saved-leave-active { transition: opacity .3s ease; }
+  .saved-leave-to { transform: none; }
+}
 .rich { font-size: var(--fs-lead); line-height: 1.6; color: var(--text-soft); }
 .rich :deep(p) { margin: 0 0 .5em; }
 .rich :deep(ul), .rich :deep(ol) { padding-left: 1.3em; margin: 0 0 .5em; }
