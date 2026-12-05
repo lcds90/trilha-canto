@@ -15,7 +15,8 @@ const routineStore = useRoutineStore()
 
 const showSettings = ref(false)
 
-const instruction = computed(() => playerStore.activeExercise?.instruction)
+// Na edição o campo Instrução já está no CardForm logo abaixo
+const instruction = computed(() => (playerStore.editingCardId ? undefined : playerStore.activeExercise?.instruction))
 
 const hasVideo = computed(() => (playerStore.activeExercise?.kind ?? 'video') === 'video' && !!mainVideo(playerStore.activeExercise))
 const practicing = computed(() => (hasVideo.value ? playerStore.isPlaying : metronome.isTimerRunning))
@@ -60,7 +61,7 @@ function completeStage() {
 
 <template>
   <div class="toolbar" :class="{ expanded: showSettings }">
-    <p v-if="instruction" class="instruction">{{ instruction }}</p>
+    <p v-if="instruction" :key="instruction" class="instruction">{{ instruction }}</p>
 
     <button
       type="button"
@@ -142,6 +143,9 @@ function completeStage() {
 .complete { height: 48px; padding: 0 16px; border-radius: 12px; background: transparent; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
 .complete:disabled { border-color: var(--ok); color: var(--ok); cursor: default; }
 .settings { flex-basis: 100%; }
+/* Suaviza o deslocamento ao trocar entre cards com/sem instrução */
+.instruction { animation: instr-in .18s ease-out; }
+@keyframes instr-in { from { opacity: 0; transform: translateY(-4px); } }
 /* Painel aberto: solta o sticky do pai para a barra alta não tampar o conteúdo */
 .toolbar.expanded { position: static; }
 .instruction {
@@ -166,5 +170,9 @@ function completeStage() {
   .practice { flex: 1 1 auto; }
   .complete { flex: 0 0 auto; }
   .save-cadence { flex-basis: 100%; }
+  /* Tooltip ancorado na barra inteira para não passar da borda da tela */
+  .toolbar.toolbar { position: relative; }
+  .cadence .badge { position: static; }
+  .cadence .tip-pop { left: 12px; right: 12px; width: auto; }
 }
 </style>

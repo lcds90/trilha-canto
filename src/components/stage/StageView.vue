@@ -251,7 +251,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: 30px; font-we
 .mobile-bar { display: none; }
 
 @media (max-width: 900px) {
-  .stage { padding: 16px 16px 96px; gap: 14px; overflow: visible; }
+  .stage { padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); gap: 14px; overflow: visible; }
   .stage-head { grid-template-columns: 1fr; }
   .head-side { display: none; }
   h1 { font-size: 26px; }

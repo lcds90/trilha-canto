@@ -145,3 +145,6 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - A `PracticeToolbar` passou a ser o primeiro item de `.col-main` no `StageView`; no desktop (>900px) fica `sticky` no topo ao rolar. No mobile fica no topo, sem sticky, em 3 linhas (instrução / timer + Cadência + BPM / Praticar + Concluir).
 - A `.mobile-bar` fixa no rodapé do mobile ficou só com as setas ‹ › (o "Praticar" já está na barra).
 - O tooltip da Cadência agora abre para baixo, para não ser cortado com a barra no topo.
+- Com o painel de ajustes (⚙) aberto a barra deixa de ser sticky, para não tampar o conteúdo.
+- Durante a edição do card a instrução some da barra (o campo já está no `CardForm`); ao aparecer, entra com um fade curto.
+- No mobile o tooltip da Cadência ocupa a largura da barra (não passa da borda) e o `.stage` reserva `env(safe-area-inset-bottom)` além dos 96px da barra inferior.
