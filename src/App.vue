@@ -8,6 +8,8 @@ import { usePwa } from '@/composables/usePwa'
 import { useTheme } from '@/composables/useTheme'
 import AppSplash from '@/components/AppSplash.vue'
 import LoginScreen from '@/components/LoginScreen.vue'
+import ForceUpdateScreen from '@/components/ForceUpdateScreen.vue'
+import { useForceUpdate } from '@/composables/useForceUpdate'
 import AppHeader from '@/components/stage/AppHeader.vue'
 import StageMap from '@/components/stage/StageMap.vue'
 import StageView from '@/components/stage/StageView.vue'
@@ -24,6 +26,8 @@ const showShortcuts = ref(false)
 
 // ============ PWA: aviso de atualização ============
 const { needRefresh, offlineReady, applyUpdate, dismissUpdate } = usePwa()
+// Versão abaixo da mínima publicada: bloqueia tudo, inclusive o login
+const { mustUpdate } = useForceUpdate()
 
 // Registra a ofensiva quando todas as etapas do dia forem concluídas
 watch(() => routineStore.isAllCompleted, done => {
@@ -44,7 +48,8 @@ onMounted(() => {
 
 <template>
   <Transition name="splash" mode="out-in">
-  <AppSplash v-if="!authStore.ready" />
+  <ForceUpdateScreen v-if="mustUpdate" />
+  <AppSplash v-else-if="!authStore.ready" />
   <LoginScreen v-else-if="!authStore.user" />
   <div v-else class="app-layout">
     <AppHeader v-model:show-shortcuts="showShortcuts" />

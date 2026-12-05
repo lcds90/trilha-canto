@@ -1,0 +1,76 @@
+import { ref } from 'vue'
+import { compareVersions } from '@/lib/version'
+
+/**
+ * Atualização obrigatória (singleton de módulo).
+ * Lê /version.json direto da rede e bloqueia o app quando a versão em execução
+ * está abaixo da mínima publicada. Sem rede, segue liberado: o app é offline-first.
+ */
+
+const currentVersion = __APP_VERSION__
+const requiredVersion = ref<string | null>(null)
+const mustUpdate = ref(false)
+const updating = ref(false)
+const updateError = ref<string | null>(null)
+let initialized = false
+
+async function check() {
+  try {
+    const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' })
+    if (!res.ok) return
+    const { minVersion } = (await res.json()) as { minVersion?: string }
+    if (!minVersion) return
+    requiredVersion.value = minVersion
+    mustUpdate.value = compareVersions(currentVersion, minVersion) < 0
+  } catch {
+    // Offline ou version.json ausente: não bloqueia a prática
+  }
+}
+
+export function initForceUpdate() {
+  if (initialized || typeof window === 'undefined') return
+  initialized = true
+
+  // Pré-visualização em dev: /?forcar-atualizacao
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('forcar-atualizacao')) {
+    requiredVersion.value = '9.9.9'
+    mustUpdate.value = true
+    return
+  }
+  if (!import.meta.env.PROD) return
+
+  check()
+  // O PWA instalado fica dias aberto: confere de novo ao voltar para o app
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') check()
+  })
+}
+
+export function useForceUpdate() {
+  async function applyForcedUpdate() {
+    if (updating.value) return
+    updating.value = true
+    updateError.value = null
+    try {
+      if (!navigator.onLine) throw new Error('offline')
+      const reg = await navigator.serviceWorker?.getRegistration()
+      if (reg) {
+        await reg.update()
+        const waiting = reg.waiting ?? reg.installing
+        if (waiting) {
+          // Recarrega quando o novo SW assumir; fallback se o evento não vier
+          navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true })
+          waiting.postMessage({ type: 'SKIP_WAITING' })
+          setTimeout(() => location.reload(), 4000)
+          return
+        }
+      }
+      location.reload()
+    } catch {
+      updating.value = false
+      updateError.value = 'Sem conexão. Conecte-se à internet e tente de novo.'
+    }
+  }
+
+  return { currentVersion, requiredVersion, mustUpdate, updating, updateError, applyForcedUpdate }
+}

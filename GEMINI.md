@@ -137,6 +137,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Projeto: `app-trilha-de-canto`
 - Limites Spark: 1500 req/dia Gemini Flash, 10 req/min
 - Auth: Google Authentication — obrigatória: sem login o app mostra só a `LoginScreen` (logo animado `AppLogo`, compartilhado com o cabeçalho); no F5 o `AppSplash` cobre a sessão e o sync da nuvem (`authStore.ready`), o avatar carrega com fade e o `YouTubePlayer` mostra capa + carregamento/erro
+- Atualização obrigatória: `/version.json` (gerado na build a partir de `minAppVersion` do `package.json`) bloqueia versões antigas com a `ForceUpdateScreen`, no mesmo visual da tela de login
 - DB: Firestore para sincronização de rotina e streak entre dispositivos. Estrutura:
   - Coleção `users` -> documento `{uid}` contendo os campos `{ routine, streak }`
 - Sem Cloud Storage (vídeos por URL externa)
@@ -163,7 +164,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
     ├── lib/firebase.ts, ai.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts
     ├── types/index.ts
     ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-    ├── composables/usePwa.ts, useMapCollapsed.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts
+    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts
     ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
     ├── App.vue, main.ts, router/index.ts
 ```

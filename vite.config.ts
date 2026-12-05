@@ -4,11 +4,34 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
+import type { Plugin } from 'vite'
+import pkg from './package.json' with { type: 'json' }
+
+// Atualização obrigatória: a build publica /version.json com a versão mínima
+// aceita (package.json "minAppVersion"). Um app instalado abaixo dela é
+// bloqueado pela tela de atualização. Fora do precache do SW (json não entra
+// no globPatterns), então sempre vem da rede.
+function appVersionManifest(): Plugin {
+  return {
+    name: 'trilha-app-version',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({ version: pkg.version, minVersion: pkg.minAppVersion }),
+      })
+    },
+  }
+}
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   plugins: [
     vue(),
+    appVersionManifest(),
     vueDevTools(),
     // PWA: torna o app instalável no celular e no desktop (manifest + service worker)
     VitePWA({
