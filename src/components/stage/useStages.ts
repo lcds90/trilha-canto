@@ -6,7 +6,6 @@ export interface Stage {
   id: string
   title: string
   index: number
-  pct: number
   completed: boolean
   active: boolean
   x: number
@@ -22,13 +21,10 @@ export function useStages(): ComputedRef<Stage[]> {
   const playerStore = usePlayerStore()
   return computed(() =>
     routineStore.nodes.map((n, i) => {
-      const total = n.exercises.length
-      const done = n.exercises.filter(e => e.completed).length
       return {
         id: n.id,
         title: n.title,
         index: i,
-        pct: total ? Math.round((done / total) * 100) : 0,
         completed: n.completed,
         active: playerStore.activeNodeIndex === i,
         x: i % 2 === 0 ? 74 : 158,

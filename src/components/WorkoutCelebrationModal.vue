@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import gsap from 'gsap'
 import { useStreakStore } from '@/stores/streak'
 import { useRoutineStore } from '@/stores/routine'
@@ -12,6 +12,9 @@ const emit = defineEmits<{
 
 const streakStore = useStreakStore()
 const routineStore = useRoutineStore()
+/** Etapas com cards (vazias não contam para o dia) e total de exercícios feitos. */
+const filledStages = computed(() => routineStore.nodes.filter(n => n.exercises.length > 0).length)
+const doneExercises = computed(() => routineStore.nodes.flatMap(n => n.exercises).filter(e => e.completed).length)
 const voiceCoach = useVoiceCoach()
 
 const cardRef = ref<HTMLElement | null>(null)
@@ -242,7 +245,7 @@ onUnmounted(() => {
       <!-- Grade de estatísticas da sessão -->
       <div class="stats-row">
         <div class="stat-box">
-          <span class="stat-value">{{ routineStore.nodes.length }} / {{ routineStore.nodes.length }}</span>
+          <span class="stat-value">{{ filledStages }} / {{ filledStages }}</span>
           <span class="stat-label">Seções Concluídas</span>
         </div>
         <div class="stat-box accent">
@@ -250,8 +253,8 @@ onUnmounted(() => {
           <span class="stat-label">{{ streakStore.currentStreak === 1 ? 'Dia de ofensiva' : 'Dias seguidos' }}</span>
         </div>
         <div class="stat-box">
-          <span class="stat-value">100%</span>
-          <span class="stat-label">Progresso Geral</span>
+          <span class="stat-value">{{ doneExercises }}</span>
+          <span class="stat-label">{{ doneExercises === 1 ? 'Exercício feito' : 'Exercícios feitos' }}</span>
         </div>
       </div>
 

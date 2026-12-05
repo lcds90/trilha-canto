@@ -170,7 +170,7 @@ function onHide(): void {
 
       <div class="modal-content">
         <div class="modal-time">⏱️ {{ node.time }}</div>
-        <div class="modal-progress">{{ completedCount }} / {{ node.exercises.length }} exercícios concluídos</div>
+        <div class="modal-progress">{{ completedCount }} concluídos</div>
         
         <div class="exercise-list">
           <template v-for="(exercise, index) in node.exercises" :key="exercise.id">

@@ -35,7 +35,6 @@ const nextNode = computed(() => routineStore.nodes[nodeIndex.value + 1] ?? null)
 const prevNodeItem = computed(() => routineStore.nodes[nodeIndex.value - 1] ?? null)
 const total = computed(() => node.value?.exercises.length ?? 0)
 const done = computed(() => node.value?.exercises.filter(e => e.completed).length ?? 0)
-const pct = computed(() => (total.value ? Math.round((done.value / total.value) * 100) : 0))
 
 // No mobile a lista completa fica recolhida: a trilha segmentada do progresso é a navegação entre cards
 const listOpen = ref(false)
@@ -242,8 +241,7 @@ onUnmounted(() => {
       <div :key="node.id" class="head-center">
         <h1 class="stage-title"><span class="stage-num" aria-hidden="true">{{ nodeIndex + 1 }}</span><span>{{ node.title }}</span></h1>
         <div class="progress">
-          <div class="progress-txt"><span>{{ done }} de {{ total }} concluídos</span><strong>{{ pct }}%</strong></div>
-          <div class="bar"><div class="fill" :class="{ full: pct === 100 }" :style="{ width: pct + '%' }"></div></div>
+          <div class="progress-txt"><span>{{ done }} concluídos</span></div>
           <ol v-if="total" class="segs" aria-label="Exercícios da etapa">
             <li v-for="(ex, i) in node.exercises" :key="ex.id">
               <button
@@ -327,10 +325,6 @@ onUnmounted(() => {
 h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--text-strong); text-wrap: balance; }
 .progress { width: 100%; max-width: 480px; margin-top: 14px; }
 .progress-txt { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-label); color: var(--text-muted); margin-bottom: 6px; }
-.progress-txt strong { font-family: var(--font-display); font-size: var(--fs-lead); color: var(--text); font-variant-numeric: tabular-nums; }
-.bar { height: 8px; border-radius: 99px; background: var(--line); }
-.fill { height: 8px; border-radius: 99px; background: var(--accent); transition: width .4s; }
-.fill.full { background: var(--ok); }
 .step-pill {
   height: 48px; min-width: 0; max-width: 220px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-strong);
   color: var(--text); display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); font-weight: 500;
@@ -355,7 +349,6 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .seg.current::before { height: 12px; background: var(--accent); box-shadow: 0 0 10px rgba(255, 229, 0, .35); }
 .seg.done.current::before { background: var(--ok); box-shadow: 0 0 0 2px var(--accent); }
 .seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.progress .bar { display: none; }
 .progress-txt { margin-bottom: 0; }
 .list-toggle {
   order: 1; min-height: 48px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px;
@@ -367,7 +360,6 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 @media (prefers-reduced-motion: reduce) { .seg::before, .list-toggle svg { transition: none; } }
 @media (min-width: 901px) {
   .segs, .list-toggle { display: none; }
-  .progress .bar { display: block; }
   .progress-txt { margin-bottom: 6px; }
   .col-list:not(.open) { display: flex; }
 }
