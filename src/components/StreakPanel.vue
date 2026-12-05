@@ -96,8 +96,9 @@ const todayISO = computed(() => getLocalDayISO())
 /* Calendário 30 dias */
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);   /* 7 colunas = dias da semana */
-  gap: 3px;
+  grid-template-columns: repeat(7, auto);   /* 7 colunas = dias da semana */
+  gap: 5px;                                 /* folga para o anel de "hoje" não encostar nos vizinhos */
+  padding: 4px;
 }
 
 .calendar-day {
@@ -115,23 +116,21 @@ const todayISO = computed(() => getLocalDayISO())
 }
 
 .calendar-day.today {
-  outline: 2px solid var(--text);                /* Hoje - borda preta */
-  outline-offset: 1px;
+  /* Hoje - anel com respiro, cabe no gap sem sobrepor os vizinhos */
+  box-shadow: 0 0 0 1.5px var(--surface-1), 0 0 0 3px var(--text);
 }
 
-.calendar-day:hover {
-  transform: scale(1.3);
-  cursor: default;
+@media (hover: hover) {
+  .calendar-day:hover {
+    transform: scale(1.3);
+    cursor: default;
+  }
 }
 
 @media (max-width: 768px) {
-  .calendar-grid {
-    gap: 2px;
-  }
-
   .calendar-day {
-    width: 12px;
-    height: 12px;
+    width: 16px;
+    height: 16px;
   }
 }
 </style>

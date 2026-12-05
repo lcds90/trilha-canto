@@ -4,7 +4,6 @@ import { useMetronomeStore } from '@/stores/metronome'
 import { usePlayerStore } from '@/stores/player'
 import { useRoutineStore } from '@/stores/routine'
 import { usePractice } from '@/composables/usePractice'
-import { useUndo } from '@/composables/useUndo'
 import MetronomeWidget from '@/components/MetronomeWidget.vue'
 import { CADENCE_TOOLTIP } from '@/lib/cadence'
 
@@ -20,7 +19,6 @@ const showSettings = ref(false)
 const card = computed(() => (playerStore.editingCardId ? undefined : playerStore.activeExercise))
 
 const { practicing, timerLabel, togglePractice } = usePractice()
-const { offerUndo } = useUndo()
 const ringStyle = computed(() => ({
   background: `conic-gradient(var(--accent) ${metronome.timerProgress * 3.6}deg, var(--line-2) 0)`,
 }))
@@ -48,20 +46,6 @@ function saveCadence() {
   const node = playerStore.activeNode
   const card = playerStore.activeExercise
   if (node && card) routineStore.updateExercise(node.id, card.id, { cadence: metronome.currentAsCadence() })
-}
-
-function completeStage() {
-  const node = playerStore.activeNode
-  if (!node) return
-  const nodeId = node.id
-  const wasDone = node.exercises.filter(e => e.completed).map(e => e.id)
-  const index = playerStore.activeNodeIndex
-  routineStore.completeNode(nodeId)
-  if (!playerStore.isLastNode) setTimeout(() => playerStore.nextNode(), 700)
-  offerUndo(`${node.title} concluída`, () => {
-    routineStore.restoreCompletion(nodeId, wasDone)
-    if (index !== null && index !== undefined) playerStore.goTo(index)
-  })
 }
 </script>
 
@@ -121,9 +105,6 @@ function completeStage() {
       </svg>
       {{ practicing ? 'Pausar' : card?.completed ? 'Praticar novamente' : 'Praticar' }}
     </button>
-    <button type="button" class="complete" :disabled="playerStore.activeNode?.completed" @click="completeStage">
-      {{ playerStore.activeNode?.completed ? '✓ Etapa concluída' : 'Concluir etapa' }}
-    </button>
 
     <button v-if="canSaveCadence" type="button" class="save-cadence" @click="saveCadence">Salvar como cadência do card</button>
 
@@ -163,12 +144,9 @@ function completeStage() {
 .practice:hover { filter: brightness(1.06); }
 /* Card já concluído: verde em vez de amarelo, mesmo peso visual */
 .practice.again { background: var(--ok); color: var(--on-accent); }
-.complete:hover:not(:disabled) { border-color: var(--text-muted); }
-.complete { height: 48px; padding: 0 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font-weight: 700; font-size: var(--fs-body); }
-.complete:disabled { border-color: var(--ok); color: var(--ok-ink); cursor: default; }
 .settings { flex-basis: 100%; }
 /* No mobile, Praticar vive na barra fixa inferior do StageView */
-@media (max-width: 900px) { .practice { display: none; } .complete { flex: 1; } }
+@media (max-width: 900px) { .practice { display: none; } }
 /* Cabeçalho do card (mobile-first) */
 .card-head { flex-basis: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .card-head-text { min-width: 0; }
@@ -193,12 +171,12 @@ function completeStage() {
 .bpm-num { display: inline-block; animation: bpm-tick .16s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes bpm-tick { from { opacity: .5; transform: scale(.9); } }
 /* Retorno de toque nas ações principais */
-.practice, .complete { transition: transform .1s ease-out, filter .15s ease-out, border-color .15s ease-out; }
-.practice:active, .complete:active:not(:disabled) { transform: scale(.98); }
+.practice { transition: transform .1s ease-out, filter .15s ease-out, border-color .15s ease-out; }
+.practice:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) {
   .bpm-num { animation-name: bpm-fade; }
   @keyframes bpm-fade { from { opacity: .5; } }
-  .practice:active, .complete:active:not(:disabled) { transform: none; }
+  .practice:active { transform: none; }
   .instruction { animation: none; }
 }
 .cadence { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
@@ -219,7 +197,6 @@ function completeStage() {
   .bpm .bpm-val { min-width: 48px; }
   .bpm .tap { padding: 0 8px; }
   .practice { flex: 1 1 auto; }
-  .complete { flex: 0 0 auto; }
   .save-cadence { flex-basis: 100%; }
   /* Tooltip ancorado na barra inteira para não passar da borda da tela */
   .toolbar.toolbar { position: relative; }

@@ -37,8 +37,8 @@ const total = computed(() => node.value?.exercises.length ?? 0)
 const done = computed(() => node.value?.exercises.filter(e => e.completed).length ?? 0)
 
 // No mobile a lista completa fica recolhida: a trilha segmentada do progresso é a navegação entre cards
-const listOpen = ref(false)
-watch(() => node.value?.id, () => { listOpen.value = false })
+// Lista aberta por padrão; navegar pelas setas reabre se estiver recolhida
+const listOpen = ref(true)
 
 // ============ PARTÍCULAS ============
 function burst(ev: MouseEvent | null | undefined, emojis: string[]) {
@@ -122,6 +122,7 @@ watch(
 )
 
 function selectRelative(delta: number) {
+  listOpen.value = true
   const fromNode = playerStore.activeNodeIndex
   const fromCard = playerStore.activeExerciseIndex
   navigate(delta)
@@ -300,6 +301,7 @@ onUnmounted(() => {
           <small>{{ cardPos }} de {{ total }} · {{ playerStore.activeExercise?.name ?? '' }}</small>
         </span>
       </button>
+      <button type="button" class="mb-check" :class="{ done: playerStore.activeExercise?.completed }" :aria-pressed="!!playerStore.activeExercise?.completed" :aria-label="playerStore.activeExercise?.completed ? 'Desmarcar exercício' : 'Marcar exercício como concluído'" @click="toggleActiveDone">✓</button>
       <button type="button" class="mb-arrow" aria-label="Próximo exercício" @click="selectRelative(1)">›</button>
     </div>
     <UndoToast />
@@ -386,6 +388,8 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
     flex: 1; min-width: 0; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 14px; border: 0;
     background: var(--accent); color: var(--on-accent); text-align: left;
   }
+  .mb-check { width: 52px; height: 64px; flex: none; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-muted); font-size: 24px; font-weight: 700; }
+  .mb-check.done { background: var(--ok); border-color: var(--ok); color: var(--on-accent); }
   .mb-play.again { background: var(--ok); }
   .mb-play.on { background: var(--surface-2); color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--accent); }
   .mb-time { font-family: var(--font-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; flex: none; }

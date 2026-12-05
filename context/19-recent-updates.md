@@ -197,3 +197,8 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 
 ## Versão com identificador de build
 - A tela de nova versão mostrava `0.0.0 → 0.0.0` porque `version` nunca era aumentada. Agora `__APP_VERSION__` e `version.json` usam `version+<hash do git>` (fallback data/hora), `compareVersions` ignora metadados `+...` e a `ForceUpdateScreen` esconde a trilha de versões quando não há alvo diferente do atual.
+
+## Cabeçalho e barra mobile: painéis alinhados e ✓ por exercício
+- `AppHeader`: menu da conta e ofensiva viraram um painel único por vez (`openPanel`), fecham com clique fora ou `Esc`. No mobile (≤640px) ambos são a mesma folha ancorada no cabeçalho (`top: calc(100% + 8px)`, margens de 14px), sem caixas soltas em alturas diferentes.
+- `StreakPanel`: calendário com gap de 5px, células de 16px no mobile e anel de "hoje" via `box-shadow` que não invade as vizinhas; zoom no hover só com `hover: hover`.
+- `PracticeToolbar`: botão "Concluir etapa" removido. `StageView`: barra mobile ganhou `.mb-check` para marcar/desmarcar o exercício ativo; lista de cards aberta por padrão.

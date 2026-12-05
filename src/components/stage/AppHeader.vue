@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppLogo from '@/components/AppLogo.vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useStreakStore } from '@/stores/streak'
 import { useRoutineStore } from '@/stores/routine'
@@ -38,8 +38,40 @@ const THEMES: Array<{ value: ThemePreference; label: string }> = [
   { value: 'dark', label: 'Escuro' },
 ]
 
-const menuOpen = ref(false)
-const streakOpen = ref(false)
+// Só um painel (menu da conta ou ofensiva) aberto por vez; clique fora ou Esc fecha
+type Panel = 'menu' | 'streak' | null
+const openPanel = ref<Panel>(null)
+const menuOpen = computed(() => openPanel.value === 'menu')
+const streakOpen = computed(() => openPanel.value === 'streak')
+function toggle(p: Exclude<Panel, null>) {
+  openPanel.value = openPanel.value === p ? null : p
+}
+function close() { openPanel.value = null }
+function openShortcuts() {
+  close()
+  emit('update:showShortcuts', true)
+}
+
+const streakBtn = ref<HTMLElement | null>(null)
+const streakPop = ref<HTMLElement | null>(null)
+const accountEl = ref<HTMLElement | null>(null)
+function onDocPointerDown(e: PointerEvent) {
+  if (!openPanel.value) return
+  const t = e.target as Node
+  const inside = [streakBtn.value, streakPop.value, accountEl.value].some(el => el?.contains(t))
+  if (!inside) close()
+}
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && openPanel.value) close()
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', onDocPointerDown, true)
+  document.addEventListener('keydown', onKey)
+})
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', onDocPointerDown, true)
+  document.removeEventListener('keydown', onKey)
+})
 
 // A foto do Google chega depois do resto: mostra a inicial e troca sem salto
 const photoLoaded = ref(false)
@@ -70,12 +102,13 @@ const SHORTCUTS: Array<[string, string]> = [
 
     <div class="actions">
       <button
+        ref="streakBtn"
         type="button"
         class="streak-pill"
         :class="{ lit: litToday }"
         :aria-expanded="streakOpen"
         :aria-label="`Ofensiva: ${streakText}. Hoje: ${stagesDone} de ${stagesTotal} etapas.`"
-        @click="streakOpen = !streakOpen"
+        @click="toggle('streak')"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" :fill="litToday ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5" /></svg>
         <strong>{{ streakText }}</strong>
@@ -95,12 +128,12 @@ const SHORTCUTS: Array<[string, string]> = [
         <span class="hide-sm">{{ isVoiceEnabled ? 'Voz' : 'Mudo' }}</span>
       </button>
 
-      <button type="button" class="icon-btn shortcuts-btn" aria-label="Atalhos de teclado (H)" title="Atalhos de teclado (H)" @click="emit('update:showShortcuts', true)">
+      <button type="button" class="icon-btn shortcuts-btn" aria-label="Atalhos de teclado (H)" title="Atalhos de teclado (H)" @click="openShortcuts">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg>
         <kbd class="hide-sm">H</kbd>
       </button>
 
-      <div class="account">
+      <div ref="accountEl" class="account">
         <button
           v-if="authStore.user"
           type="button"
@@ -108,7 +141,7 @@ const SHORTCUTS: Array<[string, string]> = [
           :class="{ pending: authStore.user.photoURL && !photoLoaded && !photoFailed, done: playerStore.activeNode?.completed }"
           :aria-label="`Conta: ${authStore.user.email ?? ''}`"
           :aria-expanded="menuOpen"
-          @click="menuOpen = !menuOpen"
+          @click="toggle('menu')"
         >
           <span v-if="!photoLoaded" class="avatar-initial">{{ initial }}</span>
           <img
@@ -143,13 +176,13 @@ const SHORTCUTS: Array<[string, string]> = [
               </button>
             </div>
           </div>
-          <button v-if="canInstall && !isInstalled" type="button" role="menuitem" @click="promptInstall(); menuOpen = false">Instalar app</button>
-          <button type="button" role="menuitem" class="danger" @click="authStore.logout(); menuOpen = false">Sair</button>
+          <button v-if="canInstall && !isInstalled" type="button" role="menuitem" @click="promptInstall(); close()">Instalar app</button>
+          <button type="button" role="menuitem" class="danger" @click="authStore.logout(); close()">Sair</button>
         </div>
       </div>
     </div>
 
-    <div v-if="streakOpen" class="popover streak-pop">
+    <div v-if="streakOpen" ref="streakPop" class="popover streak-pop">
       <StreakPanel />
     </div>
 
@@ -265,5 +298,12 @@ kbd {
 @media (max-width: 640px) {
   .app-header { padding: 10px 14px; }
   .hide-sm { display: none; }
+  /* Mobile: menu e ofensiva viram a mesma folha, ancorada no cabeçalho e
+     alinhada às margens dele — nada de caixas soltas em alturas diferentes. */
+  .account { position: static; }
+  .menu, .popover {
+    left: 14px; right: 14px; top: calc(100% + 8px); width: auto; min-width: 0;
+    padding: 12px; border-radius: 14px;
+  }
 }
 </style>
