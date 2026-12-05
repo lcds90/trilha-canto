@@ -37,10 +37,22 @@ export interface Exercise {
   timestamps?: VideoTimestamp[] // Marcadores do vídeo principal
   referencePhotoUrl?: string    // Foto de referência (cards sem vídeo)
   durationLabel?: string        // Duração sugerida digitada (ex: '3:00')
-  breath?: BreathTimerConfig    // Timer guiado de respiração (opcional)
+  /** @deprecated Legado: migrado para `cadence` + `instruction` na carga. */
+  breath?: BreathTimerConfig
+  cadence?: CadenceConfig       // Cadência: metrônomo de prática do card (opcional)
+  instruction?: string          // Instrução do card (o que fazer durante a Cadência)
 }
 
-/** Timer guiado por card: fase, segundos por ciclo e quantidade de ciclos. */
+/** Cadência — metrônomo de prática configurado por card. */
+export interface CadenceConfig {
+  bpm: number
+  beatsPerMeasure: number
+  seconds: number        // duração de cada repetição
+  repetitions: number
+  visualOnly?: boolean   // pulso sem som
+}
+
+/** @deprecated Timer guiado antigo; mantido só para migração de dados. */
 export interface BreathTimerConfig {
   phase: BreathingPhaseType
   seconds: number
