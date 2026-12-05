@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import type { MetronomeSoundType } from '@/types'
+import type { CadenceConfig, MetronomeSoundType } from '@/types'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
 
 export const useMetronomeStore = defineStore('metronome', () => {
@@ -45,6 +45,16 @@ export const useMetronomeStore = defineStore('metronome', () => {
   const timerPresets = [30, 60, 120, 180, 300, 0] // 30s, 1m, 2m, 3m, 5m, Livre (0)
 
   let timerIntervalId: number | null = null
+
+  // ============ CADÊNCIA (metrônomo de prática por card) ============
+  const timerRepetitions = ref<number>(1) // total de repetições (1 = timer comum)
+  const currentRepetition = ref<number>(1) // 1-based
+  const visualOnly = ref<boolean>(false) // pulso sem som
+  /** Estado do usuário antes de aplicar a Cadência; null quando não há Cadência ativa. */
+  let cadenceSnapshot: { bpm: number; beatsPerMeasure: number; timerDuration: number; syncWithMetronome: boolean } | null = null
+  const cadenceActive = ref(false)
+  let repetitionTimeoutId: number | null = null
+  const REPETITION_GAP_MS = 450
   let onFinishListeners: Array<() => void> = []
 
   // ============ GETTERS ============
@@ -242,7 +252,7 @@ export const useMetronomeStore = defineStore('metronome', () => {
   function playSoundAtTime(type: MetronomeSoundType, time: number, isAcc: boolean) {
     const ctx = getAudioContext()
     const masterVol = (volume.value / 100) * 0.8
-    if (masterVol <= 0) return
+    if (masterVol <= 0 || visualOnly.value) return
 
     switch (type) {
       case 'woodblock':
@@ -355,6 +365,17 @@ export const useMetronomeStore = defineStore('metronome', () => {
   function finishTimer() {
     pauseTimer(false)
     stopMetronomeAudio()
+
+    // Cadência com repetições restantes: pausa curta e recomeça a próxima
+    if (currentRepetition.value < timerRepetitions.value) {
+      currentRepetition.value++
+      timerRemaining.value = timerDuration.value
+      repetitionTimeoutId = window.setTimeout(() => {
+        repetitionTimeoutId = null
+        startTimer()
+      }, REPETITION_GAP_MS)
+      return
+    }
     
     // Anuncia "Finalizado" com voz
     voiceCoach.speak('Finalizado')
@@ -401,7 +422,13 @@ export const useMetronomeStore = defineStore('metronome', () => {
     }, 1000)
   }
 
+  function clearRepetitionTimeout() {
+    if (repetitionTimeoutId !== null) clearTimeout(repetitionTimeoutId)
+    repetitionTimeoutId = null
+  }
+
   function pauseTimer(shouldStopMetronome: boolean = true) {
+    if (shouldStopMetronome) clearRepetitionTimeout()
     isTimerRunning.value = false
     if (timerIntervalId) {
       clearInterval(timerIntervalId)
@@ -422,13 +449,67 @@ export const useMetronomeStore = defineStore('metronome', () => {
 
   function resetTimer() {
     pauseTimer()
+    clearRepetitionTimeout()
+    currentRepetition.value = 1
     timerRemaining.value = timerDuration.value > 0 ? timerDuration.value : 0
+  }
+
+  /** Aplica a Cadência de um card, guardando o estado do usuário para `releaseCadence`. */
+  function applyCadence(c: CadenceConfig) {
+    if (!cadenceSnapshot) {
+      cadenceSnapshot = {
+        bpm: bpm.value,
+        beatsPerMeasure: beatsPerMeasure.value,
+        timerDuration: timerDuration.value,
+        syncWithMetronome: syncWithMetronome.value,
+      }
+    }
+    cadenceActive.value = true
+    stopMetronomeAudio()
+    setBpm(c.bpm)
+    setBeatsPerMeasure(c.beatsPerMeasure)
+    timerDuration.value = c.seconds
+    syncWithMetronome.value = true
+    timerRepetitions.value = Math.max(1, c.repetitions)
+    visualOnly.value = !!c.visualOnly
+    resetTimer()
+  }
+
+  /** Para tudo e devolve o metrônomo ao estado anterior à Cadência. */
+  function releaseCadence() {
+    clearRepetitionTimeout()
+    pauseTimer()
+    stopMetronomeAudio()
+    if (cadenceSnapshot) {
+      setBpm(cadenceSnapshot.bpm)
+      setBeatsPerMeasure(cadenceSnapshot.beatsPerMeasure)
+      timerDuration.value = cadenceSnapshot.timerDuration
+      syncWithMetronome.value = cadenceSnapshot.syncWithMetronome
+    }
+    cadenceSnapshot = null
+    timerRepetitions.value = 1
+    visualOnly.value = false
+    resetTimer()
+    cadenceActive.value = false
+  }
+
+  /** Estado atual como Cadência (para "Salvar como cadência do card"). */
+  function currentAsCadence(): CadenceConfig {
+    const c: CadenceConfig = {
+      bpm: bpm.value,
+      beatsPerMeasure: beatsPerMeasure.value,
+      seconds: timerDuration.value,
+      repetitions: timerRepetitions.value,
+    }
+    if (visualOnly.value) c.visualOnly = true
+    return c
   }
 
   function setTimerDuration(seconds: number) {
     const val = Math.max(0, Math.min(3600, Math.round(seconds)))
     timerDuration.value = val
     timerRemaining.value = val
+    if (cadenceActive.value) return
     localStorage.setItem(STORAGE_KEY_TIMER_DURATION, val.toString())
   }
 
@@ -440,6 +521,7 @@ export const useMetronomeStore = defineStore('metronome', () => {
 
   function setSyncWithMetronome(val: boolean) {
     syncWithMetronome.value = val
+    if (cadenceActive.value) return
     localStorage.setItem(STORAGE_KEY_TIMER_SYNC, val.toString())
   }
 
@@ -500,8 +582,9 @@ export const useMetronomeStore = defineStore('metronome', () => {
   }
 
   // ============ PERSISTENCE WATCHERS ============
-  watch(bpm, (v) => localStorage.setItem(STORAGE_KEY_BPM, v.toString()))
-  watch(beatsPerMeasure, (v) => localStorage.setItem(STORAGE_KEY_BEATS, v.toString()))
+  // Ajustes feitos durante uma Cadência não são persistidos (o estado do usuário é restaurado ao sair)
+  watch(bpm, (v) => { if (!cadenceSnapshot) localStorage.setItem(STORAGE_KEY_BPM, v.toString()) })
+  watch(beatsPerMeasure, (v) => { if (!cadenceSnapshot) localStorage.setItem(STORAGE_KEY_BEATS, v.toString()) })
   watch(soundType, (v) => localStorage.setItem(STORAGE_KEY_SOUND, v))
   watch(volume, (v) => localStorage.setItem(STORAGE_KEY_VOLUME, v.toString()))
 
@@ -520,6 +603,14 @@ export const useMetronomeStore = defineStore('metronome', () => {
     isTimerRunning,
     syncWithMetronome,
     timerPresets,
+    // Cadência
+    timerRepetitions,
+    currentRepetition,
+    visualOnly,
+    cadenceActive,
+    applyCadence,
+    releaseCadence,
+    currentAsCadence,
     // Getters
     isAccent,
     tempoMarking,
