@@ -9,6 +9,7 @@ import { usePwa } from '@/composables/usePwa'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import { useTheme, type ThemePreference } from '@/composables/useTheme'
 import StreakPanel from '@/components/StreakPanel.vue'
+import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
 
 defineProps<{ showShortcuts: boolean }>()
 const emit = defineEmits<{ (e: 'update:showShortcuts', v: boolean): void }>()
@@ -47,6 +48,18 @@ function toggle(p: Exclude<Panel, null>) {
   openPanel.value = openPanel.value === p ? null : p
 }
 function close() { openPanel.value = null }
+// Importar playlist do YouTube (modal com revisão antes de adicionar)
+const showImport = ref(false)
+const importToast = ref('')
+function openImport() {
+  close()
+  showImport.value = true
+}
+function onImported(count: number) {
+  showImport.value = false
+  importToast.value = `${count} exercício${count === 1 ? '' : 's'} adicionado${count === 1 ? '' : 's'} à rotina`
+  setTimeout(() => { importToast.value = '' }, 3500)
+}
 function openShortcuts() {
   close()
   emit('update:showShortcuts', true)
@@ -156,9 +169,9 @@ const SHORTCUTS: Array<[string, string]> = [
         </button>
 
         <div v-if="menuOpen && authStore.user" class="menu" role="menu">
-          <div class="menu-email">{{ authStore.user.email }}</div>
+          <div class="menu-email"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg><span>{{ authStore.user.email }}</span></div>
           <div class="theme-field" role="radiogroup" aria-labelledby="theme-label">
-            <span id="theme-label" class="theme-label">Tema</span>
+            <span id="theme-label" class="theme-label"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A4.6 4.6 0 0 0 21 9.8C21 6 17 3 12 3z" /><circle cx="7.5" cy="10.5" r="1" /><circle cx="12" cy="7.5" r="1" /><circle cx="16.5" cy="10.5" r="1" /></svg>Tema</span>
             <div class="theme-seg">
               <button
                 v-for="t in THEMES"
@@ -176,8 +189,9 @@ const SHORTCUTS: Array<[string, string]> = [
               </button>
             </div>
           </div>
-          <button v-if="canInstall && !isInstalled" type="button" role="menuitem" @click="promptInstall(); close()">Instalar app</button>
-          <button type="button" role="menuitem" class="danger" @click="authStore.logout(); close()">Sair</button>
+          <button type="button" role="menuitem" @click="openImport"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h12M3 12h12M3 18h7" /><path d="M18 14v7M15 18l3 3 3-3" /></svg>Importar playlist</button>
+          <button v-if="canInstall && !isInstalled" type="button" role="menuitem" @click="promptInstall(); close()"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>Instalar app</button>
+          <button type="button" role="menuitem" class="danger" @click="authStore.logout(); close()"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="m16 17 5-5-5-5M21 12H9" /></svg>Sair</button>
         </div>
       </div>
     </div>
@@ -185,6 +199,9 @@ const SHORTCUTS: Array<[string, string]> = [
     <div v-if="streakOpen" ref="streakPop" class="popover streak-pop">
       <StreakPanel />
     </div>
+
+    <PlaylistImportModal v-if="showImport" @close="showImport = false" @done="onImported" />
+    <p v-if="importToast" class="import-toast" role="status">{{ importToast }}</p>
 
     <div v-if="showShortcuts" class="dialog-backdrop" @click.self="emit('update:showShortcuts', false)">
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
@@ -255,14 +272,18 @@ const SHORTCUTS: Array<[string, string]> = [
   background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop);
   display: flex; flex-direction: column; gap: 4px;
 }
-.menu-email { padding: 8px 10px; font-size: var(--fs-label); color: var(--text-muted); word-break: break-all; }
+.menu-email { display: flex; align-items: center; gap: 10px; padding: 8px 10px; font-size: var(--fs-label); color: var(--text-muted); word-break: break-all; }
 .menu button {
   height: 40px; text-align: left; padding: 0 10px; border-radius: 8px; background: transparent; border: 0; color: var(--text); font-size: var(--fs-body);
 }
+.menu > button { display: flex; align-items: center; gap: 10px; }
+.mi { flex-shrink: 0; }
+.menu-email .mi { color: var(--text-muted); }
+.menu-email span { min-width: 0; }
 .menu button:hover { background: var(--surface-2); }
 .menu .danger { color: var(--danger); }
 .theme-field { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
-.theme-label { font-size: var(--fs-caption); color: var(--text-muted); }
+.theme-label { display: flex; align-items: center; gap: 10px; font-size: var(--fs-caption); color: var(--text-muted); }
 .theme-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line-2); }
 .menu .theme-seg button {
   height: 40px; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -279,6 +300,10 @@ const SHORTCUTS: Array<[string, string]> = [
 .streak-pop :deep(.streak-count) { color: var(--text-strong); }
 .streak-pop :deep(.calendar-day:not(.practiced)) { background: var(--surface-2); }
 .streak-pop :deep(.streak-label), .streak-pop :deep(.streak-stats) { color: var(--text-muted); }
+.import-toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 110; padding: 10px 16px; border-radius: 10px;
+  background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); font-size: var(--fs-label);
+}
 .dialog-backdrop {
   position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
 }

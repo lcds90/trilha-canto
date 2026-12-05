@@ -89,6 +89,8 @@ export const useAIUsageStore = defineStore('aiUsage', () => {
 
   return {
     requestCount,
+    /** Horários das chamadas recentes (janela de 1 min), para mostrar quanto falta. */
+    minuteTimestamps,
     usagePercent,
     canCall,
     isWarning,
@@ -98,5 +100,6 @@ export const useAIUsageStore = defineStore('aiUsage', () => {
     recordCall,
     checkDayReset,
     DAILY_LIMIT,
+    PER_MINUTE_LIMIT,
   }
 })

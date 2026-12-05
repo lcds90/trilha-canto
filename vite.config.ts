@@ -30,6 +30,8 @@ function appVersionManifest(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // YOUTUBE_API_KEY (Importar playlist) também é exposta ao app, além das VITE_*
+  envPrefix: ['VITE_', 'YOUTUBE_API_KEY'],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },

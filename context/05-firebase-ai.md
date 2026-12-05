@@ -125,3 +125,6 @@ async function analyzeWithAI() {
 - O rate limiting é responsabilidade do caller
 - Plano Spark: 1500 requisições/dia, 10 requisições/minuto
 - Erros de rede/API do Firebase são propagados para o caller tratar
+
+## `classifyPlaylist` (Importar playlist)
+Modelo Gemini 2.5 Flash com `responseMimeType: 'application/json'` + `responseSchema` (`Schema` de `firebase/ai`). Recebe vídeos `{videoId,title,channel,duration}`, etapas e flags `group`/`rename`; devolve `RawGroup[]` crus que **devem** passar por `normalizeGroups` (`src/lib/playlistImport.ts`). O caller (`PlaylistImportModal.vue`) checa `canCall` e chama `recordCall()`; sem cota usa `fallbackGroups` sem gastar chamada.

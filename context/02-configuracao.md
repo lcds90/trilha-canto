@@ -91,3 +91,6 @@ Alterar:
 - `cat .env` → mostra os valores (NÃO commitado)
 - `grep '.env' .gitignore` → retorna `.env`
 - `head index.html` → mostra `lang="pt-BR"` e título correto
+
+## YouTube Data API (Importar playlist)
+`YOUTUBE_API_KEY` (opcional, tipada em `env.d.ts`): chave gratuita do Google Cloud com a YouTube Data API v3 habilitada, restrita por referrer HTTP (domínio do app + `localhost`) e à API. Sem ela, o item "Importar playlist" mostra aviso de não configurado.

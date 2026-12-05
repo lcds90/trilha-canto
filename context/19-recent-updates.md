@@ -2,6 +2,9 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Importar playlist do YouTube (2026-12-05)
+Novo fluxo no menu do avatar: link da playlist → Data API v3 → classificação Gemini (uma chamada, JSON schema) → revisão → `addExercise`. Spec: `docs/superpowers/specs/2026-12-05-importar-playlist-design.md`.
+
 ## 1. Correções do Player de Vídeo e Carrossel
 - **Bug da Tela Preta**: Resolvido o problema de transição de vídeos do YouTube no carrossel. O componente `YouTubePlayer.vue` agora recebe uma `:key="currentVideoId"` para forçar a reconstrução do iframe ao trocar de vídeos, permitindo que a API do YouTube seja inicializada de forma limpa.
 - **Remoção de Pontos do Carrossel**: A interface antiga de paginação via "bolinhas" foi removida. Em vez disso, inseriu-se um contador minimalista diretamente no título da seção em `.active-info` (ex: \`Vídeo 1 / 3\`).

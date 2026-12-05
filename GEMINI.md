@@ -123,6 +123,13 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - **Referência Sonora (`useAudioSynthesizer.ts` + Tone.js):** Notas individuais, drone sustentado e arpejos maiores (`1-3-5-3-1`) respeitando a tessitura de Barítono (`G2` 98 Hz a `E4` 329.63 Hz).
 - **Detecção em Tempo Real (`usePitchTracker.ts` + Web Audio API + Pitchfinder YIN):** Captura o microfone, filtra ruídos de fundo via Noise Gate RMS (`volumeThreshold`), calcula desvio em cents e exibe medidor visual com margem de acerto de `±15 cents` (verde) ou dica direcional (`SUBIR`/`DESCER`), encerrando tracks e `AudioContext` em `onUnmounted`.
 
+### Importar Playlist do YouTube (`PlaylistImportModal.vue`)
+- Item **"Importar playlist"** no menu do avatar (`AppHeader.vue`). O usuário cola o link (`list=`), o app lê até 200 vídeos pela **YouTube Data API v3** (`src/lib/youtube.ts`, chave gratuita `YOUTUBE_API_KEY` restrita por referrer) e classifica tudo nas 5 etapas com **uma** chamada Gemini em JSON estruturado (`classifyPlaylist` em `src/lib/ai.ts`, respeitando `aiUsageStore`).
+- Checkboxes **"Agrupar karaokê + original"** (karaokê = vídeo, original = referência) e **"Renomear com IA"**, ambos marcados por padrão.
+- Revisão antes de salvar: checkbox por vídeo, seletor de etapa e nome editável; vídeos já presentes na rotina vêm desmarcados ("já na rotina"). Sem IA/cota → tudo em "Aplicação na Música" para distribuir à mão. Bottom sheet no mobile.
+- Tela cheia (como "Editar card"), com guia "Como funciona" (etapas e limites) e **status verificado ao abrir** (YouTube configurado/online; IA disponível, limite por minuto com contagem regressiva ou cota diária esgotada), sem gastar cota. Item do menu do avatar com ícones (e-mail, Tema, Importar playlist, Instalar app, Sair).
+- Lógica pura e testada em `src/lib/playlistImport.ts` (parse do link, duração ISO 8601, duplicados, validação da resposta da IA, montagem dos exercícios).
+
 ### Streak (Ofensiva)
 - Dias consecutivos de prática (current + recorde)
 - Calendário visual dos últimos 30 dias (grid 7x~5)
