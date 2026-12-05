@@ -9,6 +9,8 @@ import { compareVersions } from '@/lib/version'
 
 const currentVersion = __APP_VERSION__
 const requiredVersion = ref<string | null>(null)
+// Versão publicada no servidor (para mostrar "→ nova versão" no aviso de atualização)
+const latestVersion = ref<string | null>(null)
 const mustUpdate = ref(false)
 const updating = ref(false)
 const updateError = ref<string | null>(null)
@@ -18,7 +20,8 @@ async function check() {
   try {
     const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return
-    const { minVersion } = (await res.json()) as { minVersion?: string }
+    const { version, minVersion } = (await res.json()) as { version?: string; minVersion?: string }
+    if (version) latestVersion.value = version
     if (!minVersion) return
     requiredVersion.value = minVersion
     mustUpdate.value = compareVersions(currentVersion, minVersion) < 0
@@ -35,6 +38,11 @@ export function initForceUpdate() {
   if (import.meta.env.DEV && new URLSearchParams(location.search).has('forcar-atualizacao')) {
     requiredVersion.value = '9.9.9'
     mustUpdate.value = true
+    return
+  }
+  // Pré-visualização em dev do aviso de nova versão: /?nova-versao
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('nova-versao')) {
+    latestVersion.value = '9.9.9'
     return
   }
   if (!import.meta.env.PROD) return
@@ -72,5 +80,5 @@ export function useForceUpdate() {
     }
   }
 
-  return { currentVersion, requiredVersion, mustUpdate, updating, updateError, applyForcedUpdate }
+  return { currentVersion, requiredVersion, latestVersion, mustUpdate, updating, updateError, applyForcedUpdate, refreshVersion: check }
 }

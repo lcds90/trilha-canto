@@ -189,3 +189,8 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - Botão Praticar (desktop e barra mobile) vira "Praticar novamente" em verde quando o card já foi feito.
 - `.btn-new` e `.btn-edit` (inclusive "Pronto") ficaram neutros; a tecla `H` do cabeçalho deixou de ser amarela.
 
+## Nova versão bloqueia o app
+- O toast "Nova versão disponível / Atualizar / Depois" foi substituído pela `ForceUpdateScreen` em tela cheia (prop `mode: 'required' | 'available'`), cobrindo splash, login e app.
+- O bloqueio espera `playerStore.isPlaying` e `metronomeStore.isPlaying` ficarem falsos para não cortar o exercício.
+- A tela mostra "Neste aparelho X → Nova versão Y", com Y vindo de `version` em `/version.json` (`latestVersion` em `useForceUpdate`).
+- `dismissUpdate` removido de `usePwa`; checagem de update do SW também ao voltar ao app.

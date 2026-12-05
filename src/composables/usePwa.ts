@@ -44,6 +44,11 @@ export function initPwa() {
 
   isInstalled.value = detectStandalone()
 
+  // Pré-visualização em dev do bloqueio por nova versão: /?nova-versao
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('nova-versao')) {
+    needRefresh.value = true
+  }
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault()
     deferredPrompt.value = e as BeforeInstallPromptEvent
@@ -72,6 +77,10 @@ export function initPwa() {
         // Verifica atualizações a cada hora enquanto o app estiver aberto
         if (registration) {
           setInterval(() => registration.update().catch(() => {}), 60 * 60 * 1000)
+          // O PWA instalado fica dias aberto: confere também ao voltar para o app
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') registration.update().catch(() => {})
+          })
         }
       },
     })
@@ -91,14 +100,12 @@ export function usePwa() {
     return outcome === 'accepted'
   }
 
+  // Sem "Depois": a nova versão bloqueia o app até atualizar (tela cheia),
+  // então needRefresh só volta a false com o reload da página.
   async function applyUpdate() {
-    needRefresh.value = false
     if (updateSW) await updateSW(true)
-    else window.location.reload()
-  }
-
-  function dismissUpdate() {
-    needRefresh.value = false
+    // Fallback caso o novo SW não assuma o controle
+    setTimeout(() => window.location.reload(), 4000)
   }
 
   return {
@@ -109,6 +116,5 @@ export function usePwa() {
     offlineReady,
     promptInstall,
     applyUpdate,
-    dismissUpdate,
   }
 }

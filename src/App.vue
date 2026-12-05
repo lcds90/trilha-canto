@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { getLocalDayISO } from '@/lib/date'
 import { useRoutineStore } from '@/stores/routine'
 import { useStreakStore } from '@/stores/streak'
 import { useAuthStore } from '@/stores/auth'
+import { usePlayerStore } from '@/stores/player'
+import { useMetronomeStore } from '@/stores/metronome'
 import { usePwa } from '@/composables/usePwa'
 import { useTheme } from '@/composables/useTheme'
 import AppSplash from '@/components/AppSplash.vue'
@@ -25,9 +27,19 @@ const authStore = useAuthStore() // inicia o listener de autenticação (sync co
 const showShortcuts = ref(false)
 
 // ============ PWA: aviso de atualização ============
-const { needRefresh, offlineReady, applyUpdate, dismissUpdate } = usePwa()
+const { needRefresh, offlineReady } = usePwa()
 // Versão abaixo da mínima publicada: bloqueia tudo, inclusive o login
-const { mustUpdate } = useForceUpdate()
+const { mustUpdate, refreshVersion } = useForceUpdate()
+const playerStore = usePlayerStore()
+const metronomeStore = useMetronomeStore()
+
+// Nova versão disponível também bloqueia o app (sem "Depois"), mas espera
+// o player/metrônomo parar para não cortar um exercício no meio.
+const blockForNewVersion = computed(() =>
+  needRefresh.value && !playerStore.isPlaying && !metronomeStore.isPlaying,
+)
+// Busca o número da nova versão para exibir na tela de atualização
+watch(needRefresh, v => { if (v) refreshVersion() })
 
 // Registra a ofensiva quando todas as etapas do dia forem concluídas
 watch(() => routineStore.isAllCompleted, done => {
@@ -48,7 +60,8 @@ onMounted(() => {
 
 <template>
   <Transition name="splash" mode="out-in">
-  <ForceUpdateScreen v-if="mustUpdate" />
+  <ForceUpdateScreen v-if="mustUpdate" mode="required" />
+  <ForceUpdateScreen v-else-if="blockForNewVersion" mode="available" />
   <AppSplash v-else-if="!authStore.ready" />
   <LoginScreen v-else-if="!authStore.user" />
   <div v-else class="app-layout">
@@ -58,16 +71,9 @@ onMounted(() => {
       <StageView v-model:shortcuts-open="showShortcuts" />
     </div>
 
-    <!-- Toast PWA: nova versão / pronto offline -->
+    <!-- Toast PWA: pronto offline (nova versão vira tela cheia de bloqueio) -->
     <Transition name="toast">
-      <div v-if="needRefresh" class="pwa-toast" role="status">
-        <span>Nova versão disponível</span>
-        <div class="pwa-toast-actions">
-          <button type="button" class="pwa-toast-btn primary" @click="applyUpdate">Atualizar</button>
-          <button type="button" class="pwa-toast-btn" @click="dismissUpdate">Depois</button>
-        </div>
-      </div>
-      <div v-else-if="offlineReady" class="pwa-toast" role="status">
+      <div v-if="offlineReady" class="pwa-toast" role="status">
         <span>Pronto para usar offline</span>
       </div>
     </Transition>

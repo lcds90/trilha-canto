@@ -26,7 +26,7 @@ O layout só é montado com usuário logado; sem sessão o `App.vue` renderiza `
 
 - **PWA (Ciclo de Vida e Atualizações):**
   - Integração com `usePwa()`:
-    - Toast visual (`.pwa-toast`) notificando novas versões disponíveis (`needRefresh`) com botão de atualização instantânea (`applyUpdate()`).
+    - Nova versão (`needRefresh`) abre `ForceUpdateScreen` em tela cheia (`mode="available"`, como o login), esperando player/metrônomo pararem; versão abaixo da mínima (`mustUpdate`) usa `mode="required"`. O toast `.pwa-toast` ficou só para "Pronto para usar offline".
     - Notificação temporária de disponibilidade offline (`offlineReady`).
 
 - **Reset Diário de Rotina:**

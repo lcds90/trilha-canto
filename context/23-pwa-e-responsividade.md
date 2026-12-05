@@ -33,9 +33,9 @@ Permitir que o aplicativo seja instalado em qualquer dispositivo (Android, iOS, 
 - Detecta modo standalone (`display-mode: standalone` e `navigator.standalone`).
 - Detecta dispositivos iOS (onde a instalação é manual via "Compartilhar" -> "Adicionar à Tela de Início").
 - Gerencia o ciclo de vida do Service Worker (`registerSW`):
-  - `needRefresh`: sinaliza nova versão disponível.
+  - `needRefresh`: sinaliza nova versão disponível. **Bloqueia o app** com `ForceUpdateScreen` (`mode="available"`) — sem opção "Depois" —, mas só quando player e metrônomo estão parados (`App.vue`, `blockForNewVersion`). Também checa `registration.update()` ao voltar ao app (`visibilitychange`). Preview em dev: `/?nova-versao`.
   - `offlineReady`: sinaliza que a aplicação está pronta para rodar offline.
-  - `applyUpdate()`: recarrega a aplicação aplicando a nova versão do cache.
+  - `applyUpdate()`: recarrega a aplicação aplicando a nova versão do cache (fallback de reload em 4s). A tela de bloqueio usa `applyForcedUpdate()` de `useForceUpdate` (SKIP_WAITING + reload, com erro offline).
 
 ---
 

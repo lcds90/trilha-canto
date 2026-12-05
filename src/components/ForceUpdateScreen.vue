@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useForceUpdate } from '@/composables/useForceUpdate'
 import AppLogo from '@/components/AppLogo.vue'
 
 // Tela de bloqueio: a versão instalada ficou abaixo da mínima publicada.
 // Mesma composição da tela de login, com a "trilha" de versões no lugar das seções.
-const { currentVersion, requiredVersion, updating, updateError, applyForcedUpdate } = useForceUpdate()
+// mode 'required': abaixo da versão mínima; 'available': nova versão publicada (service worker)
+const props = withDefaults(defineProps<{ mode?: 'required' | 'available' }>(), { mode: 'required' })
+const { currentVersion, requiredVersion, latestVersion, updating, updateError, applyForcedUpdate } = useForceUpdate()
+
+const isAvailable = computed(() => props.mode === 'available')
+const targetVersion = computed(() => (isAvailable.value ? latestVersion.value : requiredVersion.value))
 
 const logoPlay = ref(false)
 onMounted(() => {
@@ -21,8 +26,12 @@ onMounted(() => {
         <div class="update-logo" @mouseenter="logoPlay = true" @mouseleave="logoPlay = false">
           <AppLogo :size="64" :play="logoPlay || updating" />
         </div>
-        <h1 id="update-title" class="update-title">Atualize para continuar</h1>
-        <p class="update-lead">
+        <h1 id="update-title" class="update-title">{{ isAvailable ? 'Nova versão disponível' : 'Atualize para continuar' }}</h1>
+        <p v-if="isAvailable" class="update-lead">
+          Uma versão nova da Trilha está pronta. Atualize para continuar a prática;
+          leva só alguns segundos.
+        </p>
+        <p v-else class="update-lead">
           Esta versão da Trilha não é mais compatível. Atualize para abrir a rotina do dia;
           leva só alguns segundos.
         </p>
@@ -42,8 +51,8 @@ onMounted(() => {
               <path d="M10 15V5M5.5 9.5 10 5l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </span>
-          <span class="version-label">Versão necessária</span>
-          <span class="version-num">{{ requiredVersion ?? '—' }}</span>
+          <span class="version-label">{{ isAvailable ? 'Nova versão' : 'Versão necessária' }}</span>
+          <span class="version-num">{{ targetVersion ?? '—' }}</span>
         </li>
       </ol>
 

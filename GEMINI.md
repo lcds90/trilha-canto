@@ -40,7 +40,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - Ícones adaptativos completos (`64x64`, `192x192`, `512x512`, `maskable-icon-512x512`, `apple-touch-icon-180x180` e `icon.svg`).
   - Botão e chip de instalação rápida ("📲 Instalar") integrados diretamente no cabeçalho do player e no card expansível, com instruções passo a passo para iOS Safari.
   - Service worker com precache de assets do app shell e cache runtime para fontes e imagens/thumbnails.
-  - Notificação discreta via toast em `App.vue` para novas versões disponíveis e aviso de prontidão offline.
+  - Nova versão disponível bloqueia o app com a `ForceUpdateScreen` em tela cheia (sem "Depois"), assim que player e metrônomo param; toast em `App.vue` só para aviso de prontidão offline.
 
 ### Responsividade Móvel e Bottom Sheet
 - **Trilha da Etapa (`stage/StageMap.vue`):** No desktop, a trilha (mapa animado em `stage/StageMapPath.vue`) pode ser recolhida para um trilho fino de 64px pelo botão "Recolher trilha"; a preferência fica em `localStorage` (`trilha-canto-map-collapsed`, via `useMapCollapsed.ts`). Em ≤ 900px vira uma faixa compacta (setas de etapa + botão "Ver trilha completa") que abre a trilha animada num bottom sheet (Esc/backdrop/escolher etapa fecham). O cabeçalho da etapa (`stage/StageView.vue`) mostra pílulas "‹ etapa anterior" / "próxima etapa ›" (máx. 220px) com título e progresso centralizados; as pílulas somem em ≤ 900px.
@@ -138,7 +138,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Projeto: `app-trilha-de-canto`
 - Limites Spark: 1500 req/dia Gemini Flash, 10 req/min
 - Auth: Google Authentication — obrigatória: sem login o app mostra só a `LoginScreen` (logo animado `AppLogo`, compartilhado com o cabeçalho); no F5 o `AppSplash` cobre a sessão e o sync da nuvem (`authStore.ready`), o avatar carrega com fade e o `YouTubePlayer` mostra capa + carregamento/erro
-- Atualização obrigatória: `/version.json` (gerado na build a partir de `minAppVersion` do `package.json`) bloqueia versões antigas com a `ForceUpdateScreen`, no mesmo visual da tela de login
+- Atualização obrigatória: `/version.json` (gerado na build a partir de `minAppVersion` do `package.json`) bloqueia versões antigas com a `ForceUpdateScreen`, no mesmo visual da tela de login (`mode="required"`; o modo `available` atende ao aviso de nova versão do service worker)
 - DB: Firestore para sincronização de rotina e streak entre dispositivos. Estrutura:
   - Coleção `users` -> documento `{uid}` contendo os campos `{ routine, streak }`
 - Sem Cloud Storage (vídeos por URL externa)
