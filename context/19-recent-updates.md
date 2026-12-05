@@ -194,3 +194,6 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - O bloqueio espera `playerStore.isPlaying` e `metronomeStore.isPlaying` ficarem falsos para não cortar o exercício.
 - A tela mostra "Neste aparelho X → Nova versão Y", com Y vindo de `version` em `/version.json` (`latestVersion` em `useForceUpdate`).
 - `dismissUpdate` removido de `usePwa`; checagem de update do SW também ao voltar ao app.
+
+## Versão com identificador de build
+- A tela de nova versão mostrava `0.0.0 → 0.0.0` porque `version` nunca era aumentada. Agora `__APP_VERSION__` e `version.json` usam `version+<hash do git>` (fallback data/hora), `compareVersions` ignora metadados `+...` e a `ForceUpdateScreen` esconde a trilha de versões quando não há alvo diferente do atual.

@@ -11,6 +11,8 @@ const { currentVersion, requiredVersion, latestVersion, updating, updateError, a
 
 const isAvailable = computed(() => props.mode === 'available')
 const targetVersion = computed(() => (isAvailable.value ? latestVersion.value : requiredVersion.value))
+// Só mostra a trilha de versões quando há uma versão-alvo diferente da atual
+const showVersions = computed(() => !!targetVersion.value && targetVersion.value !== currentVersion)
 
 const logoPlay = ref(false)
 onMounted(() => {
@@ -37,7 +39,7 @@ onMounted(() => {
         </p>
       </header>
 
-      <ol class="versions" aria-label="Versões">
+      <ol v-if="showVersions" class="versions" aria-label="Versões">
         <li class="version">
           <span class="version-node" aria-hidden="true">
             <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3" fill="currentColor" /></svg>

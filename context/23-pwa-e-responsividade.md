@@ -40,7 +40,7 @@ Permitir que o aplicativo seja instalado em qualquer dispositivo (Android, iOS, 
 ---
 
 ### Atualização obrigatória (`useForceUpdate.ts` + `ForceUpdateScreen.vue`)
-- O `package.json` tem `minAppVersion`. A build (plugin `trilha-app-version` em `vite.config.ts`) emite `/version.json` com `{ version, minVersion }` e injeta `__APP_VERSION__`.
+- O `package.json` tem `minAppVersion`. A build (plugin `trilha-app-version` em `vite.config.ts`) emite `/version.json` com `{ version, minVersion }` e injeta `__APP_VERSION__`. A `version` exibida é `<package.json version>+<hash curto do git>` (fallback: data/hora do build), então cada deploy tem identificador próprio; `compareVersions` ignora o sufixo `+...`.
 - `initForceUpdate()` (em `main.ts`) busca `/version.json` com `no-store` ao abrir e a cada `visibilitychange`. `.json` fica fora do precache do Workbox.
 - Se `__APP_VERSION__ < minVersion` (`src/lib/version.ts`), `App.vue` renderiza só a `ForceUpdateScreen` (antes de splash e login). O botão envia `SKIP_WAITING` ao SW em espera e recarrega.
 - Offline ou sem `version.json`: não bloqueia (offline-first).
