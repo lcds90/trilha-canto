@@ -65,8 +65,8 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     ],
   },
   {
-    // Antes do versionamento SemVer: o package.json ainda estava em 0.0.0
-    version: '0.0.0',
+    // Primeira versão: antes do versionamento SemVer (package.json ainda em 0.0.0)
+    version: '1.0.0',
     date: '2026-12-04',
     items: [
       'Nova tela de palco: cards com mídias, anotações e instrução.',
