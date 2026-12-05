@@ -13,6 +13,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.23.0',
+    date: '2026-12-05',
+    items: [
+      'Filtre a lista de exercícios: ocultar concluídos, mostrar arquivados, só YouTube ou só mídia. Suas escolhas ficam salvas.',
+      'Arquive exercícios que não quer praticar agora, com opção de desfazer.',
+      'Cabeçalho da etapa mais compacto, sobrando mais espaço para a prática; a contagem de concluídos aparece ao passar o mouse na barra de progresso.',
+      'Passe o mouse nas etapas do trilho recolhido para ver o nome de cada uma.',
+      'A quantidade de sugestões novas do dia agora aparece acima de "Canais", e não mais no botão da aba.',
+    ],
+  },
+  {
     version: '1.22.0',
     date: '2026-12-05',
     items: [

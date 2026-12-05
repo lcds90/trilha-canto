@@ -15,6 +15,14 @@ const { collapsed, toggle } = useMapCollapsed()
 
 // ============ BOTTOM SHEET (MOBILE) ============
 const sheetOpen = ref(false)
+
+// Tooltip do trilho recolhido: fixed para escapar do overflow do painel
+const railTip = ref<{ text: string; done: boolean; top: number; left: number } | null>(null)
+function showRailTip(e: Event, st: { title: string; completed: boolean }) {
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  railTip.value = { text: st.title, done: st.completed, top: r.top + r.height / 2, left: r.right + 12 }
+}
+function hideRailTip() { railTip.value = null }
 const openBtn = ref<HTMLButtonElement | null>(null)
 const closeBtn = ref<HTMLButtonElement | null>(null)
 
@@ -106,14 +114,24 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
           class="rail-node"
           :class="{ active: st.active, done: st.completed }"
           :aria-label="`Etapa ${st.index + 1}: ${st.title}`"
-          :title="st.title"
           :aria-current="st.active ? 'step' : undefined"
           @click="playerStore.goTo(st.index)"
+          @mouseenter="showRailTip($event, st)"
+          @focus="showRailTip($event, st)"
+          @mouseleave="hideRailTip"
+          @blur="hideRailTip"
+          @keydown.esc="hideRailTip"
         >
           <template v-if="st.completed">✓</template><template v-else>{{ st.index + 1 }}</template>
         </button>
       </li>
     </ol>
+    <Teleport to="body">
+      <div v-if="collapsed && railTip" class="rail-tip" role="tooltip" aria-hidden="true" :style="{ top: `${railTip.top}px`, left: `${railTip.left}px` }">
+        <span class="rail-tip-status" :class="{ done: railTip.done }">{{ railTip.done ? 'Concluída' : 'Etapa' }}</span>
+        {{ railTip.text }}
+      </div>
+    </Teleport>
 
     <!-- Mobile: faixa horizontal -->
     <div class="map-strip">
@@ -194,6 +212,21 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .rail-node.active { width: 40px; height: 40px; border: 3px solid var(--accent); color: var(--accent-ink); background: var(--accent-tint); font-weight: 700; }
 
 .map-strip { display: none; }
+.rail-tip {
+  position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none; max-width: 240px;
+  padding: 8px 12px; border-radius: 10px; background: var(--surface-1); border: 1px solid var(--line-2);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+  color: var(--text-strong); font-size: var(--fs-label); font-weight: 600; line-height: 1.3;
+  display: flex; flex-direction: column; gap: 2px; animation: rail-tip-in .14s ease-out;
+}
+.rail-tip::before {
+  content: ''; position: absolute; left: -5px; top: 50%; width: 8px; height: 8px; transform: translateY(-50%) rotate(45deg);
+  background: var(--surface-1); border-left: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2);
+}
+.rail-tip-status { font-size: var(--fs-caption); font-weight: 500; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+.rail-tip-status.done { color: var(--ok-ink); }
+@keyframes rail-tip-in { from { opacity: 0; transform: translate(-4px, -50%); } }
+@media (prefers-reduced-motion: reduce) { .rail-tip { animation: none; } }
 
 @media (max-width: 900px) {
   .stage-map, .stage-map.collapsed { flex: none; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; background: radial-gradient(circle at 20% 50%, var(--map-glow) 0, var(--bg) 75%); }

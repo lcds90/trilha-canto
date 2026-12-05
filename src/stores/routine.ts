@@ -142,7 +142,7 @@ const DEFAULT_NODES: RoadmapNode[] = [
 
 /** Uma etapa conta como concluída quando tem pelo menos 1 card concluído (etapa vazia nunca conclui). */
 export function isNodeDone(node: Pick<RoadmapNode, 'exercises'>): boolean {
-  return node.exercises.some(e => e.completed)
+  return node.exercises.some(e => e.completed && !e.archived)
 }
 
 /** Recalcula `completed` de cada etapa (dados salvos com a regra antiga de "todos os cards"). */
@@ -382,6 +382,17 @@ export const useRoutineStore = defineStore('routine', () => {
     return copy.id
   }
 
+  /** Arquiva/desarquiva um card: fora da prática, mas preservado. Arquivar desmarca o concluído. */
+  function setArchived(nodeId: string, exerciseId: string, archived: boolean): void {
+    const node = nodes.value.find(n => n.id === nodeId)
+    const ex = node?.exercises.find(e => e.id === exerciseId)
+    if (!node || !ex) return
+    ex.archived = archived || undefined
+    if (archived) ex.completed = false
+    node.completed = isNodeDone(node)
+    saveToStorage()
+  }
+
   /** Recoloca um card excluído na posição original (usado pelo "Desfazer"). */
   function restoreExercise(nodeId: string, exercise: Exercise, index: number): void {
     const node = nodes.value.find(n => n.id === nodeId)
@@ -428,6 +439,7 @@ export const useRoutineStore = defineStore('routine', () => {
     addExercise,
     createCard,
     duplicateExercise,
+    setArchived,
     completeNode,
     restoreExercise,
     restoreCompletion,

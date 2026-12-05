@@ -24,7 +24,7 @@ test('mostra a etapa atual com mapa, cards e barra de prática', async ({ page }
 test('marca card como feito e atualiza o progresso', async ({ page }) => {
   await page.goto('/')
   await page.locator('.card-list .card').first().getByRole('button', { name: /como feito$/ }).click()
-  await expect(page.locator('.progress-txt')).toContainText('1 concluídos')
+  await expect(page.locator('.progress-tip')).toContainText('1 de')
 })
 
 test('cria um card sem vídeo pelo formulário', async ({ page }) => {

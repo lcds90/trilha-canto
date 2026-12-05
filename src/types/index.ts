@@ -32,6 +32,7 @@ export interface Exercise {
   videoUrl?: string       // DEPRECATED - manter por fallback temporário ou migrar
   videoDuration?: number  // DEPRECATED
   completed: boolean      // Se concluído na sessão atual
+  archived?: boolean      // Arquivado: some da prática (lista, progresso e navegação) sem ser excluído
   kind?: CardKind         // Tipo do card (padrão: 'video')
   tip?: string            // Dica exibida abaixo das instruções
   timestamps?: VideoTimestamp[] // Marcadores do vídeo principal

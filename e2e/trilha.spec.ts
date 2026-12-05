@@ -119,6 +119,6 @@ test.describe('cabeçalho da etapa', () => {
     await page.getByRole('button', { name: 'Próxima etapa' }).click()
     await expect(page.getByRole('button', { name: /^Etapa anterior:/ })).toBeHidden()
     await expect(page.getByRole('button', { name: /^Próxima etapa:/ })).toBeHidden()
-    await expect(page.locator('.progress-txt')).toBeVisible()
+    await expect(page.locator('.segs')).toBeVisible()
   })
 })

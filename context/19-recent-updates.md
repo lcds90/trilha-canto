@@ -2,6 +2,12 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Filtro/arquivamento de cards e cabeçalho compacto (2026-12-05)
+- `CardList.vue`: filtro persistido em `localStorage` (`trilha-canto:card-filters`: hideDone, archived, video/media exclusivos) e arquivar com desfazer (`routineStore.setArchived`, campo `archived` em `Exercise`); modo de edição ignora o filtro.
+- `StageView.vue`: no desktop (≥901px) o `.stage-head` ficou compacto; `.progress-txt` removido, a contagem virou `.progress-tip` (tooltip em hover/focus da barra) e entra no `aria-label` dos segmentos. Badge da aba Sugestões removido.
+- `SuggestionsTab.vue`: `.sugg-count` ("N sugestões novas hoje") teleportado acima de "Canais".
+- `StageMap.vue`: trilho recolhido usa `.rail-tip` (Teleport, `position: fixed`, por causa do `overflow` do painel) no lugar de `title`.
+
 ## Prática em tela cheia e painéis reordenáveis (2026-12-05)
 - **Sem scroll de página (desktop ≥901px):** `.stage` fica `overflow: hidden` na altura do `.app-body`; `.cols`/`.col-list`/`.col-main`/`.main-inner` em cadeia flex com `min-height: 0`. A lista rola sozinha (não é mais `sticky`); `.main-inner` mantém `overflow-y: auto` só como rede de segurança, com scrollbar oculta. Mobile (≤900px) inalterado.
 - **Palco fixo + coluna de apoio (`CardDetail.vue`):** grade `1fr | clamp(260px, 30%, 380px)`. Esquerda: `PracticeToolbar section="head"` (cabeçalho do card, Editar, Praticar) + vídeo (`flex: 1`, mín. 200px) + barra de progresso, ou foto de referência. Direita: painéis `metronome` (`PracticeToolbar section="meters"`: timer, Cadência, BPM, ajustes), `notes`, `markers` (só vídeo), `media` (só foto) e `tuner` (slot, só na etapa vocalizes). Entre 901–1200px o cabeçalho ocupa a largura toda e vídeo/painéis dividem a linha de baixo. No mobile `.stage-col`/`.aside` viram `display: contents` e a barra segue inteira (`section="all"`), na ordem antiga.

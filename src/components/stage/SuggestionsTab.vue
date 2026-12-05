@@ -17,6 +17,7 @@ const { daily } = useDailySuggestions()
 
 const node = computed(() => playerStore.activeNode)
 const list = computed<SuggestedVideo[]>(() => (node.value && daily.value?.sections[node.value.id]) || [])
+const freshCount = computed(() => (daily.value && !daily.value.stale ? list.value.length : 0))
 const inRoutine = computed(() => existingVideoIds(routineStore.nodes))
 const watching = ref<string | null>(null)
 
@@ -51,6 +52,7 @@ function add(v: SuggestedVideo) {
   <section class="sugg" aria-label="Sugestões de vídeos para esta etapa">
     <!-- Teleportado para o bloco fixo do StageView: "Canais" segue visível ao rolar, como o cabeçalho da Rotina -->
     <Teleport defer to="#list-sticky-head">
+    <p v-if="freshCount" class="sugg-count"><strong>{{ freshCount }}</strong> {{ freshCount === 1 ? 'sugestão nova hoje' : 'sugestões novas hoje' }}</p>
     <details v-if="stageChannels.length" class="channels" :open="channelsOpen" @toggle="channelsOpen = ($event.target as HTMLDetailsElement).open">
       <summary>
         <span>Canais · {{ stageChannels.length }}</span>
@@ -94,6 +96,8 @@ function add(v: SuggestedVideo) {
 </template>
 
 <style scoped>
+.sugg-count { margin: 0; padding: 0 4px; font-size: var(--fs-label); color: var(--text-muted); }
+.sugg-count strong { color: #a78bfa; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sugg { display: flex; flex-direction: column; gap: 10px; }
 .channels { border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .channels summary { list-style: none; cursor: pointer; min-height: 44px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-label); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }

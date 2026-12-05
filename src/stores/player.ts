@@ -48,8 +48,9 @@ export const usePlayerStore = defineStore('player', () => {
     let totalExercises = 0
     let completedExercises = 0
     routineStore.nodes.forEach(n => {
-      totalExercises += n.exercises.length
-      completedExercises += n.exercises.filter(e => e.completed).length
+      const live = n.exercises.filter(e => !e.archived)
+      totalExercises += live.length
+      completedExercises += live.filter(e => e.completed).length
     })
     return totalExercises === 0 ? 0 : Math.round((completedExercises / totalExercises) * 100)
   })
@@ -60,8 +61,9 @@ export const usePlayerStore = defineStore('player', () => {
     const vids = activeExercise.value?.media || activeExercise.value?.videos || []
     if (vids.length > 1 && activeVideoIndex.value < vids.length - 1) {
       activeVideoIndex.value++
-    } else if (activeExerciseIndex.value < activeNode.value.exercises.length - 1) {
-      activeExerciseIndex.value++
+    } else if (activeNode.value.exercises.some((e, i) => i > activeExerciseIndex.value! && !e.archived)) {
+      // Pula cards arquivados
+      activeExerciseIndex.value = activeNode.value.exercises.findIndex((e, i) => i > activeExerciseIndex.value! && !e.archived)
       activeVideoIndex.value = 0
     } else if (!isLastNode.value) {
       activeNodeIndex.value++
@@ -75,8 +77,9 @@ export const usePlayerStore = defineStore('player', () => {
     const vids = activeExercise.value?.media || activeExercise.value?.videos || []
     if (vids.length > 1 && activeVideoIndex.value > 0) {
       activeVideoIndex.value--
-    } else if (activeExerciseIndex.value > 0) {
-      activeExerciseIndex.value--
+    } else if (activeNode.value?.exercises.some((e, i) => i < activeExerciseIndex.value! && !e.archived)) {
+      // Pula cards arquivados
+      activeExerciseIndex.value = activeNode.value.exercises.map((e, i) => (i < activeExerciseIndex.value! && !e.archived ? i : -1)).reduce((a, b) => Math.max(a, b), -1)
       activeVideoIndex.value = 0
     } else if (!isFirstNode.value) {
       activeNodeIndex.value--

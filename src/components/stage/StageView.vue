@@ -24,7 +24,8 @@ const routineStore = useRoutineStore()
 const metronome = useMetronomeStore()
 const voiceCoach = useVoiceCoach()
 const { practicing, timerLabel, togglePractice } = usePractice()
-const cardPos = computed(() => (playerStore.activeExerciseIndex ?? 0) + 1)
+// Posição entre os cards ativos (arquivados não contam)
+const cardPos = computed(() => liveIdx.value.indexOf(playerStore.activeExerciseIndex ?? 0) + 1 || 1)
 
 function practiceFromBar(ev: MouseEvent) {
   togglePractice()
@@ -37,13 +38,14 @@ const node = computed(() => playerStore.activeNode)
 const { daily } = useDailySuggestions()
 const stageTab = ref<'routine' | 'suggestions'>(localStorage.getItem('stage-tab') === 'suggestions' ? 'suggestions' : 'routine')
 watch(stageTab, t => localStorage.setItem('stage-tab', t))
-const suggCount = computed(() => (node.value && daily.value && !daily.value.stale ? daily.value.sections[node.value.id]?.length ?? 0 : 0))
 const showSuggestions = computed(() => stageTab.value === 'suggestions' && !playerStore.routineEditing)
 const nodeIndex = computed(() => playerStore.activeNodeIndex ?? 0)
 const nextNode = computed(() => routineStore.nodes[nodeIndex.value + 1] ?? null)
 const prevNodeItem = computed(() => routineStore.nodes[nodeIndex.value - 1] ?? null)
-const total = computed(() => node.value?.exercises.length ?? 0)
-const done = computed(() => node.value?.exercises.filter(e => e.completed).length ?? 0)
+// Índices (na lista completa) dos cards não arquivados
+const liveIdx = computed(() => (node.value?.exercises ?? []).flatMap((e, i) => (e.archived ? [] : [i])))
+const total = computed(() => liveIdx.value.length)
+const done = computed(() => node.value?.exercises.filter(e => e.completed && !e.archived).length ?? 0)
 
 // No mobile a lista completa fica recolhida: a trilha segmentada do progresso é a navegação entre cards
 // Lista aberta por padrão; navegar pelas setas reabre se estiver recolhida
@@ -119,7 +121,7 @@ function onCardCompleted(ev: MouseEvent) {
   if (playerStore.autoAdvance) {
     const idx = playerStore.activeExerciseIndex ?? 0
     setTimeout(() => {
-      const next = node.value?.exercises.findIndex((e, i) => i > idx && !e.completed) ?? -1
+      const next = node.value?.exercises.findIndex((e, i) => i > idx && !e.completed && !e.archived) ?? -1
       if (next !== -1) playerStore.selectCard(next)
     }, 900)
   }
@@ -190,13 +192,16 @@ function selectRelative(delta: number) {
 }
 
 function navigate(delta: number) {
-  const i = (playerStore.activeExerciseIndex ?? 0) + delta
-  if (i >= 0 && i < total.value) playerStore.selectCard(i)
+  const len = node.value?.exercises.length ?? 0
+  let i = (playerStore.activeExerciseIndex ?? 0) + delta
+  // Pula arquivados na direção do movimento
+  while (i >= 0 && i < len && node.value?.exercises[i]?.archived) i += Math.sign(delta) || 1
+  if (i >= 0 && i < len) playerStore.selectCard(i)
   else if (delta > 0 && !playerStore.isLastNode) playerStore.nextNode()
   else if (delta < 0 && !playerStore.isFirstNode) {
     playerStore.prevNode()
-    const len = playerStore.activeNode?.exercises.length ?? 1
-    playerStore.selectCard(Math.max(0, len - 1))
+    const last = (playerStore.activeNode?.exercises ?? []).reduce((acc, e, i) => (e.archived ? acc : i), 0)
+    playerStore.selectCard(Math.max(0, last))
   }
 }
 
@@ -306,9 +311,9 @@ onUnmounted(() => {
       <div :key="node.id" class="head-center">
         <h1 class="stage-title"><span class="stage-num" :class="{ done: node.completed }" aria-hidden="true">{{ nodeIndex + 1 }}</span><span>{{ node.title }}</span><DailyAdvice v-if="!playerStore.routineEditing" /></h1>
         <div class="progress">
-          <div class="progress-txt"><span>{{ done }} concluídos</span></div>
-          <ol v-if="total" class="segs" aria-label="Exercícios da etapa">
-            <li v-for="(ex, i) in node.exercises" :key="ex.id">
+          <ol v-if="total" class="segs" :aria-label="`Exercícios da etapa: ${done} de ${total} concluídos`" aria-describedby="progress-tip">
+            <template v-for="(ex, i) in node.exercises" :key="ex.id">
+            <li v-if="!ex.archived">
               <button
                 type="button"
                 class="seg"
@@ -318,7 +323,9 @@ onUnmounted(() => {
                 @click="selectRelative(i - (playerStore.activeExerciseIndex ?? 0))"
               ></button>
             </li>
+            </template>
           </ol>
+          <span v-if="total" id="progress-tip" role="tooltip" class="progress-tip">{{ done }} de {{ total }} concluídos</span>
         </div>
       </div>
       </Transition>
@@ -341,7 +348,7 @@ onUnmounted(() => {
         <div v-if="!playerStore.routineEditing" class="stage-tabs" role="tablist" aria-label="Conteúdo da etapa">
           <button id="tab-routine" type="button" role="tab" :aria-selected="!showSuggestions" aria-controls="panel-stage" @click="stageTab = 'routine'">Rotina</button>
           <button id="tab-sugg" type="button" role="tab" :aria-selected="showSuggestions" aria-controls="panel-stage" @click="stageTab = 'suggestions'">
-            Sugestões<span v-if="suggCount" class="tab-badge" :aria-label="`${suggCount} novas`">{{ suggCount }}</span>
+            Sugestões
           </button>
         </div>
         <div id="list-sticky-head"></div>
@@ -431,7 +438,17 @@ onUnmounted(() => {
 .stage-num.done { border-color: var(--ok); background: var(--ok-tint); color: var(--ok-ink); box-shadow: 0 0 18px rgba(34, 197, 94, .35); }
 h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--text-strong); text-wrap: balance; }
 .progress { width: 100%; max-width: 480px; margin-top: 14px; }
-.progress-txt { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-label); color: var(--text-muted); margin-bottom: 6px; }
+.progress { position: relative; }
+/* Contagem como tooltip: aparece ao passar o mouse ou focar um segmento */
+.progress-tip {
+  position: absolute; left: 50%; top: calc(100% + 4px); z-index: 20; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  padding: 6px 10px; border-radius: 8px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  font-size: var(--fs-label); font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums;
+  opacity: 0; visibility: hidden; transition: opacity .14s ease, visibility .14s;
+}
+.progress:hover .progress-tip, .progress:focus-within .progress-tip { opacity: 1; visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .progress-tip { transition: none; } }
 .step-pill {
   height: 48px; min-width: 0; max-width: 220px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-strong);
   color: var(--text); display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); font-weight: 500;
@@ -453,7 +470,6 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .stage-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .stage-tabs button { flex: 1; min-height: 40px; border-radius: 9px; background: transparent; border: 0; color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .stage-tabs button[aria-selected="true"] { background: var(--accent-tint); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--accent); }
-.tab-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #8b5cf6; color: #fff; font-size: var(--fs-caption); display: inline-grid; place-items: center; }
 .stage-panel { display: flex; flex-direction: column; gap: 20px; }
 .col-list { scroll-margin-top: 16px; flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 20px; }
 .col-main { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; position: relative; }
@@ -486,7 +502,6 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 /* Selecionado + concluído: verde em vez de amarelo, destacado pela altura, aro verde e brilho verde. */
 .seg.done.current::before { background: var(--ok); box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 3px var(--ok), 0 0 10px rgba(34, 197, 94, .45); }
 .seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-.progress-txt { margin-bottom: 0; }
 .list-toggle {
   order: 1; min-height: 48px; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px;
   border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-soft); font-size: var(--fs-body); font-weight: 600;
@@ -495,10 +510,18 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .list-toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
 .col-list:not(.open) { display: none; }
 @media (prefers-reduced-motion: reduce) { .seg::before, .list-toggle svg { transition: none; } }
+/* Desktop: cabeçalho compacto, mais altura para a prática */
+@media (min-width: 901px) {
+  .stage { padding-top: 16px; gap: 18px; }
+  .stage-title { gap: 12px; }
+  .stage-num { width: 44px; height: 44px; border-width: 2px; font-size: 22px; box-shadow: 0 0 12px rgba(255, 229, 0, .3); }
+  h1 { font-size: var(--fs-display-sm); }
+  .progress { margin-top: 4px; }
+  .step-pill { height: 40px; padding: 0 14px; }
+}
 @media (min-width: 901px) {
   .list-toggle { display: none; }
   .seg { height: 20px; }
-  .progress-txt { margin-bottom: 6px; }
   .col-list:not(.open) { display: flex; }
   /* Largura ajustável pela alça; gap das colunas cai porque a alça ocupa o vão */
   .cols { gap: 0; flex-wrap: nowrap; }
