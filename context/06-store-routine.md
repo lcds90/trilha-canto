@@ -134,7 +134,9 @@ export const useRoutineStore = defineStore('routine', () => {
   })
 
   const isAllCompleted = computed<boolean>(() => {
-    // nodes.value.every(n => n.completed)
+    // Etapas vazias são ignoradas:
+    // const filled = nodes.value.filter(n => n.exercises.length > 0)
+    // filled.length > 0 && filled.every(n => n.completed)
   })
 
   // ============ ACTIONS ============
@@ -145,7 +147,7 @@ export const useRoutineStore = defineStore('routine', () => {
     // 3. const exercise = node.exercises.find(e => e.id === exerciseId)
     // 4. if (!exercise) return
     // 5. exercise.completed = !exercise.completed
-    // 6. node.completed = node.exercises.every(e => e.completed)
+    // 6. node.completed = isNodeDone(node)  // ≥1 card concluído
     // 7. saveToStorage()
   }
 
@@ -154,7 +156,7 @@ export const useRoutineStore = defineStore('routine', () => {
     // 2. if (!node) return
     // 3. const id = `${nodeId}-${Date.now()}`
     // 4. node.exercises.push({ id, name, videoUrl, videoDuration, completed: false })
-    // 5. node.completed = false  // novo exercício não concluído
+    // 5. node.completed = isNodeDone(node)  // card novo não reabre etapa já concluída
     // 6. saveToStorage()
   }
 
@@ -162,7 +164,7 @@ export const useRoutineStore = defineStore('routine', () => {
     // 1. const node = nodes.value.find(n => n.id === nodeId)
     // 2. if (!node) return
     // 3. node.exercises = node.exercises.filter(e => e.id !== exerciseId)
-    // 4. node.completed = node.exercises.length > 0 && node.exercises.every(e => e.completed)
+    // 4. node.completed = isNodeDone(node)
     // 5. saveToStorage()
   }
 
@@ -242,3 +244,11 @@ routineStore.dismissCelebration()      // fecha o modal de celebração
 Foram adicionadas funções para sincronizar o progresso no Firestore quando o usuário estiver logado:
 - `syncFromCloud()`: Busca a rotina salva em `users/{uid}`.
 - `saveToCloud()`: Salva o estado atual na nuvem, acionado automaticamente a cada chamada de `saveToStorage()`.
+
+## Regra de etapa concluída (2026-12-05)
+
+- `export function isNodeDone(node)` → `node.exercises.some(e => e.completed)`. Uma etapa conta como concluída com **pelo menos 1 card** feito. Etapa vazia nunca conclui.
+- `node.completed` é sempre derivado de `isNodeDone` em toda mutação (toggle, remover, restaurar, criar, duplicar, `completeNode`, `restoreCompletion`). Desmarcar o único card reabre a etapa.
+- `recomputeCompletion` roda em `loadFromStorage` e `syncFromCloud` para corrigir dados salvos com a regra antiga ("todos os cards").
+- `isAllCompleted` ignora etapas vazias. Ele alimenta a celebração, a ofensiva (`App.vue`) e o `DailyAdvice`.
+- `completeNode` ("Concluir etapa") continua marcando todos os cards.

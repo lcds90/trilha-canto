@@ -115,7 +115,7 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 
 ## 12. Celebração de Conclusão de Treino: Animação Centralizada e Efeito Sonoro ("Treino concluído 🎉🎈🎤")
 - **Disparo Automático ao Concluir Todas as Seções:**
-  - Ao completar todos os exercícios e nós de rotina (`routineStore.isAllCompleted`), um modal animado centralizado na tela (`WorkoutCelebrationModal.vue`) é disparado de forma automática e reativa.
+  - Ao concluir todas as etapas com cards (`routineStore.isAllCompleted`; desde 2026-12-05 basta 1 card por etapa), um modal animado centralizado na tela (`WorkoutCelebrationModal.vue`) é disparado de forma automática e reativa.
   - A store `routine.ts` expõe `showCompletionCelebration`, `triggerCelebration()` e `dismissCelebration()`, com salvaguarda na inicialização do app para não disparar em carregamentos repetidos de página.
 - **Efeito Sonoro Festivo (Fanfarra Web Audio API):**
   - Implementado em `src/lib/celebrationSound.ts` utilizando Web Audio API nativo sem necessidade de arquivos externos de áudio.
@@ -168,7 +168,12 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 
 ## Trilha segmentada da etapa no mobile
 
-- **Etapa no mobile (`StageView.vue`, ≤900px):** a barra de progresso vira uma trilha segmentada (um segmento tocável de 40px por exercício: verde = concluído, amarelo = card atual) que navega entre os cards. O detalhe do card vem logo abaixo; a lista completa e a Dica do dia ficam recolhidas em "Ver todos os exercícios (N)" e voltam a recolher ao trocar de etapa. Com a lista recolhida, trocar de card não rola a página. No desktop seguem a barra contínua e as duas colunas.
+- **Etapa no mobile (`StageView.vue`, ≤900px):** a barra de progresso vira uma trilha segmentada (um segmento tocável de 40px por exercício: verde = concluído, amarelo = card atual) que navega entre os cards. O detalhe do card vem logo abaixo; a lista completa e a Dica do dia ficam recolhidas em "Ver todos os exercícios (N)" e voltam a recolher ao trocar de etapa. Com a lista recolhida, trocar de card não rola a página. No desktop a mesma trilha segmentada aparece mais baixa (20px), ao lado das duas colunas; não há mais barra contínua de %.
 
 ## Afinador e vocalizes responsivo (2026-12-05)
 - `VocalizePitchModule.vue` passou a ser mobile-first: no celular o botão do microfone e os de referência (Tocar nota, Sustentar, Arpejo) ocupam a largura, o seletor de nota estica entre os botões de semitom (fonte 16px, alvos de 44px) e o comparativo mostra Referência e Sua voz lado a lado com a direção (Subir/Afinado/Descer) embaixo. A partir de 640px volta o layout em linha com a direção no centro.
+
+## Etapa concluída com pelo menos 1 card (2026-12-05)
+- **Regra:** uma etapa conta como concluída quando tem ≥1 card feito (`isNodeDone` em `src/stores/routine.ts`). Racional: a rotina é flexível e o app não deve dar a entender que é preciso fazer todos os cards. Etapas vazias não contam para o dia, e os dados antigos são recalculados ao carregar.
+- **UI sem fração:** `StageView` e `ExerciseModal` mostram "X concluídos" sem total e sem %. A barra contínua de % saiu, e a trilha segmentada aparece também no desktop. O `pct` saiu de `useStages`. Na celebração ficam "n / n" seções (só as com cards) e "N exercícios feitos" no lugar de "100% Progresso Geral".
+- "Concluir etapa" continua marcando todos os cards, com Desfazer.

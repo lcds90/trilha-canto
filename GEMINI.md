@@ -102,13 +102,13 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - No diagrama 3D (`RoadmapScene.vue`): pulsação elástica no nó ativo com GSAP, sonar waves, trajeto iluminado e Floating HUD.
 
 ### Celebração de Conclusão de Treino ("Treino concluído 🎉🎈🎤")
-- **Disparo Automático:** Ao concluir todas as seções da rotina diária (`routineStore.isAllCompleted`), um modal animado centralizado (`WorkoutCelebrationModal.vue`) é aberto automaticamente.
+- **Disparo Automático:** Ao concluir todas as seções da rotina diária (`routineStore.isAllCompleted`). Uma seção conta como concluída com **pelo menos 1 card** feito (`isNodeDone`), e seções vazias são ignoradas, um modal animado centralizado (`WorkoutCelebrationModal.vue`) é aberto automaticamente.
 - **Efeito Sonoro Festivo:** Síntese em tempo real com Web Audio API (`celebrationSound.ts`) executando fanfarra triunfal com arpeggio harmônico e sinos brilhantes. Se ativado, o Voice Coach anuncia verbalmente "Treino concluído!".
 - **Animações Visuais Centralizadas:**
   - Título em destaque: "Treino concluído 🎉🎈🎤" em gradiente dourado e esmeralda.
   - Chuva 360° de confetes coloridos, balões animados flutuando para o topo e emojis voando (🎉, 🎈, 🎤, 🎵, 🎶, ✨, 🌟).
   - Ondas de choque sonar concêntricas e brilho glassmorphism.
-  - Resumo de seções concluídas, ofensiva em dias (Streak 🔥), botão "Tocar Som 🔔" e botão "Continuar 🚀" com fechamento automático em 8 segundos.
+  - Resumo de seções concluídas, exercícios feitos (número absoluto, sem total), ofensiva em dias (Streak 🔥), botão "Tocar Som 🔔" e botão "Continuar 🚀" com fechamento automático em 8 segundos.
 
 ### Módulo Didático de Respiração e Suporte (`BreathingStepperModule.vue`)
 - **Ativação Contextual:** Renderizado automaticamente na sidebar (`PlayerControls.vue`) quando a seção ativa é `respiracao`.
@@ -152,7 +152,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Escala tipográfica por tokens `--fs-*` (inclui `--fs-display`, `--fs-display-sm`, `--fs-readout` para leituras de prática)
 - Native HTML/CSS customizado
 - Responsivo (mobile-first)
-- **Etapa no mobile (`StageView.vue`, ≤900px):** a barra de progresso vira uma trilha segmentada (um segmento tocável de 40px por exercício: verde = concluído, amarelo = card atual) que navega entre os cards. O detalhe do card vem logo abaixo; a lista completa e a Dica do dia ficam recolhidas em "Ver todos os exercícios (N)" e voltam a recolher ao trocar de etapa. Com a lista recolhida, trocar de card não rola a página. No desktop seguem a barra contínua e as duas colunas.
+- **Etapa no mobile (`StageView.vue`, ≤900px):** a barra de progresso vira uma trilha segmentada (um segmento tocável de 40px por exercício: verde = concluído, amarelo = card atual) que navega entre os cards. O detalhe do card vem logo abaixo; a lista completa e a Dica do dia ficam recolhidas em "Ver todos os exercícios (N)" e voltam a recolher ao trocar de etapa. Com a lista recolhida, trocar de card não rola a página. No desktop a mesma trilha segmentada aparece mais baixa (20px), ao lado das duas colunas; não há mais barra contínua de %.
 
 ## Estrutura de Arquivos
 ```
