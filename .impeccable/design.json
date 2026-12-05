@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "title": "Design System: Trilha de Prática de Canto",
+  "extensions": {
+    "colorMeta": {
+      "trail-yellow": {
+        "role": "primary",
+        "displayName": "Trail Yellow",
+        "canonical": "#FACC15",
+        "tonalRamp": [
+          "#3A2F05",
+          "#5C4A08",
+          "#8A6F0B",
+          "#B8940F",
+          "#FACC15",
+          "#FCDB5A",
+          "#FDE88F",
+          "#FEF6CF"
+        ]
+      },
+      "done-green": {
+        "role": "secondary",
+        "displayName": "Done Green",
+        "canonical": "#22C55E",
+        "tonalRamp": [
+          "#082E16",
+          "#0E4A24",
+          "#15693A",
+          "#1C904C",
+          "#22C55E",
+          "#5EDB8C",
+          "#9AEAB6",
+          "#D6F8E2"
+        ]
+      },
+      "coach-purple": {
+        "role": "tertiary",
+        "displayName": "Coach Purple",
+        "canonical": "#8B5CF6",
+        "tonalRamp": [
+          "#1E1240",
+          "#2E1C66",
+          "#45299A",
+          "#6A43D8",
+          "#8B5CF6",
+          "#A98AF8",
+          "#C4B5FD",
+          "#EDE7FE"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "#080A16",
+        "tonalRamp": [
+          "#080A16",
+          "#0B0E1E",
+          "#0F1228",
+          "#151933",
+          "#1C2036",
+          "#262B4A",
+          "#383E63",
+          "#5A6090"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Moon Text",
+        "canonical": "#E8EAF4",
+        "tonalRamp": [
+          "#5A6090",
+          "#8C92B8",
+          "#9AA0C3",
+          "#B3B8D6",
+          "#C9CDE6",
+          "#D8DBEE",
+          "#E8EAF4",
+          "#FFFFFF"
+        ]
+      },
+      "danger-rose": {
+        "role": "neutral",
+        "displayName": "Danger Rose",
+        "canonical": "#FDA4AF",
+        "tonalRamp": [
+          "#2A1018",
+          "#5B1E2E",
+          "#8E2E45",
+          "#C2465F",
+          "#E8798A",
+          "#FDA4AF",
+          "#FEC9D0",
+          "#FFEDEF"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Stage title (42px; 30px at ≤900px)."
+      },
+      "display-sm": {
+        "displayName": "Display Small",
+        "purpose": "Stage number badge and BPM value."
+      },
+      "readout": {
+        "displayName": "Readout",
+        "purpose": "Timer inside the practice ring; tabular figures."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card name, repetition count, progress percentage."
+      },
+      "label": {
+        "displayName": "Section Label",
+        "purpose": "Uppercase section headers."
+      }
+    },
+    "shadows": [
+      {
+        "name": "glow-active",
+        "value": "0 0 18px rgba(250, 204, 21, .35)",
+        "purpose": "Active stage number only."
+      },
+      {
+        "name": "ring-live",
+        "value": "0 0 0 1px rgba(250, 204, 21, .35), 0 6px 28px rgba(250, 204, 21, .22)",
+        "purpose": "Practice ring while practice is running."
+      },
+      {
+        "name": "beat-pulse",
+        "value": "0 0 0 4px rgba(250, 204, 21, .35), 0 6px 28px rgba(250, 204, 21, .3)",
+        "purpose": "Practice ring on each metronome beat."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Confident arrivals: ring going live, BPM tick."
+      },
+      {
+        "name": "ring-live",
+        "value": "box-shadow .32s ease-out-expo",
+        "purpose": "Ring glow fades in when practice starts."
+      },
+      {
+        "name": "bpm-tick",
+        "value": "160ms ease-out-expo",
+        "purpose": "BPM value fades and scales from .9 on every change (fade only under reduced motion)."
+      },
+      {
+        "name": "press",
+        "value": "transform 100ms ease-out, scale(.98)",
+        "purpose": "Primary and secondary buttons while pressed."
+      },
+      {
+        "name": "state",
+        "value": "150ms ease",
+        "purpose": "Card border/background/opacity changes."
+      },
+      {
+        "name": "progress",
+        "value": "width .4s",
+        "purpose": "Progress bar fill."
+      },
+      {
+        "name": "instruction-in",
+        "value": "180ms ease-out",
+        "purpose": "Instruction enters from 4px above."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "640px"
+      },
+      {
+        "name": "mobile",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action: Praticar.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7z\"/></svg> Praticar</button>",
+      "css": ".ds-btn-primary{height:48px;padding:0 24px;border-radius:12px;border:0;background:var(--accent,#FACC15);color:var(--surface-0,#0B0E1E);font:700 16px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:filter .15s,transform .1s ease-out}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:active{transform:scale(.98)}.ds-btn-primary:focus-visible{outline:2px solid #E8EAF4;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Secondary action: Concluir etapa. Neutral; turns green when done.",
+      "html": "<button class=\"ds-btn-secondary\">Concluir etapa</button> <button class=\"ds-btn-secondary ds-done\" disabled>✓ Etapa concluída</button>",
+      "css": ".ds-btn-secondary{height:48px;padding:0 16px;border-radius:12px;background:#151933;border:1px solid #383E63;color:#E8EAF4;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;transition:border-color .15s,transform .1s ease-out}.ds-btn-secondary:hover{border-color:#9AA0C3}.ds-btn-secondary:active{transform:scale(.98)}.ds-btn-secondary:focus-visible{outline:2px solid #FACC15;outline-offset:2px}.ds-btn-secondary.ds-done{border-color:#22C55E;color:#22C55E;cursor:default}"
+    },
+    {
+      "name": "Tool Button",
+      "kind": "button",
+      "refersTo": "button-tool",
+      "description": "Secondary tools: reorder, edit, BPM steppers.",
+      "html": "<button class=\"ds-btn-tool\">▲</button><button class=\"ds-btn-tool\">✎ Editar</button><button class=\"ds-btn-tool ds-del\">🗑</button>",
+      "css": ".ds-btn-tool{min-width:40px;height:36px;padding:0 10px;margin-right:6px;border-radius:8px;background:#151933;border:1px solid #262B4A;color:#C9CDE6;font:13px Inter,system-ui,sans-serif;cursor:pointer}.ds-btn-tool:hover{border-color:#383E63;color:#E8EAF4}.ds-btn-tool:focus-visible{outline:2px solid #FACC15;outline-offset:1px}.ds-btn-tool.ds-del{background:#2A1018;border-color:#5B1E2E;color:#FDA4AF}"
+    },
+    {
+      "name": "Stage Pill",
+      "kind": "nav",
+      "refersTo": "step-pill",
+      "description": "Previous/next stage navigation.",
+      "html": "<button class=\"ds-pill\"><span>‹</span> Aquecimento Vocal</button>",
+      "css": ".ds-pill{height:48px;max-width:220px;padding:0 16px;border-radius:999px;background:#151933;border:1px solid #383E63;color:#E8EAF4;font:500 14px Inter,system-ui,sans-serif;display:inline-flex;align-items:center;gap:8px;cursor:pointer}.ds-pill span{font-size:22px}.ds-pill:hover{border-color:#FACC15}.ds-pill:focus-visible{outline:2px solid #FACC15;outline-offset:2px}"
+    },
+    {
+      "name": "Instruction Chip",
+      "kind": "chip",
+      "refersTo": "instruction-chip",
+      "description": "What to do during the Cadência.",
+      "html": "<p class=\"ds-instr\">Staccato em 'S'</p>",
+      "css": ".ds-instr{display:inline-block;margin:0;padding:6px 12px;border-radius:999px;background:#151933;border:1px solid #FACC15;color:#FACC15;font:700 14px Inter,system-ui,sans-serif}"
+    },
+    {
+      "name": "Exercise Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Card in the stage list; selected state shown second.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-thumb\"></div><div class=\"ds-txt\"><b>Vibração de lábios</b><small>2 min · vídeo</small></div><button class=\"ds-check\">✓</button></div><div class=\"ds-card ds-sel\"><div class=\"ds-thumb\"></div><div class=\"ds-txt\"><b>Sirene em 'U'</b><small>Cadência 60 BPM</small></div><button class=\"ds-check ds-on\">✓</button></div>",
+      "css": ".ds-card{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:8px;border-radius:14px;background:#0F1228;border:1px solid #1F2442;color:#C9CDE6;font-family:Inter,system-ui,sans-serif;transition:border-color .15s,background .15s}.ds-card:hover{border-color:#262B4A}.ds-card.ds-sel{background:#1A180C;border-color:#FACC15;color:#fff}.ds-thumb{width:64px;height:40px;border-radius:6px;background:linear-gradient(135deg,#252B52,#11142C)}.ds-txt{flex:1}.ds-txt b{display:block;font-size:14px;font-weight:600}.ds-txt small{font-size:12px;color:#8C92B8}.ds-check{width:36px;height:36px;border-radius:999px;background:transparent;border:2px solid #383E63;color:#4A5078;font-weight:700;cursor:pointer}.ds-check:focus-visible{outline:2px solid #FACC15;outline-offset:2px}.ds-check.ds-on{background:#22C55E;border-color:#22C55E;color:#0B0E1E}"
+    },
+    {
+      "name": "Stage Header",
+      "kind": "custom",
+      "description": "Stage number with glow, title and progress.",
+      "html": "<div class=\"ds-stage\"><div class=\"ds-row\"><div class=\"ds-num\">3</div><h1>Aquecimento Vocal</h1></div><div class=\"ds-prog\"><span>3 de 5 concluídos</span><b>60%</b></div><div class=\"ds-bar\"><i style=\"width:60%\"></i></div></div>",
+      "css": ".ds-stage{display:flex;flex-direction:column;align-items:center;gap:8px;font-family:'Space Grotesk',Inter,sans-serif}.ds-row{display:flex;align-items:center;gap:14px}.ds-num{width:56px;height:56px;border-radius:999px;border:3px solid #FACC15;background:#17160C;color:#FACC15;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:30px;box-shadow:0 0 18px rgba(250,204,21,.35)}.ds-stage h1{margin:0;font-size:42px;line-height:1.05;letter-spacing:-0.03em;font-weight:700;color:#fff}.ds-prog{width:480px;display:flex;justify-content:space-between;align-items:baseline;font:13px Inter,sans-serif;color:#9AA0C3;margin-top:6px}.ds-prog b{font:700 16px 'Space Grotesk',Inter,sans-serif;color:#E8EAF4;font-variant-numeric:tabular-nums}.ds-bar{width:480px;height:8px;border-radius:99px;background:#1C2036}.ds-bar i{display:block;height:8px;border-radius:99px;background:#FACC15}"
+    },
+    {
+      "name": "Cadência Badge",
+      "kind": "chip",
+      "refersTo": "cadence-badge",
+      "description": "Neutral pill marking an active Cadência, with tooltip.",
+      "html": "<span class=\"ds-cad\" tabindex=\"0\">Cadência <svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6M12 7.5v.01\" stroke-linecap=\"round\"/></svg></span>",
+      "css": ".ds-cad{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#151933;border:1px solid #262B4A;color:#C9CDE6;font:700 13px Inter,system-ui,sans-serif;cursor:help}.ds-cad:hover{border-color:#383E63}.ds-cad:focus-visible{outline:2px solid #FACC15;outline-offset:2px}"
+    },
+    {
+      "name": "Practice Ring",
+      "kind": "custom",
+      "refersTo": "practice-ring",
+      "description": "Signature 96px timer readout; glows while live, pulses on each beat.",
+      "html": "<button class=\"ds-ring\" style=\"--p:120deg\"><span>00:05</span></button> <button class=\"ds-ring ds-live\" style=\"--p:220deg\"><span>01:12</span></button>",
+      "css": ".ds-ring{width:96px;height:96px;padding:5px;border:0;border-radius:999px;display:inline-flex;margin-right:16px;cursor:pointer;background:conic-gradient(#FACC15 var(--p),#262B4A 0);transition:box-shadow .32s cubic-bezier(0.16,1,0.3,1)}.ds-ring span{flex:1;border-radius:999px;background:#0B0E1E;color:#E8EAF4;display:flex;align-items:center;justify-content:center;font:700 24px \"Space Grotesk\",Inter,sans-serif;letter-spacing:-0.02em;font-variant-numeric:tabular-nums;transition:color .2s}.ds-ring.ds-live{box-shadow:0 0 0 1px rgba(250,204,21,.35),0 6px 28px rgba(250,204,21,.22)}.ds-ring.ds-live span{color:#FACC15}.ds-ring:focus-visible{outline:2px solid #FACC15;outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Practice Trail",
+    "overview": "The app is a lit path through the night. The base is a deep navy-black. Everything not in play sits in quiet, low-contrast navy panels. One warm yellow light marks where you are now: the current stage, the current card, the main action. Steps you finish turn green behind you. The trail map (stages linked by a curve) is the literal form of this idea, and every other screen keeps the same logic: dark at rest, yellow for now, green for done.\n\nThe look is tonal and flat rather than glassy. Panels separate by small steps in navy value and hairline borders, not by shadows. Display type (Space Grotesk) appears only for numbers and stage titles, the things you read from a stand a few feet away. Inter carries everything else at compact sizes. Density is moderate: large touch targets (40–52px) and roomy controls, with tight text.",
+    "keyCharacteristics": [
+      "Dark navy tonal layers (`night` → `surface-0/1/2`) with hairline borders",
+      "One accent with one meaning: yellow means \"now / do this\"",
+      "Green means done; purple belongs only to the AI coach; rose means destructive",
+      "Space Grotesk for numbers and stage titles, Inter for UI",
+      "Pills and rounded rectangles, no sharp corners"
+    ],
+    "rules": [
+      {
+        "name": "The One Light Rule",
+        "body": "Trail Yellow is only for \"now\" and the primary action: the active stage, the selected card, the main button, and live practice state. Never use it on headings, icons or decoration. If two yellow things compete on a screen, one of them is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Meaning-Bound Color Rule",
+        "body": "Green only means done or in tune, purple only means AI or coaching, and rose only means destructive. A new colour needs a new meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readout Rule",
+        "body": "Any number you read mid-exercise (stage, BPM, timer, repetitions) is set in Space Grotesk, bold, with tabular figures, and as large as its container allows. Distance legibility beats compactness. New sizes join the ramp as `:root` tokens, never as one-off pixel values.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glow-Is-Signal Rule",
+        "body": "A glow means \"live\" (the active stage, a beat). Never use a shadow or glow to lift a resting surface.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep Trail Yellow for the current stage or card, the primary action and live practice state only (The One Light Rule).",
+      "Do separate surfaces with `surface-0/1/2` steps and `line`/`line-2`/`line-3` hairlines.",
+      "Do set every mid-exercise number in Space Grotesk bold (The Readout Rule).",
+      "Do keep touch targets at 40px or more (48–52px for primary and navigation), using pills for state and navigation.",
+      "Do respect `prefers-reduced-motion` for the beat pulse, map animations and celebration; keep colour and opacity changes that confirm state.",
+      "Do draw icons as SVG in `currentColor`; no Unicode glyphs (▶, ❚❚, ⓘ) standing in for icons."
+    ],
+    "donts": [
+      "Don't use yellow for headings, icons, decoration or secondary actions; outline-yellow buttons and badges dilute the one light.",
+      "Don't use shadows to lift resting surfaces; a glow means live.",
+      "Don't reuse green, purple or rose outside their single meaning.",
+      "Don't introduce UI frameworks or utility CSS; styles are native scoped CSS against the `:root` variables in `src/App.vue`.",
+      "Don't follow `context/18-design-system.md`'s older glassmorphism palette (`#080816`, `#ffe500`, `#3b82f6`); it predates the current tokens."
+    ]
+  }
+}
