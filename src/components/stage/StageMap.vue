@@ -1,73 +1,220 @@
 <script setup lang="ts">
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { usePlayerStore } from '@/stores/player'
+import { useMapCollapsed } from '@/composables/useMapCollapsed'
 import { useStages } from './useStages'
 import StageMapPath from './StageMapPath.vue'
 
 /**
- * Mini-mapa animado da trilha: coluna vertical com caminho Bezier no desktop
- * e faixa horizontal compacta no mobile (≤ 900px).
+ * Trilha: no desktop, mapa vertical animado que pode ser recolhido para um trilho fino;
+ * no mobile (≤ 900px), faixa compacta que abre a trilha completa num bottom sheet.
  */
 const playerStore = usePlayerStore()
 const stages = useStages()
+const { collapsed, toggle } = useMapCollapsed()
+
+// ============ BOTTOM SHEET (MOBILE) ============
+const sheetOpen = ref(false)
+const openBtn = ref<HTMLButtonElement | null>(null)
+const closeBtn = ref<HTMLButtonElement | null>(null)
+
+async function openSheet() {
+  sheetOpen.value = true
+  await nextTick()
+  closeBtn.value?.focus()
+}
+function closeSheet() {
+  if (!sheetOpen.value) return
+  sheetOpen.value = false
+  openBtn.value?.focus()
+}
+function selectFromSheet(index: number) {
+  playerStore.goTo(index)
+  closeSheet()
+}
+/** Teclas dentro do sheet não disparam os atalhos globais da etapa. */
+function onSheetKeydown(e: KeyboardEvent) {
+  e.stopPropagation()
+  if (e.key === 'Escape') closeSheet()
+}
+
+let mq: MediaQueryList | null = null
+function onBreakpoint(e: MediaQueryListEvent) {
+  if (!e.matches) sheetOpen.value = false
+}
+onMounted(() => {
+  mq = window.matchMedia('(max-width: 900px)')
+  mq.addEventListener('change', onBreakpoint)
+})
+onUnmounted(() => mq?.removeEventListener('change', onBreakpoint))
+
+watch(sheetOpen, open => document.body.classList.toggle('sheet-lock', open))
+onUnmounted(() => document.body.classList.remove('sheet-lock'))
 </script>
 
 <template>
-  <nav class="stage-map" aria-label="Trilha">
-    <!-- Desktop: mapa vertical -->
-    <StageMapPath class="map-path" @select="playerStore.goTo" />
+  <nav id="stage-map-panel" class="stage-map" :class="{ collapsed }" aria-label="Trilha">
+    <!-- Desktop: botão recolher/expandir -->
+    <button
+      type="button"
+      class="collapse-btn"
+      :aria-expanded="!collapsed"
+      aria-controls="stage-map-panel"
+      :aria-label="collapsed ? 'Expandir trilha' : 'Recolher trilha'"
+      :title="collapsed ? 'Expandir trilha' : 'Recolher trilha'"
+      @click="toggle"
+    >
+      <span class="chev" aria-hidden="true">‹</span>
+    </button>
+
+    <!-- Desktop expandido: mapa vertical animado -->
+    <StageMapPath v-if="!collapsed" class="map-path" @select="playerStore.goTo" />
+
+    <!-- Desktop recolhido: trilho fino -->
+    <ol v-else class="map-rail">
+      <li v-for="(st, i) in stages" :key="st.id">
+        <span v-if="i > 0" class="rail-line" :class="{ done: stages[i - 1]!.completed }" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="rail-node"
+          :class="{ active: st.active, done: st.completed }"
+          :aria-label="`Etapa ${st.index + 1}: ${st.title}`"
+          :title="st.title"
+          :aria-current="st.active ? 'step' : undefined"
+          @click="playerStore.goTo(st.index)"
+        >
+          <template v-if="st.completed">✓</template><template v-else>{{ st.index + 1 }}</template>
+        </button>
+      </li>
+    </ol>
 
     <!-- Mobile: faixa horizontal -->
     <div class="map-strip">
       <button type="button" class="strip-arrow" aria-label="Etapa anterior" :disabled="playerStore.isFirstNode" @click="playerStore.prevNode()">‹</button>
-      <div class="strip-nodes">
-        <template v-for="(st, i) in stages" :key="st.id">
-          <span v-if="i > 0" class="strip-line" :class="{ done: stages[i - 1]!.completed }" aria-hidden="true"></span>
-          <button
-            type="button"
-            class="strip-node"
-            :class="{ active: st.active, done: st.completed }"
-            :aria-label="`Etapa ${st.index + 1}: ${st.title}`"
-            :aria-current="st.active ? 'step' : undefined"
-            @click="playerStore.goTo(st.index)"
-          >
-            <template v-if="st.completed">✓</template><template v-else>{{ st.index + 1 }}</template>
-          </button>
-        </template>
-      </div>
+      <button
+        ref="openBtn"
+        type="button"
+        class="strip-open"
+        aria-haspopup="dialog"
+        :aria-label="`Ver trilha completa — etapa ${(playerStore.activeNodeIndex ?? 0) + 1} de ${stages.length}`"
+        @click="openSheet"
+      >
+        <span class="strip-nodes" aria-hidden="true">
+          <template v-for="(st, i) in stages" :key="st.id">
+            <span v-if="i > 0" class="strip-line" :class="{ done: stages[i - 1]!.completed }"></span>
+            <span class="strip-node" :class="{ active: st.active, done: st.completed }">
+              <template v-if="st.completed">✓</template><template v-else>{{ st.index + 1 }}</template>
+            </span>
+          </template>
+        </span>
+      </button>
       <button type="button" class="strip-arrow" aria-label="Próxima etapa" :disabled="playerStore.isLastNode" @click="playerStore.nextNode()">›</button>
     </div>
+
+    <!-- Mobile: trilha completa em bottom sheet -->
+    <Teleport to="body">
+      <Transition name="sheet">
+        <div v-if="sheetOpen" class="sheet-backdrop" @click.self="closeSheet">
+          <div class="sheet" role="dialog" aria-modal="true" aria-label="Trilha completa" @keydown="onSheetKeydown">
+            <div class="sheet-head">
+              <span class="sheet-grip" aria-hidden="true"></span>
+              <button ref="closeBtn" type="button" class="sheet-close" @click="closeSheet">Fechar</button>
+            </div>
+            <div class="sheet-body">
+              <StageMapPath @select="selectFromSheet" />
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </nav>
 </template>
 
 <style scoped>
 .stage-map {
+  position: relative;
   flex: 0 0 240px;
   border-right: 1px solid var(--line);
   background: #070914;
   overflow-y: auto;
   overflow-x: hidden;
+  transition: flex-basis .25s ease;
 }
+.stage-map.collapsed { flex-basis: 64px; }
+
+.collapse-btn {
+  position: absolute; top: 10px; right: 10px; z-index: 2;
+  width: 32px; height: 32px; border-radius: 999px; padding: 0;
+  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 18px;
+  display: flex; align-items: center; justify-content: center;
+}
+.collapse-btn:hover { border-color: var(--accent); }
+.collapse-btn .chev { display: inline-block; transition: transform .25s; line-height: 1; }
+.collapsed .collapse-btn { right: 16px; }
+.collapsed .collapse-btn .chev { transform: rotate(180deg); }
+
+.map-rail { list-style: none; margin: 0; padding: 60px 0 24px; display: flex; flex-direction: column; align-items: center; }
+.map-rail li { display: flex; flex-direction: column; align-items: center; }
+.rail-line { width: 2px; height: 18px; background: var(--line-2); transition: background-color .3s; }
+.rail-line.done { background: var(--ok); }
+.rail-node {
+  width: 34px; height: 34px; border-radius: 999px; padding: 0; border: 2px solid #383E63; background: #0D1024; color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600;
+  transition: border-color .3s, color .3s, background-color .3s;
+}
+.rail-node.done { border-color: var(--ok); color: var(--ok); }
+.rail-node.active { width: 40px; height: 40px; border: 3px solid var(--accent); color: var(--accent); background: #17160C; font-weight: 700; }
+
 .map-strip { display: none; }
 
 @media (max-width: 900px) {
-  .stage-map { flex: none; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; background: radial-gradient(circle at 20% 50%, #141838 0, var(--bg) 75%); }
-  .map-path { display: none; }
+  .stage-map, .stage-map.collapsed { flex: none; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; background: radial-gradient(circle at 20% 50%, #141838 0, var(--bg) 75%); }
+  .collapse-btn, .map-path, .map-rail { display: none; }
   .map-strip { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
   .strip-arrow {
     width: 44px; height: 44px; flex: none; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 20px;
   }
   .strip-arrow:disabled { color: #4A5078; background: #10132A; }
-  .strip-nodes { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
-  .strip-line { width: 14px; height: 2px; background: var(--line-2); }
+  .strip-open { flex: 1; min-width: 0; min-height: 44px; background: transparent; border: 0; padding: 0; border-radius: 12px; }
+  .strip-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .strip-nodes { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .strip-line { width: 14px; height: 2px; background: var(--line-2); transition: background-color .3s; }
   .strip-line.done { background: var(--ok); }
   .strip-node {
-    width: 32px; height: 32px; flex: none; border-radius: 999px; border: 2px solid #383E63; background: transparent; color: var(--text-muted);
-    display: flex; align-items: center; justify-content: center; font-size: 13px; padding: 0;
+    width: 32px; height: 32px; flex: none; border-radius: 999px; border: 2px solid #383E63; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center; font-size: 13px;
+    transition: border-color .3s, color .3s;
   }
   .strip-node.done { border-color: var(--ok); color: var(--ok); }
-  .strip-node.active { width: 38px; height: 38px; border: 3px solid var(--accent); color: var(--accent); font-weight: 700; animation: glow 2.4s ease-in-out infinite; }
+  .strip-node.active { width: 38px; height: 38px; border: 3px solid var(--accent); color: var(--accent); font-weight: 700; }
 }
+
+.sheet-backdrop {
+  position: fixed; inset: 0; z-index: 50; background: rgba(4, 5, 14, .65);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.sheet {
+  width: 100%; max-height: 85vh; display: flex; flex-direction: column;
+  background: #070914; border: 1px solid var(--line-2); border-bottom: 0; border-radius: 20px 20px 0 0;
+}
+.sheet-head { position: relative; display: flex; justify-content: flex-end; align-items: center; padding: 10px 12px 0; }
+.sheet-grip { position: absolute; left: 50%; top: 8px; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: var(--line-2); }
+.sheet-close {
+  min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 14px;
+}
+.sheet-body { overflow-y: auto; display: flex; justify-content: center; padding-bottom: 16px; }
+
+.sheet-enter-active, .sheet-leave-active { transition: opacity .25s ease; }
+.sheet-enter-active .sheet, .sheet-leave-active .sheet { transition: transform .25s ease; }
+.sheet-enter-from, .sheet-leave-to { opacity: 0; }
+.sheet-enter-from .sheet, .sheet-leave-to .sheet { transform: translateY(100%); }
+
 @media (prefers-reduced-motion: reduce) {
-  .strip-node.active { animation: none; }
+  .stage-map, .collapse-btn .chev, .rail-line, .rail-node, .strip-line, .strip-node { transition: none; }
+  .sheet-enter-active, .sheet-leave-active, .sheet-enter-active .sheet, .sheet-leave-active .sheet { transition: none; }
 }
+</style>
+
+<style>
+body.sheet-lock { overflow: hidden; }
 </style>

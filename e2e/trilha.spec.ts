@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test'
+
+const DESKTOP = { width: 1280, height: 800 }
+const MOBILE = { width: 390, height: 844 }
+
+test.describe('trilha no desktop', () => {
+  test.use({ viewport: DESKTOP })
+
+  test('recolhe e mantém após reload', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Recolher trilha' }).click()
+    const expand = page.getByRole('button', { name: 'Expandir trilha' })
+    await expect(expand).toHaveAttribute('aria-expanded', 'false')
+    await expect.poll(async () => (await page.locator('.stage-map').boundingBox())!.width).toBeLessThan(80)
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Expandir trilha' })).toBeVisible()
+  })
+
+  test('trilho recolhido navega', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Recolher trilha' }).click()
+    await page.locator('.stage-map').getByRole('button', { name: /^Etapa 2:/ }).click()
+    await expect(page.locator('h1')).toHaveText('Aquecimento Corporal')
+  })
+
+  test('recolhido no desktop não afeta mobile', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Recolher trilha' }).click()
+    await page.setViewportSize(MOBILE)
+    await expect(page.getByRole('button', { name: /Ver trilha completa/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Expandir trilha' })).toBeHidden()
+  })
+})
+
+test.describe('trilha no mobile', () => {
+  test.use({ viewport: MOBILE })
+
+  test('sheet abre e fecha ao escolher etapa', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Recolher trilha' })).toBeHidden()
+    await page.getByRole('button', { name: /Ver trilha completa/ }).click()
+    const sheet = page.getByRole('dialog', { name: 'Trilha completa' })
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole('link', { name: /^Etapa 2:/ }).click()
+    await expect(sheet).toBeHidden()
+    await expect(page.locator('h1')).toHaveText('Aquecimento Corporal')
+  })
+
+  test('Esc fecha o sheet', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ver trilha completa/ }).click()
+    await expect(page.getByRole('dialog', { name: 'Trilha completa' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Trilha completa' })).toBeHidden()
+  })
+
+  test('sheet fecha ao cruzar para desktop', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: /Ver trilha completa/ }).click()
+    await page.setViewportSize(DESKTOP)
+    await expect(page.getByRole('dialog', { name: 'Trilha completa' })).toBeHidden()
+  })
+})
