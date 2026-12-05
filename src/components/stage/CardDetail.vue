@@ -65,7 +65,8 @@ function onState(state: number) {
     stopPoll()
     poll = setInterval(() => {
       if (yt?.getCurrentTime) playerStore.videoTime = yt.getCurrentTime()
-    }, 400)
+      checkLoop()
+    }, 250)
   } else {
     if (state === 2) playerStore.isPlaying = false
     stopPoll()
@@ -103,6 +104,7 @@ watch(() => playerStore.seekRequest, req => {
 watch(videoId, () => {
   stopPoll()
   playerStore.videoTime = 0
+  clearLoop()
 })
 
 onUnmounted(() => {
@@ -116,6 +118,59 @@ function addTimestampNow() {
   const t = Math.floor(playerStore.videoTime)
   const list = [...(card.value.timestamps ?? []), { id: `ts-${Date.now()}`, t, label: 'Novo marcador' }]
   routineStore.updateExercise(node.value.id, card.value.id, { timestamps: list })
+}
+
+// ============ REPETIR TRECHO (entre marcadores) ============
+/** Repete do marcador `loopFromId` até o marcador `loopToId` ('end' = fim do vídeo), `times` vezes (0 = sem limite). */
+const loopFromId = ref<string>('')
+const loopToId = ref<string>('')
+const loopTimes = ref(3)
+const loopActive = ref(false)
+const loopDone = ref(0)
+const loopFromIdx = computed(() => timestamps.value.findIndex(m => m.id === loopFromId.value))
+/** Marcadores possíveis como fim: os depois do início. */
+const loopToOptions = computed(() => (loopFromIdx.value < 0 ? [] : timestamps.value.slice(loopFromIdx.value + 1)))
+const loopA = computed(() => timestamps.value[loopFromIdx.value]?.t ?? null)
+const loopB = computed(() => {
+  if (loopA.value === null) return null
+  if (loopToId.value === 'end') return duration.value || null
+  return timestamps.value.find(m => m.id === loopToId.value)?.t ?? null
+})
+const loopValid = computed(() => loopA.value !== null && loopB.value !== null && loopB.value - loopA.value >= 1)
+
+// Ao trocar o início, sugere o próximo marcador como fim.
+watch(loopFromId, () => {
+  clearLoop()
+  loopToId.value = loopToOptions.value[0]?.id ?? 'end'
+})
+watch(loopToId, () => clearLoop())
+
+function startLoop() {
+  if (!loopValid.value) return
+  loopDone.value = 0
+  loopActive.value = true
+  playerStore.seekTo(loopA.value!)
+  playerStore.isPlaying = true
+}
+
+function clearLoop() {
+  loopActive.value = false
+  loopDone.value = 0
+}
+
+function checkLoop() {
+  if (!loopActive.value || loopA.value === null || loopB.value === null) return
+  if (playerStore.videoTime < loopB.value) return
+  const times = Math.max(0, Math.floor(loopTimes.value || 0))
+  loopDone.value++
+  if (times > 0 && loopDone.value >= times) {
+    // Última volta concluída: segue o vídeo normalmente.
+    loopActive.value = false
+    voiceCoach.speak('Repetições concluídas')
+    return
+  }
+  yt?.seekTo?.(loopA.value, true)
+  playerStore.videoTime = loopA.value
 }
 
 function tickLeft(t: number) {
@@ -230,7 +285,19 @@ function onGrab(id: PanelId, ev: PointerEvent) {
             <button type="button" class="btn-ghost" @click="playerStore.editingCardId = card.id">Adicionar link do YouTube</button>
           </div>
         </div>
-        <div v-if="videoId" class="seek" aria-hidden="true">
+        <div v-if="videoId" class="seek" :class="{ 'has-badge': loopActive }" aria-hidden="true">
+          <Transition name="fade">
+          <div
+            v-if="loopValid && duration"
+            class="seek-loop"
+            :class="{ active: loopActive }"
+            :style="{ left: (loopA! / duration) * 100 + '%', width: ((loopB! - loopA!) / duration) * 100 + '%' }"
+          >
+            <Transition name="pop">
+              <span v-if="loopActive" class="seek-loop-badge">↻ {{ loopDone + 1 }}{{ loopTimes > 0 ? `/${loopTimes}` : '' }}</span>
+            </Transition>
+          </div>
+          </Transition>
           <div class="seek-fill" :style="{ width: seekPct + '%' }"></div>
           <span v-for="m in timestamps" :key="m.id" class="tick" :style="{ left: tickLeft(m.t) }"></span>
         </div>
@@ -265,7 +332,17 @@ function onGrab(id: PanelId, ev: PointerEvent) {
         @grab="onGrab(id, $event)"
       >
         <template v-if="id === 'markers'" #actions>
-          <button type="button" class="btn-outline" @click="addTimestampNow">+ Marcar em {{ formatTime(playerStore.videoTime) }}</button>
+          <Transition name="pop">
+          <button
+            v-if="loopActive"
+            type="button"
+            class="loop-pill"
+            :aria-label="`Repetindo trecho, volta ${loopDone + 1}${loopTimes > 0 ? ' de ' + loopTimes : ''}. Parar repetição`"
+            title="Parar repetição"
+            @click.stop="clearLoop"
+          >↻ {{ loopDone + 1 }}{{ loopTimes > 0 ? `/${loopTimes}` : '' }}</button>
+          </Transition>
+          <button type="button" class="btn-outline btn-mark" :aria-label="`Marcar em ${formatTime(playerStore.videoTime)}`" @click.stop="addTimestampNow">+ {{ formatTime(playerStore.videoTime) }}</button>
         </template>
 
         <slot v-if="id === 'metronome'" name="toolbar" section="meters" />
@@ -277,15 +354,39 @@ function onGrab(id: PanelId, ev: PointerEvent) {
         </template>
 
         <template v-else-if="id === 'markers'">
-          <ul v-if="timestamps.length" class="ts-grid">
-            <li v-for="m in timestamps" :key="m.id">
+          <ul v-if="timestamps.length" class="ts-grid" :class="{ scroll: timestamps.length > 5 }">
+            <li v-for="m in timestamps" :key="m.id" class="ts-item">
               <button type="button" class="ts-row" :class="{ on: currentTsId === m.id }" @click="playerStore.seekTo(m.t)">
                 <span class="chip">{{ formatTime(m.t) }}</span>
                 <span class="ts-label">{{ m.label }}</span>
               </button>
             </li>
           </ul>
-          <p v-else class="hint">Toque em "+ Marcar" durante o vídeo para criar atalhos para os trechos importantes.</p>
+          <p v-else class="hint">Toque em "+" durante o vídeo para criar atalhos para os trechos importantes.</p>
+
+          <div v-if="timestamps.length" class="loop" :class="{ active: loopActive }">
+            <span class="loop-title"><span v-if="loopActive" class="loop-dot" aria-hidden="true"></span>{{ loopActive ? 'Repetindo trecho' : 'Repetir trecho' }}</span>
+            <div class="loop-row">
+              <select v-model="loopFromId" class="loop-select" aria-label="Repetir a partir do marcador">
+                <option value="" disabled>De…</option>
+                <option v-for="m in timestamps" :key="m.id" :value="m.id">{{ formatTime(m.t) }} · {{ m.label }}</option>
+              </select>
+              <select v-model="loopToId" class="loop-select" aria-label="Repetir até o marcador" :disabled="!loopFromId">
+                <option v-for="m in loopToOptions" :key="m.id" :value="m.id">até {{ formatTime(m.t) }} · {{ m.label }}</option>
+                <option value="end">até o fim do vídeo</option>
+              </select>
+              <label class="loop-times">
+                <input v-model.number="loopTimes" type="number" min="0" max="99" inputmode="numeric" aria-label="Quantas vezes repetir (0 = sem limite)" />
+                <span>×</span>
+              </label>
+              <button v-if="!loopActive" type="button" class="btn-outline loop-go" :disabled="!loopValid" @click="startLoop">Repetir</button>
+              <button v-else type="button" class="btn-outline loop-go" @click="clearLoop">Parar</button>
+            </div>
+            <p class="hint" aria-live="polite">
+              <template v-if="loopActive">Volta {{ loopDone + 1 }}{{ loopTimes > 0 ? ` de ${loopTimes}` : '' }} · {{ formatTime(loopA ?? 0) }}–{{ formatTime(loopB ?? 0) }}</template>
+              <template v-else>Escolha o marcador de início e o de fim. 0 repete sem parar.</template>
+            </p>
+          </div>
         </template>
 
         <ul v-else-if="id === 'media'" class="media-grid">
@@ -331,6 +432,21 @@ function onGrab(id: PanelId, ev: PointerEvent) {
 .yt-big { width: 68px; height: 48px; border-radius: 12px; background: #E11D48; display: flex; align-items: center; justify-content: center; }
 .seek { position: relative; height: 8px; border-radius: 99px; background: var(--line); }
 .seek-fill { height: 8px; border-radius: 99px; background: #E11D48; transition: width .3s linear; }
+.seek { transition: margin-bottom .3s ease; }
+.seek.has-badge { margin-bottom: 24px; }
+.seek-loop {
+  position: absolute; top: -4px; bottom: -4px; border-radius: 4px; pointer-events: none;
+  border: 1px dashed var(--line-strong); background: transparent; z-index: 1;
+  transition: left .35s ease, width .35s ease, border-color .3s ease, background-color .3s ease, border-width .3s ease;
+}
+.seek-loop.active { border: 2px solid var(--accent); background: var(--accent-tint); animation: loop-pulse 1.6s ease-in-out infinite; }
+.seek-loop-badge {
+  position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  padding: 2px 7px; border-radius: 6px; background: var(--accent); color: var(--on-accent);
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-caption);
+}
+@keyframes loop-pulse { 50% { box-shadow: 0 0 0 3px var(--accent-tint); } }
+@media (prefers-reduced-motion: reduce) { .seek-loop.active { animation: none; } }
 .tick { position: absolute; top: -3px; width: 4px; height: 14px; border-radius: 2px; background: var(--accent); }
 .eyebrow { font-size: var(--fs-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; }
 .btn-outline { height: 36px; padding: 0 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font-size: var(--fs-label); font-weight: 600; }
@@ -343,7 +459,43 @@ function onGrab(id: PanelId, ev: PointerEvent) {
 .ts-row.on { background: var(--accent-tint); border-color: var(--accent); }
 .chip { flex: none; padding: 3px 7px; border-radius: 6px; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); background: var(--line-2); color: var(--accent-ink); }
 .ts-row.on .chip { background: var(--accent); color: var(--on-accent); }
-.ts-label { font-size: var(--fs-label); }
+.ts-label { font-size: var(--fs-label); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-grid.scroll { max-height: calc(3 * 44px + 2 * 6px); overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.btn-mark { flex: none; white-space: nowrap; }
+.ts-item { display: flex; gap: 4px; min-width: 0; }
+.ts-item .ts-row { flex: 1; min-width: 0; }
+.loop-select { height: 36px; flex: 1 1 140px; min-width: 0; padding: 0 8px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font-size: var(--fs-label); }
+.loop-select:disabled { opacity: .4; }
+.loop {
+  margin-top: 10px; padding: 10px 0 0; border: 1px solid transparent; border-top-color: var(--line-2); border-radius: 0;
+  background: transparent; transition: padding .3s ease, border-color .3s ease, border-radius .3s ease, background-color .3s ease, margin .3s ease; display: flex; flex-direction: column; gap: 6px; }
+.loop-title { font-size: var(--fs-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.loop-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.loop-row .btn-outline { white-space: nowrap; }
+.loop.active {
+  margin-top: 12px; padding: 10px; border: 1px solid var(--accent); border-radius: 12px; background: var(--accent-tint);
+}
+.loop-title { transition: color .3s ease; }
+.loop.active .loop-title { color: var(--accent-ink); display: inline-flex; align-items: center; gap: 6px; }
+.loop-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: loop-blink 1.2s ease-in-out infinite; }
+@keyframes loop-blink { 50% { opacity: .3; } }
+.loop.active .loop-go { border-color: var(--accent); color: var(--accent-ink); }
+.loop-pill {
+  flex: none; height: 28px; padding: 0 9px; border-radius: 99px; white-space: nowrap; cursor: pointer;
+  background: var(--accent); color: var(--on-accent); border: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-caption);
+}
+.pop-enter-active, .pop-leave-active { transition: opacity .25s ease, transform .25s cubic-bezier(.2, .9, .3, 1.3); }
+.pop-enter-from, .pop-leave-to { opacity: 0; transform: scale(.6); }
+.seek-loop-badge.pop-enter-from, .seek-loop-badge.pop-leave-to { transform: translateX(-50%) scale(.6); }
+.fade-enter-active, .fade-leave-active { transition: opacity .3s ease; }
+.fade-enter-from, .fade-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .loop-dot { animation: none; }
+  .loop, .loop-title, .seek, .seek-loop, .pop-enter-active, .pop-leave-active, .fade-enter-active, .fade-leave-active { transition: none; }
+}
+.loop-go:disabled { opacity: .4; }
+.loop-times { display: inline-flex; align-items: center; gap: 4px; color: var(--text-soft); font-size: var(--fs-label); }
+.loop-times input { width: 52px; height: 36px; padding: 0 6px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); text-align: center; }
 .hint { font-size: var(--fs-label); color: var(--text-muted); line-height: 1.5; }
 .ref-photo {
   position: relative; aspect-ratio: 16 / 9; max-height: 420px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line-3);
@@ -372,16 +524,17 @@ function onGrab(id: PanelId, ev: PointerEvent) {
 .dialog-backdrop { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
 .lightbox { max-width: min(900px, 100%); display: flex; flex-direction: column; gap: 10px; align-items: center; color: var(--text-soft); }
 .lightbox img { max-width: 100%; max-height: 75vh; border-radius: 12px; }
-@media (max-width: 640px) { .ts-grid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .ts-grid { grid-template-columns: 1fr; } .ts-grid.scroll { max-height: calc(5 * 44px + 4 * 6px); } }
 /* Desktop: palco fixo (prática + vídeo) à esquerda, painéis reordenáveis à direita, tudo na altura da tela */
 @media (min-width: 901px) {
-  .detail { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 380px); gap: 14px; }
+  .detail { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 380px); grid-template-rows: minmax(0, 1fr); gap: 14px; }
   .stage-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
   .aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   /* Só o corpo encolhe (e rola por dentro); o cabeçalho de cada painel nunca é cortado */
   .aside > .pf { flex: 0 1 auto; min-height: 46px; }
   .panel-notes { order: 0; }
   .ts-grid { grid-template-columns: 1fr; }
+  .ts-grid.scroll { max-height: calc(5 * 44px + 4 * 6px); }
   .video-box, .ref-photo { flex: 1 1 0; min-height: 200px; max-height: none; aspect-ratio: auto; background: #000; }
   .restore {
     display: block; align-self: center; margin-top: auto; padding: 6px 10px; border: 0; border-radius: 8px;

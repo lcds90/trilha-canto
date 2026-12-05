@@ -234,3 +234,8 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - Em edição: prática esmaecida (opacidade .3, blur 2px), `inert` e véu clicável "Editando a rotina · toque aqui ou em Pronto para voltar"; cabeçalho "● Editando rotina" (`--accent-ink`), "Pronto" amarelo, ações em todos os cards, sem checks, sem Dica do dia e sem barra fixa no mobile.
 - Ao entrar: lista abre e rola suavemente até ela (sem animação com `prefers-reduced-motion`); no mobile a lista vem antes da prática. Atalhos pausados, `Esc` sai.
 - `CardForm` passou a abrir em tela cheia (`Teleport` + `role="dialog"`); `duplicateExercise` usa cópia via JSON porque `structuredClone` falhava com proxies reativos.
+
+## v1.22.0 — Repetir trecho e ajustes visuais (2026-12-05)
+- `CardDetail.vue`: loop A–B entre marcadores (`loopFromId`/`loopToId`/`loopTimes`, `checkLoop()` no poll de 250 ms), faixa destacada na barra de seek e pill de contagem no painel de marcadores; lista de marcadores com rolagem acima de 5 itens.
+- `CardList.vue`: cabeçalho fixo com `flex-wrap` para não cortar "+ Novo"/"Pronto" em larguras estreitas.
+- `PanelFrame.vue`: título do painel com ellipsis.

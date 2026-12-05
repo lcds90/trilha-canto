@@ -13,6 +13,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.22.0',
+    date: '2026-12-05',
+    items: [
+      'Repita um trecho do vídeo entre dois marcadores quantas vezes quiser (ou sem parar), com o trecho destacado na barra do vídeo.',
+      'Ajustes visuais: o cabeçalho da lista em modo de edição não corta mais os botões em telas estreitas, e títulos e marcadores longos não quebram o layout.',
+    ],
+  },
+  {
     version: '1.21.0',
     date: '2026-12-05',
     items: [

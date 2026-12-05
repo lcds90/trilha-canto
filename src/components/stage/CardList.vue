@@ -171,9 +171,9 @@ function onDrop(i: number) {
 
 <style scoped>
 .card-list { display: flex; flex-direction: column; gap: 10px; }
-.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
 h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
-.head-actions { display: flex; gap: 8px; }
+.head-actions { display: flex; gap: 8px; margin-left: auto; }
 .btn-edit { white-space: nowrap; height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
 .btn-edit.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .mode-label { display: flex; align-items: center; gap: 8px; color: var(--accent-ink); white-space: nowrap; }

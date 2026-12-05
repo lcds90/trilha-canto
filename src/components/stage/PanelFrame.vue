@@ -71,7 +71,8 @@ function onKey(ev: KeyboardEvent) {
 .pf.collapsed { flex: none !important; }
 .pf.dragging { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); opacity: .85; }
 .pf-head { flex: none; display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 6px; min-height: 44px; }
-.pf-title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: var(--fs-title); line-height: 1.25; color: var(--text-strong); }
+.pf-title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: var(--fs-title); line-height: 1.25; color: var(--text-strong);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf-grip {
   display: none; width: 28px; height: 32px; flex: none; align-items: center; justify-content: center;
   border: 0; border-radius: 8px; background: transparent; color: var(--text-dim); cursor: grab; touch-action: none;
