@@ -4,12 +4,14 @@ import type { Exercise, RoadmapNode } from '@/types'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
 import { getLocalDayISO } from '@/lib/date'
+import { migrateExerciseCadence } from '@/lib/cadence'
 
 const STORAGE_KEY = 'trilha-canto-routine'
 
 /**
  * Conteúdo do antigo guia de respiração passo a passo, destrinchado em cards.
- * Cada passo vira um card com timer guiado (fase, segundos e ciclos).
+ * Cada passo vira um card com Cadência (metrônomo de prática) + instrução.
+ * Os literais `breath` são convertidos por `migrateExerciseCadence`.
  */
 const BREATH_GUIDE: Record<string, Partial<Exercise>> = {
   'resp-1': {
@@ -41,12 +43,21 @@ const BREATH_GUIDE: Record<string, Partial<Exercise>> = {
 
 /** Preenche cards de respiração já salvos com o conteúdo do guia (sem sobrescrever o que o usuário escreveu). */
 function applyBreathGuide(nodes: RoadmapNode[]): void {
+  try {
+    applyBreathGuideContent(nodes)
+  } finally {
+    // Converte qualquer `breath` legado (local, nuvem ou guia) em Cadência
+    for (const n of nodes) for (const ex of n.exercises) migrateExerciseCadence(ex)
+  }
+}
+
+function applyBreathGuideContent(nodes: RoadmapNode[]): void {
   const node = nodes.find(n => n.id === 'respiracao')
   if (!node) return
   for (const ex of node.exercises) {
     const g = BREATH_GUIDE[ex.id]
     if (!g) continue
-    if (!ex.breath && g.breath) ex.breath = { ...g.breath }
+    if (!ex.breath && !ex.cadence && g.breath) ex.breath = { ...g.breath }
     if (!ex.notes?.trim() && g.notes) ex.notes = g.notes
     if (!ex.tip && g.tip) ex.tip = g.tip
   }
@@ -54,7 +65,7 @@ function applyBreathGuide(nodes: RoadmapNode[]): void {
   const FLAG = 'trilha-canto-breath-guide-v1'
   if (localStorage.getItem(FLAG)) return
   localStorage.setItem(FLAG, '1')
-  if (!node.exercises.some(e => e.id === 'resp-hold' || e.breath?.phase === 'hold')) {
+  if (!node.exercises.some(e => e.id === 'resp-hold' || e.breath?.phase === 'hold' || e.instruction?.startsWith('🛡️'))) {
     const at = node.exercises.findIndex(e => e.id === 'resp-1')
     node.exercises.splice(at + 1, 0, {
       id: 'resp-hold', name: 'Isometria e sustentação', kind: 'video', media: [], timestamps: [], completed: false,
@@ -159,7 +170,9 @@ export const useRoutineStore = defineStore('routine', () => {
     } catch (e) {
       console.error('Failed to parse routine from storage', e)
     }
-    return structuredClone(DEFAULT_NODES)
+    const defaults = structuredClone(DEFAULT_NODES)
+    applyBreathGuide(defaults)
+    return defaults
   }
 
   const nodes = ref<RoadmapNode[]>(loadFromStorage())
