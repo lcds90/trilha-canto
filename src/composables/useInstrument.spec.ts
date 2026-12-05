@@ -5,12 +5,12 @@ const h = vi.hoisted(() => {
     triggerAttack: vi.fn(), triggerRelease: vi.fn(), triggerAttackRelease: vi.fn(),
     releaseAll: vi.fn(), dispose: vi.fn(), toDestination() { return this }, volume: { value: 0 },
   })
-  return { synth: mk(), sampler: mk(), loaded: vi.fn(() => Promise.resolve()), mk }
+  return { synth: mk(), sampler: mk(), loaded: vi.fn(() => Promise.resolve()), start: vi.fn(() => Promise.resolve()), state: { v: 'running' }, mk }
 })
 
 vi.mock('tone', () => ({
-  start: vi.fn(() => Promise.resolve()),
-  getContext: () => ({ state: 'running' }),
+  start: h.start,
+  getContext: () => ({ state: h.state.v }),
   loaded: h.loaded,
   Synth: class {},
   PolySynth: class { constructor() { return h.synth } },
@@ -53,5 +53,31 @@ describe('useInstrument', () => {
     expect(inst.kind.value).toBe('piano')
     await inst.noteOn('A3')
     expect(h.sampler.triggerAttack).toHaveBeenCalledWith('A3')
+  })
+  it('soltar antes do áudio iniciar não deixa a nota presa', async () => {
+    const inst = useInstrument()
+    let resolveStart!: () => void
+    h.state.v = 'suspended'
+    h.start.mockReturnValueOnce(new Promise<void>(r => { resolveStart = r }))
+    // simula o primeiro toque: noteOn ainda aguardando, noteOff chega antes
+    const pending = inst.noteOn('C4')
+    inst.noteOff('C4')
+    resolveStart()
+    await pending
+    h.state.v = 'running'
+    expect(h.synth.triggerAttack).not.toHaveBeenCalled()
+    expect(inst.held.value.size).toBe(0)
+  })
+
+  it('nota tocada no synth enquanto o piano carrega é solta no synth', async () => {
+    const inst = useInstrument()
+    let resolveLoad!: () => void
+    h.loaded.mockReturnValueOnce(new Promise<void>(r => { resolveLoad = r }))
+    const switching = inst.setKind('piano')
+    await inst.noteOn('G3')
+    resolveLoad()
+    await switching
+    inst.noteOff('G3')
+    expect(h.synth.triggerRelease).toHaveBeenCalledWith('G3')
   })
 })

@@ -29,6 +29,10 @@ export function useInstrument(): UseInstrumentReturn {
   const held = ref<Set<NoteName>>(new Set())
   let synth: Tone.PolySynth<Tone.Synth> | null = null
   let piano: Tone.Sampler | null = null
+  /** Voz em que cada nota segurada começou: o release vai sempre para ela (troca de som no meio não prende nota). */
+  const voiceOf = new Map<NoteName, Voice>()
+  /** Notas pressionadas aguardando o áudio iniciar; soltar antes cancela o ataque. */
+  const pending = new Set<NoteName>()
 
   async function ensureStarted() {
     if (Tone.getContext().state !== 'running') await Tone.start()
@@ -68,14 +72,21 @@ export function useInstrument(): UseInstrumentReturn {
   }
 
   async function noteOn(note: NoteName) {
+    pending.add(note)
     await ensureStarted()
-    voice().triggerAttack(note)
+    if (!pending.delete(note)) return // solta antes do áudio iniciar
+    const v = voice()
+    v.triggerAttack(note)
+    voiceOf.set(note, v)
     held.value = new Set(held.value).add(note)
   }
 
   function noteOff(note: NoteName) {
-    if (!held.value.has(note)) return
-    voice().triggerRelease(note)
+    pending.delete(note)
+    const v = voiceOf.get(note)
+    if (!v) return
+    v.triggerRelease(note)
+    voiceOf.delete(note)
     const next = new Set(held.value)
     next.delete(note)
     held.value = next
@@ -89,6 +100,8 @@ export function useInstrument(): UseInstrumentReturn {
   function releaseAll() {
     synth?.releaseAll()
     piano?.releaseAll()
+    pending.clear()
+    voiceOf.clear()
     held.value = new Set()
   }
 
