@@ -136,7 +136,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Config via `.env` com prefixo `VITE_`
 - Projeto: `app-trilha-de-canto`
 - Limites Spark: 1500 req/dia Gemini Flash, 10 req/min
-- Auth: Google Authentication — obrigatória: sem login o app mostra só a `LoginScreen` (logo animado `AppLogo`, compartilhado com o cabeçalho)
+- Auth: Google Authentication — obrigatória: sem login o app mostra só a `LoginScreen` (logo animado `AppLogo`, compartilhado com o cabeçalho); no F5 o `AppSplash` cobre a sessão e o sync da nuvem (`authStore.ready`), o avatar carrega com fade e o `YouTubePlayer` mostra capa + carregamento/erro
 - DB: Firestore para sincronização de rotina e streak entre dispositivos. Estrutura:
   - Coleção `users` -> documento `{uid}` contendo os campos `{ routine, streak }`
 - Sem Cloud Storage (vídeos por URL externa)

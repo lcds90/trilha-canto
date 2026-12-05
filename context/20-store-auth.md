@@ -28,3 +28,9 @@ O cabeçalho do `PlayerControls` utiliza `authStore.user` para exibir foto, emai
 ## Mock em E2E
 - `e2e/fixtures.ts` injeta `window.__E2E_USER__` via `addInitScript`; o store usa esse usuário sem Firebase nem sync.
 - Só é lido no dev ou em build com `VITE_E2E=true` (o CI usa `npm run preview`, então o build do CI precisa dessa variável).
+
+## Estados de carregamento (`loading` / `hydrating` / `ready`)
+- `loading`: o Firebase ainda não resolveu a sessão.
+- `hydrating`: há sessão; aguardando `routine.syncFromCloud()` e `streak.syncFromCloud()` (teto de 4s para não travar offline).
+- `ready` (computed): `App.vue` mostra `AppSplash.vue` (logo animado + "Abrindo sua trilha…") até ficar `true`, evitando o flash de login/dados locais no F5.
+- `AppHeader.vue`: o avatar mostra a inicial pulsando até a foto do Google carregar, depois faz fade-in; se a foto falhar, fica a inicial.

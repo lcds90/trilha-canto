@@ -1,14 +1,21 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, type User } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
 import { useRoutineStore } from './routine'
 import { useStreakStore } from './streak'
 
+const HYDRATE_TIMEOUT_MS = 4000
+
 export const useAuthStore = defineStore('auth', () => {
   const provider = new GoogleAuthProvider()
   const user = ref<User | null>(null)
+  // loading: o Firebase ainda não disse se há sessão.
+  // hydrating: há sessão, mas a rotina/ofensiva da nuvem ainda não chegou.
+  // ready: o app pode aparecer sem trocar conteúdo na cara da pessoa.
   const loading = ref(true)
+  const hydrating = ref(false)
+  const ready = computed(() => !loading.value && !hydrating.value)
   const signingIn = ref(false)
   const error = ref<string | null>(null)
 
@@ -21,14 +28,21 @@ export const useAuthStore = defineStore('auth', () => {
     user.value = e2eUser as User
     loading.value = false
   } else onAuthStateChanged(auth, async (u) => {
+    if (!u) {
+      user.value = null
+      loading.value = false
+      return
+    }
+    // Segura o splash até os dados da nuvem chegarem (com teto: offline, o
+    // Firestore pode demorar e o cache local já serve para praticar).
+    hydrating.value = true
     user.value = u
     loading.value = false
-    if (u) {
-      const routineStore = useRoutineStore()
-      const streakStore = useStreakStore()
-      await routineStore.syncFromCloud()
-      await streakStore.syncFromCloud()
-    }
+    const routineStore = useRoutineStore()
+    const streakStore = useStreakStore()
+    const sync = Promise.all([routineStore.syncFromCloud(), streakStore.syncFromCloud()])
+    await Promise.race([sync, new Promise(r => setTimeout(r, HYDRATE_TIMEOUT_MS))])
+    hydrating.value = false
   })
 
   async function login() {
@@ -65,6 +79,8 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     user,
     loading,
+    hydrating,
+    ready,
     signingIn,
     error,
     login,

@@ -5,6 +5,7 @@ import { useRoutineStore } from '@/stores/routine'
 import { useStreakStore } from '@/stores/streak'
 import { useAuthStore } from '@/stores/auth'
 import { usePwa } from '@/composables/usePwa'
+import AppSplash from '@/components/AppSplash.vue'
 import LoginScreen from '@/components/LoginScreen.vue'
 import AppHeader from '@/components/stage/AppHeader.vue'
 import StageMap from '@/components/stage/StageMap.vue'
@@ -38,7 +39,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="authStore.loading" class="auth-splash" role="status" aria-label="Carregando"></div>
+  <Transition name="splash" mode="out-in">
+  <AppSplash v-if="!authStore.ready" />
   <LoginScreen v-else-if="!authStore.user" />
   <div v-else class="app-layout">
     <AppHeader v-model:show-shortcuts="showShortcuts" />
@@ -67,6 +69,7 @@ onMounted(() => {
       @close="routineStore.dismissCelebration"
     />
   </div>
+  </Transition>
 </template>
 
 <style>
@@ -136,7 +139,6 @@ p, li { text-wrap: pretty; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 html { scrollbar-color: var(--line-2) var(--bg); }
 
-.auth-splash { min-height: 100dvh; background: var(--bg); }
 
 @keyframes tw { 0%, 100% { opacity: .15 } 50% { opacity: 1 } }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 14px rgba(250, 204, 21, .35) } 50% { box-shadow: 0 0 34px rgba(250, 204, 21, .75) } }
@@ -172,6 +174,14 @@ html { scrollbar-color: var(--line-2) var(--bg); }
 @media (max-width: 900px) {
   .app-layout { height: auto; min-height: 100dvh; overflow: visible; }
   .app-body { flex-direction: column; }
+}
+
+/* Saída do splash: o app assume sem corte seco */
+.splash-leave-active { transition: opacity .25s ease; }
+.splash-enter-active { transition: opacity .3s cubic-bezier(.16, 1, .3, 1); }
+.splash-enter-from, .splash-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .splash-enter-active, .splash-leave-active { transition: none; }
 }
 
 /* ============ Toast PWA ============ */

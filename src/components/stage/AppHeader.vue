@@ -31,6 +31,10 @@ const { isVoiceEnabled, toggleVoice } = useVoiceCoach()
 const menuOpen = ref(false)
 const streakOpen = ref(false)
 
+// A foto do Google chega depois do resto: mostra a inicial e troca sem salto
+const photoLoaded = ref(false)
+const photoFailed = ref(false)
+
 const firstName = computed(() => authStore.user?.displayName?.split(' ')[0] ?? '')
 const initial = computed(() => (firstName.value || authStore.user?.email || '?').charAt(0).toUpperCase())
 
@@ -91,14 +95,22 @@ const SHORTCUTS: Array<[string, string]> = [
           v-if="authStore.user"
           type="button"
           class="avatar"
+          :class="{ pending: authStore.user.photoURL && !photoLoaded && !photoFailed }"
           :aria-label="`Conta: ${authStore.user.email ?? ''}`"
           :aria-expanded="menuOpen"
           @click="menuOpen = !menuOpen"
         >
-          <img v-if="authStore.user.photoURL" :src="authStore.user.photoURL" alt="" referrerpolicy="no-referrer" />
-          <span v-else>{{ initial }}</span>
+          <span v-if="!photoLoaded" class="avatar-initial">{{ initial }}</span>
+          <img
+            v-if="authStore.user.photoURL && !photoFailed"
+            :src="authStore.user.photoURL"
+            :class="{ loaded: photoLoaded }"
+            alt=""
+            referrerpolicy="no-referrer"
+            @load="photoLoaded = true"
+            @error="photoFailed = true"
+          />
         </button>
-        <button v-else type="button" class="login-btn" :disabled="authStore.loading" @click="authStore.login()">Entrar</button>
 
         <div v-if="menuOpen && authStore.user" class="menu" role="menu">
           <div class="menu-email">{{ authStore.user.email }}</div>
@@ -164,9 +176,14 @@ const SHORTCUTS: Array<[string, string]> = [
   width: 44px; height: 44px; border-radius: 999px; background: var(--line-2); border: 2px solid var(--accent);
   color: var(--accent); font-weight: 700; overflow: hidden; padding: 0;
 }
-.avatar img { width: 100%; height: 100%; object-fit: cover; }
-.login-btn {
-  height: 44px; padding: 0 16px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700;
+.avatar { position: relative; display: grid; place-items: center; }
+.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }
+.avatar img.loaded { opacity: 1; }
+.avatar.pending .avatar-initial { animation: avatar-pulse 1.4s ease-in-out infinite; }
+@keyframes avatar-pulse { 50% { opacity: .45 } }
+@media (prefers-reduced-motion: reduce) {
+  .avatar img { transition: none; }
+  .avatar.pending .avatar-initial { animation: none; }
 }
 .menu {
   position: absolute; right: 0; top: 52px; min-width: 220px; padding: 8px; border-radius: 12px;

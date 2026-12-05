@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 
 const props = defineProps<{
   videoId: string
@@ -15,6 +15,10 @@ const emit = defineEmits<{
 
 const playerContainer = ref<HTMLElement | null>(null)
 let player: any = null
+// Enquanto a API do YouTube sobe, mostra a capa do vídeo em vez de um vazio preto
+const loading = ref(true)
+const failed = ref(false)
+const thumb = computed(() => `https://i.ytimg.com/vi/${props.videoId}/hqdefault.jpg`)
 let timeCheckInterval: any = null
 
 function loadYouTubeAPI() {
@@ -51,11 +55,13 @@ function initPlayer() {
     events: {
       onReady: onPlayerReady,
       onStateChange: onPlayerStateChange,
+      onError: () => { loading.value = false; failed.value = true },
     }
   })
 }
 
 function onPlayerReady(event: any) {
+  loading.value = false
   emit('ready', player)
   if (props.autoplay) {
     player.playVideo()
@@ -97,6 +103,7 @@ function stopTimeCheck() {
 }
 
 watch(() => props.videoId, () => {
+  failed.value = false
   if (player && player.loadVideoById) {
     player.loadVideoById(props.videoId)
   } else {
@@ -105,7 +112,10 @@ watch(() => props.videoId, () => {
 })
 
 onMounted(async () => {
+  // Sem rede a API nunca carrega: depois de 12s, avisa em vez de pulsar para sempre
+  const giveUp = setTimeout(() => { if (loading.value) { loading.value = false; failed.value = true } }, 12000)
   await loadYouTubeAPI()
+  clearTimeout(giveUp)
   initPlayer()
 })
 
@@ -120,11 +130,19 @@ onUnmounted(() => {
 <template>
   <div class="youtube-wrapper">
     <div ref="playerContainer"></div>
+    <Transition name="yt-fade">
+      <div v-if="loading || failed" class="yt-cover" :class="{ failed }" role="status">
+        <img :src="thumb" alt="" referrerpolicy="no-referrer" @error="($event.target as HTMLImageElement).style.display = 'none'" />
+        <span v-if="failed" class="yt-msg">Não foi possível carregar o vídeo. Verifique a conexão.</span>
+        <span v-else class="yt-dot" aria-label="Carregando vídeo"></span>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <style scoped>
 .youtube-wrapper {
+  position: relative;
   width: 100%;
   height: 100%;
   display: block;
@@ -134,5 +152,36 @@ onUnmounted(() => {
   height: 100%;
   border: none;
   display: block;
+}
+.yt-cover {
+  position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden;
+  background: var(--surface-1);
+}
+.yt-cover img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  filter: blur(6px) brightness(.45); transform: scale(1.06);
+}
+.yt-cover::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .06) 50%, transparent 70%);
+  background-size: 220% 100%; animation: yt-shimmer 1.6s ease-in-out infinite;
+}
+.yt-cover.failed::after { display: none; }
+.yt-dot {
+  position: relative; z-index: 1; width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid rgba(250, 204, 21, .25); border-top-color: var(--accent);
+  animation: yt-spin .9s linear infinite;
+}
+.yt-msg {
+  position: relative; z-index: 1; max-width: 32ch; padding: 0 16px; text-align: center;
+  color: var(--text-soft); font-size: var(--fs-body); font-weight: 600;
+}
+@keyframes yt-shimmer { from { background-position: 120% 0 } to { background-position: -120% 0 } }
+@keyframes yt-spin { to { transform: rotate(360deg) } }
+.yt-fade-leave-active { transition: opacity .35s ease; }
+.yt-fade-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .yt-cover::after, .yt-dot { animation: none; }
+  .yt-fade-leave-active { transition: none; }
 }
 </style>
