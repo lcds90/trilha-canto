@@ -235,7 +235,7 @@ const SHORTCUTS: Array<[string, string]> = [
 
     <PlaylistImportModal v-if="showImport" @close="showImport = false" @done="onImported" />
     <CuratorPanel v-if="showCurator" @close="showCurator = false" />
-    <ReleaseNotesModal v-if="showNotes" :latest-only="notesLatestOnly" @close="closeNotes" />
+    <ReleaseNotesModal v-if="showNotes" :latest-only="notesLatestOnly" @close="closeNotes" @see-all="notesLatestOnly = false" />
     <p v-if="importToast" class="import-toast" role="status">{{ importToast }}</p>
 
     <div v-if="showShortcuts" class="dialog-backdrop" @click.self="emit('update:showShortcuts', false)">

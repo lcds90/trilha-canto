@@ -6,7 +6,7 @@ import { RELEASE_NOTES } from '@/data/releaseNotes'
 
 // latestOnly: só a atualização mais recente (aberto sozinho após atualizar)
 const props = defineProps<{ latestOnly?: boolean }>()
-const emit = defineEmits<{ (e: 'close'): void }>()
+const emit = defineEmits<{ (e: 'close'): void; (e: 'see-all'): void }>()
 const current = __APP_VERSION__
 const dialogEl = ref<HTMLElement | null>(null)
 let prevOverflow = ''
@@ -69,7 +69,8 @@ onUnmounted(() => {
           </section>
         </div>
         <footer class="foot">
-          <button type="button" class="btn-primary" @click="close">Voltar</button>
+          <button v-if="latestOnly" type="button" class="btn-ghost" @click="emit('see-all')">Ver todas</button>
+          <button type="button" class="btn-primary" @click="close">{{ latestOnly ? 'Entendi' : 'Voltar' }}</button>
         </footer>
       </div>
     </div>
@@ -92,9 +93,10 @@ h3 time { margin-left: auto; font-size: var(--fs-label); font-weight: 400; color
 .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 .box { padding: 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); display: flex; flex-direction: column; gap: 8px; }
 .box.now { border-color: #ffe50066; }
-.foot { flex: none; display: flex; justify-content: flex-end; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); background: var(--surface-0); }
+.foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); background: var(--surface-0); }
 .btn-primary { height: 44px; padding: 0 24px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
-@media (max-width: 600px) { .btn-primary { flex: 1; } }
+.btn-ghost { height: 44px; padding: 0 18px; border-radius: 10px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
+@media (max-width: 600px) { .btn-primary, .btn-ghost { flex: 1; } }
 /* latestOnly: modal centralizado sobre o app desfocado */
 .sheet.modal { align-items: center; padding: 16px; background: rgb(8 8 22 / 0.55); backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1); animation: backdrop-in .24s ease-out both; }
 .sheet.modal .notes { max-width: 520px; height: auto; max-height: min(640px, calc(100dvh - 32px)); border-radius: 18px; border: 1px solid var(--line-2); background: var(--bg, #080816); box-shadow: 0 24px 64px rgb(0 0 0 / 0.5); overflow: hidden; animation: modal-in .32s cubic-bezier(0.16, 1, 0.3, 1) both; }
