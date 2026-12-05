@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { getLocalDayISO } from '@/lib/date'
 import { useRoutineStore, exerciseDuration } from '@/stores/routine'
 import { useStreakStore } from '@/stores/streak'
@@ -20,6 +21,10 @@ import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
 // Liga o tema cedo (inclusive na tela de login) e acompanha o sistema
 useTheme()
 
+// Modos livres em tela cheia, carregados só quando a rota pede
+const TunerFullscreen = defineAsyncComponent(() => import('@/views/TunerFullscreen.vue'))
+const MetronomeFullscreen = defineAsyncComponent(() => import('@/views/MetronomeFullscreen.vue'))
+const route = useRoute()
 const routineStore = useRoutineStore()
 const streakStore = useStreakStore()
 const authStore = useAuthStore() // inicia o listener de autenticação (sync com Firestore ao logar)
@@ -83,7 +88,10 @@ watch(
   <LoginScreen v-else-if="!authStore.user" />
   <div v-else class="app-layout">
     <AppHeader v-model:show-shortcuts="showShortcuts" />
-    <div class="app-body">
+    <!-- Modos livres em tela cheia: substituem mapa e etapa enquanto a rota estiver ativa -->
+    <TunerFullscreen v-if="route.name === 'afinador'" />
+    <MetronomeFullscreen v-else-if="route.name === 'metronomo'" />
+    <div v-else class="app-body">
       <StageMap />
       <StageView v-model:shortcuts-open="showShortcuts" />
     </div>

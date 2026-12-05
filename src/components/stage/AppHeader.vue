@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppLogo from '@/components/AppLogo.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useStreakStore } from '@/stores/streak'
 import { useRoutineStore } from '@/stores/routine'
@@ -17,6 +18,8 @@ import { RELEASE_NOTES } from '@/data/releaseNotes'
 defineProps<{ showShortcuts: boolean }>()
 const emit = defineEmits<{ (e: 'update:showShortcuts', v: boolean): void }>()
 
+const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const brandHover = ref(false)
 const streakStore = useStreakStore()
@@ -164,6 +167,28 @@ const SHORTCUTS: Array<[string, string]> = [
         <strong>{{ streakText }}</strong>
         <span class="today"><span class="hide-sm">hoje </span><b class="done-n" :class="{ some: stagesDone > 0 }">{{ stagesDone }}</b>/{{ stagesTotal }}</span>
         <span class="pill-tip" role="tooltip">{{ streakTip }}</span>
+      </button>
+
+      <!-- Modos livres em tela cheia -->
+      <button
+        type="button"
+        class="icon-btn mode-btn"
+        :class="{ on: route.name === 'afinador' }"
+        aria-label="Afinador em tela cheia"
+        title="Afinador em tela cheia"
+        @click="router.push('/afinador')"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v8a3 3 0 0 0 6 0V2M12 13v9M9 22h6" /></svg>
+      </button>
+      <button
+        type="button"
+        class="icon-btn mode-btn"
+        :class="{ on: route.name === 'metronomo' }"
+        aria-label="Metrônomo em tela cheia"
+        title="Metrônomo em tela cheia"
+        @click="router.push('/metronomo')"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10" /></svg>
       </button>
 
       <button
@@ -318,6 +343,7 @@ const SHORTCUTS: Array<[string, string]> = [
 .avatar.done { border-color: var(--ok); color: var(--ok-ink); }
 /* Atalho no botão do cabeçalho: neutro, o amarelo fica reservado ao estado ativo */
 .icon-btn kbd { color: var(--text-soft); }
+.icon-btn.mode-btn.on { color: var(--accent); border-color: var(--accent-line); background: var(--accent-tint); }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }
 .avatar img.loaded { opacity: 1; }
 .avatar.pending .avatar-initial { animation: avatar-pulse 1.4s ease-in-out infinite; }
