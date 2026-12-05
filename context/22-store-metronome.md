@@ -28,6 +28,17 @@ Adiciona suporte nativo a metrônomo acústico/digital para cantores e estudante
 - **Sincronização:** Opção `⏱️ Sinc` para ligar/desligar o metrônomo automaticamente junto com o timer ou rodar apenas o timer silencioso.
 - **Conclusão e Avanço:** Ao zerar o temporizador, emite callbacks que concluem o exercício ativo e acionam o auto-avanço na trilha de prática.
 
+### 2.1 Cadência (metrônomo de prática por card)
+- Vocabulário em `CONTEXT.md`. Substitui o antigo "Timer guiado de respiração" (`BreathTimer.vue`, removido): há um único relógio, o deste store.
+- `Exercise.cadence: CadenceConfig` (`bpm`, `beatsPerMeasure`, `seconds`, `repetitions`, `visualOnly?`) + `Exercise.instruction` (texto do que fazer). Funções puras em `src/lib/cadence.ts` (`clampCadence`, `breathToCadence`, `migrateExerciseCadence`, `CADENCE_TOOLTIP`).
+- `applyCadence(c)`: guarda snapshot (bpm, compasso, duração do timer, sync), aplica a Cadência e liga o sync. `releaseCadence()`: cancela timer/pausa entre repetições, para o áudio e restaura o snapshot. `StageView.vue` chama ambos ao trocar de card (ou editar a Cadência do card ativo) e no `onUnmounted`.
+- Repetições: `timerRepetitions` / `currentRepetition`; ao fim de cada repetição há pausa de 450 ms e recomeço; só a última dispara os `onTimerFinish` (conclusão + auto-avanço). Pausar preserva a repetição; `resetTimer` volta para 1.
+- `visualOnly`: silencia `playSoundAtTime` sem alterar o volume; o anel do `PracticeToolbar` pulsa a cada `beatTick`.
+- Ajustes manuais durante a Cadência não são persistidos em `localStorage`; `currentAsCadence()` alimenta o botão "Salvar como cadência do card" (modo edição).
+- UI: badge "Cadência" com tooltip (explica cadência musical e indica "Metrônomo de prática") e contador `rep. N/T` no `PracticeToolbar`; campos no `CardForm`.
+- Dados legados `breath` são convertidos na carga (`applyBreathGuide` em `routine.ts`).
+- Testes unitários: `src/lib/cadence.spec.ts`, `src/stores/metronome.spec.ts`, `src/stores/routine.spec.ts` (`npm run test:unit`).
+
 ### 3. Voice Coach (Voz Sintetizada Web Speech API)
 - **Avisos Vocais em Português:**
   - Fala `"Iniciando"` ao dar play no temporizador, metrônomo ou vídeo.

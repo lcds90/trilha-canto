@@ -24,6 +24,17 @@ export interface Exercise {
   videoUrl?: string // DEPRECATED
   videoDuration?: number // DEPRECATED
   completed: boolean
+  cadence?: CadenceConfig // Cadência: metrônomo de prática do card
+  instruction?: string    // Instrução do card (o que fazer durante a Cadência)
+  breath?: BreathTimerConfig // DEPRECATED — migrado para cadence + instruction na carga
+}
+
+export interface CadenceConfig {
+  bpm: number             // 30–260
+  beatsPerMeasure: number // 1–12
+  seconds: number         // duração de cada repetição, 2–600
+  repetitions: number     // 1–50
+  visualOnly?: boolean    // pulso sem som
 }
 
 export interface RoadmapNode {

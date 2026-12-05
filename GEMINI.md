@@ -91,6 +91,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - **Display Digital e Progresso:** Exibição clara de contagem regressiva `MM:SS` com barra de progresso dinâmica.
   - **Sincronização:** Opção de tocar o metrônomo durante a contagem (`⏱️ Sinc`) ou temporizador silencioso.
   - **Conclusão e Avanço Automático:** Ao zerar o tempo X, conclui automaticamente o exercício na rotina e avança para o próximo.
+- **Cadência (metrônomo de prática por card):** cada card pode guardar BPM, compasso, duração, repetições e modo só visual. Ao abrir o card a Cadência é aplicada ao metrônomo; ao sair, o estado anterior do usuário volta. Badge "Cadência" com tooltip explicativo e contador `rep. N/T` na barra de prática; o fim da última repetição conclui o card e avança. Substitui o antigo "Timer guiado de respiração" (a fase virou a instrução do card). Glossário em `CONTEXT.md`, detalhes em `context/22-store-metronome.md`.
 - **Voz Sintetizada (Voice Coach - Web Speech API pt-BR):**
   - Anuncia verbalmente `"Iniciando"` ao começar o temporizador, metrônomo ou vídeo.
   - Anuncia verbalmente `"Finalizado"` ao término do temporizador de prática ou ao final do vídeo de treino.
@@ -151,9 +152,10 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ```
 ├── CLAUDE.md                                # Roteador de contexto e guia operacional (Claude Code)
 ├── GEMINI.md                                # Visão consolidada do produto e regras globais
+├── CONTEXT.md                               # Glossário de domínio (Cadência, Repetição, Instrução do card)
 ├── context/                                 # Especificações modulares (01..24-*.md)
 └── src/
-    ├── lib/firebase.ts, ai.ts, celebrationSound.ts, dailyAdvice.ts, date.ts
+    ├── lib/firebase.ts, ai.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts
     ├── types/index.ts
     ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
     ├── composables/usePwa.ts, useVoiceCoach.ts, useAudioSynthesizer.ts, usePitchTracker.ts

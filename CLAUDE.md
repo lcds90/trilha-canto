@@ -11,6 +11,7 @@
 - `npm run type-check` — executa checagem estrita de tipos com `vue-tsc --build`.
 - `npm run lint` — executa `oxlint . --fix` seguido de `eslint . --fix --cache`.
 - `npm run build` — executa `type-check` e `vite build` (gerando bundle de produção + PWA).
+- `npm run test:unit` — executa os testes unitários Vitest (`src/**/*.spec.ts`).
 - `npm run test:e2e` — executa a suíte de testes end-to-end Playwright (`e2e/vue.spec.ts`).
 - `npm run format` — formata os arquivos em `src/` com Prettier.
 
@@ -50,7 +51,7 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 | **Estado (Pinia)** | `context/08-store-streak.md` | Ofensiva diária, recorde e histórico de 30 dias | Ao mexer em `src/stores/streak.ts` |
 | **Estado (Pinia)** | `context/09-store-ai-usage.md` | Controle local de cota/rate-limit da IA | Ao mexer em `src/stores/aiUsage.ts` |
 | **Estado (Pinia)** | `context/20-store-auth.md` | Autenticação Google e orquestração de sync ao logar | Ao mexer em `src/stores/auth.ts` |
-| **Estado (Pinia)** | `context/22-store-metronome.md` | Lookahead Web Audio, BPM, tap tempo, timer e `MetronomeWidget` | Ao mexer em `src/stores/metronome.ts` ou `src/components/MetronomeWidget.vue` |
+| **Estado (Pinia)** | `context/22-store-metronome.md` | Lookahead Web Audio, BPM, tap tempo, timer, Cadência por card e `MetronomeWidget` | Ao mexer em `src/stores/metronome.ts` ou `src/components/MetronomeWidget.vue` |
 | **Cena, UI & Design** | `context/11-component-roadmap-scene.md` | Mapa interativo GSAP + SVG Bezier, lista lateral e modo compacto | Ao mexer em `src/components/RoadmapScene.vue` |
 | **Cena, UI & Design** | `context/12-component-exercise-modal.md` | Modal de exercícios, mídias e análise com IA | Ao mexer em `src/components/ExerciseModal.vue` |
 | **Cena, UI & Design** | `context/13-component-player-controls.md` | Sidebar do player, modo de edição, atalhos e transporte | Ao mexer em `src/components/PlayerControls.vue` |

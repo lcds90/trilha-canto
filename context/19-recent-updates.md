@@ -130,3 +130,7 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - **Cobertura de Testes E2E (Playwright):**
   - Teste automatizado em `e2e/vue.spec.ts` validando o acionamento do overlay, presença do texto "Treino concluído 🎉🎈🎤", botões interativos e fechamento.
 
+## Cadência — metrônomo de prática por card (2026-12-04)
+- O "Timer guiado de respiração" (`BreathTimer.vue`) foi removido: um timer separado não servia para outras seções (ex.: Aquecimento vocal). No lugar, cada card pode ter uma **Cadência** (BPM, compasso, duração, repetições, só visual) aplicada ao metrônomo global; ao sair do card o metrônomo volta ao estado do usuário.
+- A antiga "fase" (inspiração, isometria, staccato, expiração) virou a **instrução do card** (texto), sem controlar tempo.
+- Detalhes em `context/22-store-metronome.md`; glossário em `CONTEXT.md`. Introduzido Vitest (`npm run test:unit`).
