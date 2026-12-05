@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useMetronomeStore } from '@/stores/metronome'
 import { usePlayerStore } from '@/stores/player'
 import { useRoutineStore } from '@/stores/routine'
 import { mainVideo } from '@/lib/media'
 import MetronomeWidget from '@/components/MetronomeWidget.vue'
+import { CADENCE_TOOLTIP } from '@/lib/cadence'
 
 const emit = defineEmits<{ (e: 'practice', ev: MouseEvent): void }>()
 
@@ -27,6 +28,26 @@ function practice(ev: MouseEvent) {
   emit('practice', ev)
 }
 
+// Pulso visual a cada batida (essencial no modo só visual da Cadência)
+const pulse = ref(false)
+let pulseTimeout: number | null = null
+watch(() => metronome.beatTick, () => {
+  pulse.value = true
+  if (pulseTimeout !== null) clearTimeout(pulseTimeout)
+  pulseTimeout = window.setTimeout(() => (pulse.value = false), 140)
+})
+
+onUnmounted(() => {
+  if (pulseTimeout !== null) clearTimeout(pulseTimeout)
+})
+
+const canSaveCadence = computed(() => !!playerStore.editingCardId && playerStore.editingCardId === playerStore.activeExercise?.id)
+function saveCadence() {
+  const node = playerStore.activeNode
+  const card = playerStore.activeExercise
+  if (node && card) routineStore.updateExercise(node.id, card.id, { cadence: metronome.currentAsCadence() })
+}
+
 function completeStage() {
   const node = playerStore.activeNode
   if (!node) return
@@ -42,11 +63,20 @@ function completeStage() {
       class="ring"
       :style="ringStyle"
       :aria-label="metronome.isTimerRunning ? 'Pausar timer' : 'Iniciar timer'"
-      :class="{ running: metronome.isTimerRunning }"
+      :class="{ running: metronome.isTimerRunning, pulse }"
       @click="metronome.toggleTimer()"
     >
       <span>{{ timerLabel }}</span>
     </button>
+
+    <div v-if="metronome.cadenceActive" class="cadence">
+      <span class="badge" tabindex="0" aria-describedby="cadence-tip">
+        Cadência <span aria-hidden="true">ⓘ</span>
+        <span id="cadence-tip" role="tooltip" class="tip-pop">{{ CADENCE_TOOLTIP }}</span>
+      </span>
+      <small class="rep">rep. {{ metronome.currentRepetition }}/{{ metronome.timerRepetitions }}</small>
+      <small v-if="metronome.visualOnly" class="rep">só visual</small>
+    </div>
 
     <div class="bpm">
       <button type="button" aria-label="Diminuir BPM" @click="metronome.incrementBpm(-1)">−</button>
@@ -73,6 +103,8 @@ function completeStage() {
     <button type="button" class="complete" :disabled="playerStore.activeNode?.completed" @click="completeStage">
       {{ playerStore.activeNode?.completed ? '✓ Etapa concluída' : 'Concluir etapa' }}
     </button>
+
+    <button v-if="canSaveCadence" type="button" class="save-cadence" @click="saveCadence">Salvar como cadência do card</button>
 
     <div v-if="showSettings" class="settings">
       <MetronomeWidget />
@@ -106,6 +138,13 @@ function completeStage() {
 .complete { height: 48px; padding: 0 16px; border-radius: 12px; background: transparent; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
 .complete:disabled { border-color: var(--ok); color: var(--ok); cursor: default; }
 .settings { flex-basis: 100%; }
+.ring.pulse { box-shadow: 0 0 0 4px rgba(255, 229, 0, 0.35); transition: box-shadow 60ms; }
+.cadence { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.cadence .badge { position: relative; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 13px; cursor: help; }
+.cadence .tip-pop { display: none; position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: rgba(8, 8, 22, 0.95); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-weight: 400; font-size: 13px; line-height: 1.4; }
+.cadence .badge:hover .tip-pop, .cadence .badge:focus .tip-pop { display: block; }
+.cadence .rep { font-size: 11px; color: var(--text-muted); }
+.save-cadence { height: 40px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px dashed var(--accent); color: var(--accent); font-size: 13px; }
 @media (max-width: 640px) {
   .bpm { border-right: 0; padding-right: 0; flex: 1; justify-content: flex-end; }
   .complete { flex: 1; }

@@ -23,10 +23,11 @@ describe('routine — migração para Cadência', () => {
     expect(ex.instruction).toBe("⚡ Staccato ('S')")
   })
 
-  it('rotina padrão já nasce sem breath', async () => {
+  it('rotina padrão já nasce com Cadência e sem breath', async () => {
     const { useRoutineStore } = await import('./routine')
-    const all = useRoutineStore().nodes.flatMap(n => n.exercises)
-    expect(all.some(e => e.breath)).toBe(false)
-    expect(all.find(e => e.id === 'resp-1')?.cadence?.seconds).toBe(5)
+    const nodes = useRoutineStore().nodes
+    expect(nodes[0]!.exercises).toHaveLength(5)
+    expect(nodes.flatMap(n => n.exercises).some(e => e.breath)).toBe(false)
+    expect(nodes[0]!.exercises.find(e => e.id === 'resp-1')?.cadence?.seconds).toBe(5)
   })
 })

@@ -4,9 +4,8 @@ import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import YouTubePlayer from '@/components/YouTubePlayer.vue'
-import BreathTimer from './BreathTimer.vue'
 import { MEDIA_LABEL, extraMedia, extractYouTubeId, formatTime, mainVideo } from '@/lib/media'
-import type { BreathTimerConfig, MediaItem } from '@/types'
+import type { MediaItem } from '@/types'
 
 const routineStore = useRoutineStore()
 const playerStore = usePlayerStore()
@@ -109,15 +108,6 @@ onUnmounted(() => {
   yt = null
 })
 
-// ============ TIMER DE RESPIRAÇÃO ============
-function updateBreath(patch: Partial<BreathTimerConfig>) {
-  if (!node.value || !card.value?.breath) return
-  routineStore.updateExercise(node.value.id, card.value.id, { breath: { ...card.value.breath, ...patch } })
-}
-function onBreathFinished() {
-  if (node.value && card.value) routineStore.toggleExercise(node.value.id, card.value.id, true)
-}
-
 // ============ MARCADORES ============
 function addTimestampNow() {
   if (!node.value || !card.value) return
@@ -140,7 +130,7 @@ function openMedia(m: MediaItem) {
 
 <template>
   <div v-if="card" class="detail">
-    <BreathTimer v-if="card.breath" :key="card.id" :config="card.breath" @update="updateBreath" @finished="onBreathFinished" />
+    <p v-if="card.instruction" class="instruction">{{ card.instruction }}</p>
 
     <!-- CARD DE VÍDEO -->
     <template v-if="isVideo">
@@ -285,6 +275,7 @@ function openMedia(m: MediaItem) {
 .rich { font-size: 15px; line-height: 1.6; color: var(--text-soft); }
 .rich :deep(p) { margin: 0 0 .5em; }
 .rich :deep(ul), .rich :deep(ol) { padding-left: 1.3em; margin: 0 0 .5em; }
+.instruction { margin: 0 0 12px; display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
 .tip { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #1F1C0A; border: 1px solid #4A400F; color: #FDE68A; font-size: 14px; }
 .dialog-backdrop { position: fixed; inset: 0; background: rgba(4,5,12,.8); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
 .lightbox { max-width: min(900px, 100%); display: flex; flex-direction: column; gap: 10px; align-items: center; color: var(--text-soft); }

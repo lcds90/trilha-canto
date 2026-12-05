@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import gsap from 'gsap'
 import { usePlayerStore } from '@/stores/player'
 import { useRoutineStore } from '@/stores/routine'
@@ -131,6 +131,18 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+// ============ CADÊNCIA ============
+// Ao trocar de card: devolve o metrônomo ao estado do usuário e aplica a Cadência do novo card (se houver)
+watch(
+  () => playerStore.activeExercise?.id,
+  () => {
+    metronome.releaseCadence()
+    const cadence = playerStore.activeExercise?.cadence
+    if (cadence) metronome.applyCadence(cadence)
+  },
+  { immediate: true },
+)
+
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   metronome.onTimerFinish(handleTimerFinished)
@@ -138,6 +150,7 @@ onMounted(() => {
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown)
   metronome.removeTimerFinishListener(handleTimerFinished)
+  metronome.releaseCadence()
 })
 </script>
 
