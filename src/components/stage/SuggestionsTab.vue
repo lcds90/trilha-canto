@@ -49,6 +49,8 @@ function add(v: SuggestedVideo) {
 
 <template>
   <section class="sugg" aria-label="Sugestões de vídeos para esta etapa">
+    <!-- Teleportado para o bloco fixo do StageView: "Canais" segue visível ao rolar, como o cabeçalho da Rotina -->
+    <Teleport defer to="#list-sticky-head">
     <details v-if="stageChannels.length" class="channels" :open="channelsOpen" @toggle="channelsOpen = ($event.target as HTMLDetailsElement).open">
       <summary>
         <span>Canais · {{ stageChannels.length }}</span>
@@ -64,6 +66,7 @@ function add(v: SuggestedVideo) {
         </li>
       </ul>
     </details>
+    </Teleport>
     <p v-if="daily?.stale && list.length" class="stale">Sugestões de {{ daily.day.split('-').reverse().join('/') }} · as de hoje ainda não saíram</p>
     <ul v-if="list.length">
       <li v-for="v in list" :key="v.videoId" class="item">
@@ -97,7 +100,8 @@ function add(v: SuggestedVideo) {
 .channels summary::-webkit-details-marker { display: none; }
 .channels .chev { transition: transform .2s; }
 .channels[open] .chev { transform: rotate(180deg); }
-.ch-list { list-style: none; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 2px; }
+/* Aberto, o bloco fixo não pode engolir a tela: a lista de canais rola por dentro */
+.ch-list { max-height: min(240px, 35dvh); overflow-y: auto; overscroll-behavior: contain; list-style: none; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 2px; }
 .ch-list a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; border-radius: 8px; color: var(--text-strong); font-size: var(--fs-body); font-weight: 600; text-decoration: none; }
 .ch-list a:hover { background: var(--surface-2); }
 .ch-list img { width: 28px; height: 28px; border-radius: 50%; flex: none; }
@@ -107,7 +111,8 @@ function add(v: SuggestedVideo) {
 .ch-link:hover { color: var(--text-strong); }
 @media (prefers-reduced-motion: reduce) { .channels .chev { transition: none; } }
 .stale { font-size: var(--fs-caption); color: var(--text-muted); }
-ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+/* Grade fluida: com a lista larga (desktop) os cards se reorganizam em colunas */
+ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; align-items: start; }
 .item { padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); display: flex; flex-direction: column; gap: 10px; }
 .thumb { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 16/9; background: var(--surface-2); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }

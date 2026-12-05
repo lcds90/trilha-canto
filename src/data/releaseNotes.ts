@@ -13,6 +13,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.20.0',
+    date: '2026-12-05',
+    items: [
+      'As abas Rotina e Sugestões e o cabeçalho da lista ficam sempre visíveis enquanto você rola os exercícios.',
+      'A dica do dia agora fica no ícone de lâmpada ao lado do nome da etapa: toque quando quiser ver.',
+      'No computador, arraste a borda da lista de exercícios para deixá-la mais larga ou mais estreita; os cards se reorganizam sozinhos.',
+    ],
+  },
+  {
     version: '1.19.0',
     date: '2026-12-05',
     items: [

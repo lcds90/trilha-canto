@@ -105,6 +105,8 @@ function onDrop(i: number) {
 
 <template>
   <section class="card-list" :class="{ editing }" aria-label="Exercícios da etapa">
+    <!-- Teleportado para o bloco fixo do StageView (abas + cabeçalho com o mesmo fundo/blur) -->
+    <Teleport defer to="#list-sticky-head">
     <div class="head">
       <h2 v-if="editing" class="mode-label"><span class="dot" aria-hidden="true"></span>Editando rotina</h2>
       <h2 v-else>Exercícios · {{ cards.length }}</h2>
@@ -115,6 +117,7 @@ function onDrop(i: number) {
         </button>
       </div>
     </div>
+    </Teleport>
 
     <ul>
       <li
@@ -178,7 +181,8 @@ h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercas
 .card-list.editing .card { border-style: dashed; border-color: var(--accent-line); }
 .card-list.editing .card.selected { border-style: solid; border-color: var(--accent); }
 .btn-new { white-space: nowrap; height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
-ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+/* Grade fluida: com a lista larga (desktop) os cards se reorganizam em colunas */
+ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; align-items: start; }
 .card {
   padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-soft);
   transition: border-color .15s, background .15s, opacity .15s;

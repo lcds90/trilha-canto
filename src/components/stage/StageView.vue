@@ -49,6 +49,41 @@ const done = computed(() => node.value?.exercises.filter(e => e.completed).lengt
 // Lista aberta por padrão; navegar pelas setas reabre se estiver recolhida
 const listOpen = ref(true)
 
+// ============ LARGURA DA LISTA (só desktop) ============
+// Arrastar a alça (ou setas do teclado) redimensiona a coluna; os cards se reorganizam em grade.
+const LIST_MIN = 300
+const LIST_MAX = 640
+const LIST_DEFAULT = 360
+const clampW = (w: number) => Math.round(Math.min(LIST_MAX, Math.max(LIST_MIN, w)))
+const listWidth = ref(clampW(Number(localStorage.getItem('stage-list-width')) || LIST_DEFAULT))
+const resizing = ref(false)
+watch(listWidth, w => localStorage.setItem('stage-list-width', String(w)))
+function startResize(e: PointerEvent) {
+  const startX = e.clientX
+  const startW = listWidth.value
+  const el = e.currentTarget as HTMLElement
+  el.setPointerCapture(e.pointerId)
+  resizing.value = true
+  const move = (ev: PointerEvent) => { listWidth.value = clampW(startW + ev.clientX - startX) }
+  const up = () => {
+    resizing.value = false
+    el.removeEventListener('pointermove', move)
+    el.removeEventListener('pointerup', up)
+    el.removeEventListener('pointercancel', up)
+  }
+  el.addEventListener('pointermove', move)
+  el.addEventListener('pointerup', up)
+  el.addEventListener('pointercancel', up)
+}
+function resizeKey(e: KeyboardEvent) {
+  const step = e.shiftKey ? 80 : 24
+  const map: Record<string, number> = { ArrowLeft: listWidth.value - step, ArrowRight: listWidth.value + step, Home: LIST_MIN, End: LIST_MAX }
+  if (!(e.key in map)) return
+  e.preventDefault()
+  e.stopPropagation() // não dispara os atalhos globais de setas
+  listWidth.value = clampW(map[e.key]!)
+}
+
 // ============ MODO DE EDIÇÃO DA ROTINA ============
 const locked = computed(() => playerStore.routineEditing && !playerStore.editingCardId)
 // Ao entrar no modo: abre a lista (mobile) e rola até ela, para o usuário cair direto no contexto de edição
@@ -269,7 +304,7 @@ onUnmounted(() => {
       </div>
       <Transition name="title-fade" mode="out-in">
       <div :key="node.id" class="head-center">
-        <h1 class="stage-title"><span class="stage-num" :class="{ done: node.completed }" aria-hidden="true">{{ nodeIndex + 1 }}</span><span>{{ node.title }}</span></h1>
+        <h1 class="stage-title"><span class="stage-num" :class="{ done: node.completed }" aria-hidden="true">{{ nodeIndex + 1 }}</span><span>{{ node.title }}</span><DailyAdvice v-if="!playerStore.routineEditing" /></h1>
         <div class="progress">
           <div class="progress-txt"><span>{{ done }} concluídos</span></div>
           <ol v-if="total" class="segs" aria-label="Exercícios da etapa">
@@ -299,21 +334,42 @@ onUnmounted(() => {
         <span>{{ listOpen ? 'Recolher exercícios' : `Ver todos os exercícios (${total})` }}</span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
-      <div id="stage-list" class="col-list" :class="{ open: listOpen }">
+      <div id="stage-list" class="col-list" :class="{ open: listOpen }" :style="{ '--list-w': `${listWidth}px` }">
+        <!-- Abas + cabeçalho da lista num único bloco fixo: um só fundo com blur, os cards passam por baixo.
+             O cabeçalho do CardList é teleportado para #list-sticky-head. -->
+        <div class="list-sticky">
         <div v-if="!playerStore.routineEditing" class="stage-tabs" role="tablist" aria-label="Conteúdo da etapa">
           <button id="tab-routine" type="button" role="tab" :aria-selected="!showSuggestions" aria-controls="panel-stage" @click="stageTab = 'routine'">Rotina</button>
           <button id="tab-sugg" type="button" role="tab" :aria-selected="showSuggestions" aria-controls="panel-stage" @click="stageTab = 'suggestions'">
             Sugestões<span v-if="suggCount" class="tab-badge" :aria-label="`${suggCount} novas`">{{ suggCount }}</span>
           </button>
         </div>
+        <div id="list-sticky-head"></div>
+        </div>
         <div id="panel-stage" role="tabpanel" :aria-labelledby="showSuggestions ? 'tab-sugg' : 'tab-routine'" class="stage-panel">
           <SuggestionsTab v-if="showSuggestions" />
           <template v-else>
             <CardList @completed="onCardCompleted" />
-            <DailyAdvice v-if="!playerStore.routineEditing" />
           </template>
         </div>
       </div>
+
+      <div
+        class="list-resizer"
+        :class="{ active: resizing }"
+        role="separator"
+        tabindex="0"
+        aria-orientation="vertical"
+        aria-controls="stage-list"
+        aria-label="Largura da lista de exercícios"
+        :aria-valuemin="LIST_MIN"
+        :aria-valuemax="LIST_MAX"
+        :aria-valuenow="listWidth"
+        title="Arraste para ajustar a largura · duplo clique restaura"
+        @pointerdown.prevent="startResize"
+        @keydown="resizeKey"
+        @dblclick="listWidth = LIST_DEFAULT"
+      ><span class="grip" aria-hidden="true"></span></div>
 
       <section class="col-main" :class="{ locked }">
         <button
@@ -385,6 +441,16 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chev { font-size: 22px; flex: none; }
 .cols { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+/* Abas e cabeçalho da lista ficam presos no topo enquanto a lista rola: um bloco só,
+   fundo translúcido com blur para os cards não "vazarem" por trás. */
+.list-sticky {
+  position: sticky; top: 0; z-index: 3; display: flex; flex-direction: column; gap: 10px;
+  padding: 0 0 10px;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line-3);
+}
+#list-sticky-head:empty { display: none; }
 .stage-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .stage-tabs button { flex: 1; min-height: 40px; border-radius: 9px; background: transparent; border: 0; color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .stage-tabs button[aria-selected="true"] { background: var(--accent-tint); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -408,6 +474,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .module summary { cursor: pointer; padding: 14px 16px; min-height: 44px; font-weight: 600; color: var(--purple-soft); list-style-position: inside; }
 .module-body { padding: 0 12px 12px; }
 .mobile-bar { display: none; }
+.list-resizer { display: none; }
 
 /* Trilha segmentada + lista recolhível: mobile-first; no desktop a trilha fica mais baixa e a lista volta às duas colunas.
    Não há barra contínua de %: a etapa conclui com 1 card, então nada sugere "complete todos". */
@@ -434,6 +501,24 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   .seg { height: 20px; }
   .progress-txt { margin-bottom: 6px; }
   .col-list:not(.open) { display: flex; }
+  /* Largura ajustável pela alça; gap das colunas cai porque a alça ocupa o vão */
+  .cols { gap: 0; flex-wrap: nowrap; }
+  /* Teto duplo: 640px e metade da área, para a prática nunca ficar espremida em telas menores */
+  .col-list { flex: 0 0 min(var(--list-w, 360px), 50%); max-width: none; }
+  .col-main { flex: 1 1 0; }
+  .list-resizer {
+    display: flex; justify-content: center; flex: none; width: 20px; align-self: flex-start;
+    position: sticky; top: 0; height: calc(100dvh - 64px - 52px);
+    cursor: col-resize; touch-action: none; border-radius: 8px; outline: none;
+  }
+  .list-resizer .grip {
+    width: 2px; height: 100%; border-radius: 2px; background: var(--line-3);
+    transition: background .15s, width .15s;
+  }
+  .list-resizer:hover .grip, .list-resizer.active .grip { width: 4px; background: var(--accent); }
+  .list-resizer:focus-visible .grip { width: 4px; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+  .stage:has(.list-resizer.active) { cursor: col-resize; user-select: none; }
+
   /* Lista longa rola sozinha: a prática (player) nunca sai de vista */
   .col-list {
     position: sticky; top: 0; align-self: flex-start;
@@ -480,7 +565,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
     .mb-arrow, .mb-check { width: 42px; }
     .mb-play { gap: 10px; padding: 0 12px; }
   }
-  /* Prática primeiro, lista depois, dica por último (dica vive dentro da coluna da lista) */
+  /* Prática primeiro, lista depois (a dica do dia virou popover ao lado do título) */
   .cols { flex-direction: column; align-items: stretch; }
   .col-main { order: -1; flex: none; }
   /* Em edição, a lista vem primeiro e a prática esmaecida desce */

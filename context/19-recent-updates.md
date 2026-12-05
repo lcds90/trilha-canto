@@ -2,6 +2,11 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Lista da etapa: bloco fixo, dica em popover e largura ajustável (2026-12-05)
+- **Bloco fixo (`StageView .list-sticky`):** abas Rotina | Sugestões + cabeçalho da lista num único bloco `position: sticky` com fundo translúcido (`--bg` 82%) e `backdrop-filter: blur(12px)`. O cabeçalho do `CardList` ("Exercícios · N" / "Editar rotina") e o "Canais" do `SuggestionsTab` são levados para `#list-sticky-head` via `<Teleport defer>`. A lista de canais aberta rola por dentro (`max-height: min(240px, 35dvh)`).
+- **Dica do dia (`DailyAdvice.vue`):** saiu do pé da lista e virou botão-lâmpada ao lado do título da etapa que abre um popover nativo (`popover`/`popovertarget`, posicionado em JS sob o botão). A dica só é buscada ao abrir (no máximo uma vez por etapa), economizando cota da IA; fecha ao trocar de etapa. Oculta no modo de edição.
+- **Largura da lista (desktop ≥901px):** alça `.list-resizer` (`role="separator"`, arrastar, setas ±24px / Shift ±80px, Home/End, duplo clique restaura) entre lista e prática. Largura 300–640px (padrão 360), salva em `localStorage` `stage-list-width`, e nunca acima de 50% da área. Cards de `CardList` e `SuggestionsTab` em grade `auto-fill, minmax(260px, 1fr)`.
+
 ## Release notes no app — "Novidades" (2026-12-05)
 Item **Novidades** no menu da conta (antes de "Sair") abre `ReleaseNotesModal.vue` (tela cheia, mesmo padrão do `CuratorPanel`), listando `RELEASE_NOTES` de `src/data/releaseNotes.ts` com a versão atual (`__APP_VERSION__`) destacada. Após uma atualização, se houver nota para a nova versão, o modal abre sozinho uma vez e o item mostra um ponto amarelo até ser visto (`localStorage` `trilha-canto-seen-version`); na primeira instalação não abre.
 
@@ -168,7 +173,7 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - **Escala tipográfica por tokens** `--fs-*` aplicada em todos os componentes; novos tokens `--fs-display` (42px), `--fs-display-sm` (30px) e `--fs-readout` (24px), registrados no `DESIGN.md`.
 - **Leituras de prática maiores (Readout Rule):** anel do timer 96px (80px no mobile), BPM 30px, repetição em Space Grotesk; algarismos tabulares.
 - **One Light Rule aplicada:** "Concluir etapa", badge Cadência, "+ Marcar", "+ Adicionar mídia", "Salvar cadência", percentual de progresso e "Voz" ficaram neutros.
-- **Layout do `StageView`:** título da etapa em uma linha (coluna central até 600px); "Dica do dia" movida para o pé da coluna da lista (`.col-list` agora envolve `CardList` + `DailyAdvice`).
+- **Layout do `StageView`:** título da etapa em uma linha (coluna central até 600px); "Dica do dia" movida para o pé da coluna da lista (depois virou popover ao lado do título; ver seção "Lista da etapa").
 - **`PracticeToolbar` em duas linhas:** grupo de leituras centralizado (anel, Cadência, divisor, BPM) e linha de ações (Praticar largo + Concluir etapa).
 - **Ícones SVG** no Praticar/Pausar e no badge Cadência (sem glifos Unicode); hover no Concluir; scrollbar temática.
 - **Movimento:** anel acende com brilho amarelo ao iniciar a prática, pulso de batida usa o amarelo atual, BPM reage a cada mudança, feedback de toque nos botões; caminho `prefers-reduced-motion`.
