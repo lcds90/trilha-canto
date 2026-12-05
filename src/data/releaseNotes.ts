@@ -13,6 +13,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '1.21.0',
+    date: '2026-12-05',
+    items: [
+      'No computador, a tela de prática cabe inteira na janela: só a lista de exercícios rola, e o vídeo se ajusta ao espaço que sobra.',
+      'Anotações, marcadores, metrônomo e afinador ficam em painéis ao lado do vídeo: arraste pela alça (ou use as setas) para escolher a ordem, e recolha os que não usa. O app lembra do seu jeito.',
+    ],
+  },
+  {
     version: '1.20.0',
     date: '2026-12-05',
     items: [

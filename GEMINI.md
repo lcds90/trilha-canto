@@ -43,6 +43,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - Nova versão disponível bloqueia o app com a `ForceUpdateScreen` em tela cheia (sem "Depois"), assim que player e metrônomo param; toast em `App.vue` só para aviso de prontidão offline.
 
 ### Responsividade Móvel e Bottom Sheet
+- **Área de prática (`stage/CardDetail.vue`):** No desktop a etapa cabe na janela sem scroll de página. À esquerda fica o palco fixo (cabeçalho do card com Editar, Praticar e o vídeo/foto); à direita, painéis reordenáveis e recolhíveis (`stage/PanelFrame.vue`): Metrônomo (timer, Cadência, BPM), Anotações, Marcadores, Mídias e Afinador. Ordem e recolhidos ficam em `localStorage` (`trilha-canto-practice-panels:v1`, via `usePanelLayout.ts`), um layout para todos os cards. No mobile (≤ 900px) a pilha original é mantida.
 - **Trilha da Etapa (`stage/StageMap.vue`):** No desktop, a trilha (mapa animado em `stage/StageMapPath.vue`) pode ser recolhida para um trilho fino de 64px pelo botão "Recolher trilha"; a preferência fica em `localStorage` (`trilha-canto-map-collapsed`, via `useMapCollapsed.ts`). Em ≤ 900px vira uma faixa compacta (setas de etapa + botão "Ver trilha completa") que abre a trilha animada num bottom sheet (Esc/backdrop/escolher etapa fecham). O cabeçalho da etapa (`stage/StageView.vue`) mostra pílulas "‹ etapa anterior" / "próxima etapa ›" (máx. 220px) com título e progresso centralizados; as pílulas somem em ≤ 900px.
 - **Bottom Sheet Dinâmico (`App.vue`):** Em telas estreitas (≤ 768px), o layout converte-se para vertical e a sidebar vira um bottom sheet deslizante com alça de toque (`.sheet-handle`). Alterna suavemente entre modo meia-tela (`half`, 58vh) e tela cheia (`full`, 100dvh - 110px) via clique ou swipe vertical.
 - **Detecção de Orientação:** Em smartphones em paisagem (landscape), preserva a visualização lado a lado sem distorção.
@@ -190,7 +191,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
     ├── types/index.ts
     ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades)
     ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts
+    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts
     ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
     ├── App.vue, main.ts, router/index.ts
 ```

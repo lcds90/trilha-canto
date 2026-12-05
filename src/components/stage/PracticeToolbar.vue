@@ -7,6 +7,14 @@ import { usePractice } from '@/composables/usePractice'
 import MetronomeWidget from '@/components/MetronomeWidget.vue'
 import { CADENCE_TOOLTIP } from '@/lib/cadence'
 
+/**
+ * section: 'all' = barra completa (mobile / edição); no desktop a barra se divide em
+ * 'head' (cabeçalho do card + Praticar, fixo no palco) e 'meters' (timer, Cadência e BPM, painel reordenável).
+ */
+const props = withDefaults(defineProps<{ section?: 'all' | 'head' | 'meters' }>(), { section: 'all' })
+const showHead = computed(() => props.section !== 'meters')
+const showMeters = computed(() => props.section !== 'head')
+
 const emit = defineEmits<{ (e: 'practice', ev: MouseEvent): void }>()
 
 const metronome = useMetronomeStore()
@@ -50,14 +58,15 @@ function saveCadence() {
 </script>
 
 <template>
-  <div class="toolbar" :class="{ expanded: showSettings }">
-    <div v-if="card" class="card-head">
+  <div class="toolbar" :class="[`section-${section}`, { expanded: showSettings }]">
+    <div v-if="card && showHead" class="card-head">
       <div class="card-head-text">
         <h2>{{ card.name }}</h2>
         <p v-if="card.instruction" :key="card.instruction" class="instruction" :class="{ done: playerStore.activeNode?.completed }"><span class="ins-label">Instrução:</span> {{ card.instruction }}</p>
       </div>
       <button type="button" class="btn-ghost" @click="playerStore.editingCardId = card.id">Editar</button>
     </div>
+    <template v-if="showMeters">
     <button
       type="button"
       class="ring"
@@ -97,8 +106,10 @@ function saveCadence() {
       </button>
     </div>
 
-    <span class="row-break" aria-hidden="true"></span>
-    <button type="button" class="practice" :class="{ again: card?.completed && !practicing }" @click="practice">
+    </template>
+
+    <span v-if="section === 'all'" class="row-break" aria-hidden="true"></span>
+    <button v-if="showHead" type="button" class="practice" :class="{ again: card?.completed && !practicing }" @click="practice">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path v-if="practicing" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
         <path v-else d="M8 5v14l11-7z" />
@@ -106,15 +117,21 @@ function saveCadence() {
       {{ practicing ? 'Pausar' : card?.completed ? 'Praticar novamente' : 'Praticar' }}
     </button>
 
+    <template v-if="showMeters">
     <button v-if="canSaveCadence" type="button" class="save-cadence" @click="saveCadence">Salvar como cadência do card</button>
 
     <div v-if="showSettings" class="settings">
       <MetronomeWidget />
     </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
+/* Painel de timer/BPM: a moldura vem do PanelFrame */
+.toolbar.section-meters { padding: 0; border: 0; border-radius: 0; background: transparent; justify-content: center; gap: 10px; }
+.section-meters .bpm { margin: 0; padding-left: 0; border-left: 0; flex-wrap: wrap; justify-content: center; }
+.section-meters .ring { margin: 0; }
 .toolbar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px;
   background: var(--surface-0); border: 1px solid var(--line-3);

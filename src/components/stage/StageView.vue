@@ -381,17 +381,16 @@ onUnmounted(() => {
         ><span class="lock-hint">Editando a rotina · toque aqui ou em Pronto para voltar</span></button>
         <!-- inert: no modo de edição, nada aqui recebe foco por Tab nem leitor de tela -->
         <div class="main-inner" :inert="locked">
-        <PracticeToolbar class="toolbar-desktop" @practice="onPractice" />
-
-        <CardForm v-if="playerStore.editingCardId" :key="playerStore.editingCardId" />
-        <CardDetail v-else-if="playerStore.activeExercise" />
-
-        <details v-if="node.id === 'vocalizes'" class="module">
-          <summary>Afinador e vocalizes (microfone)</summary>
-          <div class="module-body">
-            <VocalizePitchModule />
-          </div>
-        </details>
+        <template v-if="playerStore.editingCardId">
+          <PracticeToolbar class="toolbar-desktop" @practice="onPractice" />
+          <CardForm :key="playerStore.editingCardId" />
+        </template>
+        <!-- O CardDetail organiza o palco (toolbar + vídeo) e os painéis reordenáveis, incluindo o afinador -->
+        <CardDetail v-else-if="playerStore.activeExercise">
+          <template #toolbar="{ section }"><PracticeToolbar class="toolbar-desktop" :section="section" @practice="onPractice" /></template>
+          <template v-if="node.id === 'vocalizes'" #tuner><VocalizePitchModule /></template>
+        </CardDetail>
+        <PracticeToolbar v-else class="toolbar-desktop" @practice="onPractice" />
         </div>
       </section>
     </div>
@@ -525,6 +524,16 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
     max-height: calc(100dvh - 64px - 52px); overflow-y: auto; overscroll-behavior: contain;
     padding-right: 4px; scrollbar-gutter: stable;
   }
+  /* Palco preso à altura da janela: só a lista e a área de prática rolam */
+  .stage { overflow: hidden; min-height: 0; padding-bottom: 24px; }
+  .cols { flex: 1; min-height: 0; align-items: stretch; }
+  .col-list { position: static; align-self: stretch; max-height: none; min-height: 0; }
+  .list-resizer { position: static; align-self: stretch; height: auto; }
+  .col-main { min-height: 0; }
+  /* Sem scroll: o conteúdo encaixa na altura (o vídeo do CardDetail estica/encolhe).
+     overflow auto fica só como rede de segurança para cartões com muitos marcadores/mídias. */
+  .main-inner { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .main-inner::-webkit-scrollbar { display: none; }
 }
 
 @media (max-width: 900px) {

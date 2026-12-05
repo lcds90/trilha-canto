@@ -2,6 +2,12 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Prática em tela cheia e painéis reordenáveis (2026-12-05)
+- **Sem scroll de página (desktop ≥901px):** `.stage` fica `overflow: hidden` na altura do `.app-body`; `.cols`/`.col-list`/`.col-main`/`.main-inner` em cadeia flex com `min-height: 0`. A lista rola sozinha (não é mais `sticky`); `.main-inner` mantém `overflow-y: auto` só como rede de segurança, com scrollbar oculta. Mobile (≤900px) inalterado.
+- **Palco fixo + coluna de apoio (`CardDetail.vue`):** grade `1fr | clamp(260px, 30%, 380px)`. Esquerda: `PracticeToolbar section="head"` (cabeçalho do card, Editar, Praticar) + vídeo (`flex: 1`, mín. 200px) + barra de progresso, ou foto de referência. Direita: painéis `metronome` (`PracticeToolbar section="meters"`: timer, Cadência, BPM, ajustes), `notes`, `markers` (só vídeo), `media` (só foto) e `tuner` (slot, só na etapa vocalizes). Entre 901–1200px o cabeçalho ocupa a largura toda e vídeo/painéis dividem a linha de baixo. No mobile `.stage-col`/`.aside` viram `display: contents` e a barra segue inteira (`section="all"`), na ordem antiga.
+- **`PanelFrame.vue`:** moldura com alça (arraste por Pointer Events; `Alt+↑/↓` no teclado), setas ↑/↓ visíveis no hover/foco, botão recolher; cabeçalho nunca encolhe. Anúncio `aria-live` da nova posição.
+- **`usePanelLayout.ts`:** singleton com `{ order, collapsed }` em `localStorage` `trilha-canto-practice-panels:v1` (um layout para todos os cards); `normalize` descarta IDs inválidos e acrescenta novos no fim; `step` troca só entre painéis visíveis. "Restaurar ordem padrão" aparece quando o layout difere do padrão.
+
 ## Lista da etapa: bloco fixo, dica em popover e largura ajustável (2026-12-05)
 - **Bloco fixo (`StageView .list-sticky`):** abas Rotina | Sugestões + cabeçalho da lista num único bloco `position: sticky` com fundo translúcido (`--bg` 82%) e `backdrop-filter: blur(12px)`. O cabeçalho do `CardList` ("Exercícios · N" / "Editar rotina") e o "Canais" do `SuggestionsTab` são levados para `#list-sticky-head` via `<Teleport defer>`. A lista de canais aberta rola por dentro (`max-height: min(240px, 35dvh)`).
 - **Dica do dia (`DailyAdvice.vue`):** saiu do pé da lista e virou botão-lâmpada ao lado do título da etapa que abre um popover nativo (`popover`/`popovertarget`, posicionado em JS sob o botão). A dica só é buscada ao abrir (no máximo uma vez por etapa), economizando cota da IA; fecha ao trocar de etapa. Oculta no modo de edição.
