@@ -70,7 +70,7 @@ function completeStage() {
     <div v-if="card" class="card-head">
       <div class="card-head-text">
         <h2>{{ card.name }}</h2>
-        <p v-if="card.instruction" :key="card.instruction" class="instruction"><span class="ins-label">Instrução:</span> {{ card.instruction }}</p>
+        <p v-if="card.instruction" :key="card.instruction" class="instruction" :class="{ done: playerStore.activeNode?.completed }"><span class="ins-label">Instrução:</span> {{ card.instruction }}</p>
       </div>
       <button type="button" class="btn-ghost" @click="playerStore.editingCardId = card.id">Editar</button>
     </div>
@@ -114,12 +114,12 @@ function completeStage() {
     </div>
 
     <span class="row-break" aria-hidden="true"></span>
-    <button type="button" class="practice" @click="practice">
+    <button type="button" class="practice" :class="{ again: card?.completed && !practicing }" @click="practice">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path v-if="practicing" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
         <path v-else d="M8 5v14l11-7z" />
       </svg>
-      {{ practicing ? 'Pausar' : 'Praticar' }}
+      {{ practicing ? 'Pausar' : card?.completed ? 'Praticar novamente' : 'Praticar' }}
     </button>
     <button type="button" class="complete" :disabled="playerStore.activeNode?.completed" @click="completeStage">
       {{ playerStore.activeNode?.completed ? '✓ Etapa concluída' : 'Concluir etapa' }}
@@ -161,6 +161,8 @@ function completeStage() {
 .bpm .cfg { color: var(--text-soft); display: flex; align-items: center; justify-content: center; }
 .practice { flex: 1; min-width: 160px; height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: var(--fs-lead); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .practice:hover { filter: brightness(1.06); }
+/* Card já concluído: verde em vez de amarelo, mesmo peso visual */
+.practice.again { background: var(--ok); color: var(--on-accent); }
 .complete:hover:not(:disabled) { border-color: var(--text-muted); }
 .complete { height: 48px; padding: 0 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font-weight: 700; font-size: var(--fs-body); }
 .complete:disabled { border-color: var(--ok); color: var(--ok-ink); cursor: default; }
@@ -173,6 +175,7 @@ function completeStage() {
 .card-head h2 { margin: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: var(--fs-lead); line-height: 1.25; color: var(--text-strong); }
 .card-head .btn-ghost { flex: none; height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); font-size: var(--fs-label); }
 .instruction { margin: 4px 0 0; overflow-wrap: anywhere; font-family: var(--font-display); color: var(--accent-ink); font-weight: 700; font-size: var(--fs-title); line-height: 1.3; animation: instr-in .18s ease-out; }
+.instruction.done { color: var(--ok-ink); }
 .instruction .ins-label { display: block; margin-bottom: 2px; font-size: var(--fs-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
 @keyframes instr-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (min-width: 641px) {

@@ -182,3 +182,10 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - **Lista de cards:** a linha secundária mostra a duração (`cardDuration` em `src/lib/media.ts`): duração do vídeo principal em cards de vídeo, senão a Cadência somada (`seconds × repetitions`). Se não houver nenhuma das duas, a linha fica vazia. Saiu o "Foto + N mídias" dos cards de mídia.
 - **Removido `durationLabel`** (campo "Duração" digitado no `CardForm`), que não era usado. Dados antigos com o campo são ignorados.
 - **CardForm — Cadência sempre visível:** os campos da Cadência aparecem mesmo com o checkbox desmarcado; nesse caso ficam desabilitados exibindo `-` (`<fieldset :disabled>`) e o card salva sem `cadence`.
+
+## Etapa selecionada concluída em verde
+- Quando a etapa ativa já está concluída, os destaques de "selecionado" passam do amarelo (`--accent`) para o verde (`--ok`) sem perder ênfase: nó do mapa com aro duplo e halo `glowOk`, `.stage-num.done`, `.seg.done.current`, `.card.selected.done`, `.instruction.done`, `.advice-title.done`, `.avatar.done` e `AppLogo` com prop `done`.
+- Foco de teclado dentro de card concluído usa verde escuro `#15803D`.
+- Botão Praticar (desktop e barra mobile) vira "Praticar novamente" em verde quando o card já foi feito.
+- `.btn-new` e `.btn-edit` (inclusive "Pronto") ficaram neutros; a tecla `H` do cabeçalho deixou de ser amarela.
+

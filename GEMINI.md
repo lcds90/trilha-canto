@@ -55,6 +55,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Câmera centraliza suavemente no exercício ativo via GSAP (eixo Y)
 - É possível arrastar para navegar pelo mapa livremente
 - Cores dinâmicas: Verde (concluído), Amarelo (em progresso), Opaco (inativo)
+- **Etapa selecionada já concluída:** tudo que seria amarelo de "ativo" vira verde mantendo o destaque — nó do mapa (`StageMapPath`), número da etapa, segmento atual, card selecionado (foco do teclado em verde escuro `#15803D`), instrução, título da Dica do dia, avatar e logo do cabeçalho (`AppLogo` prop `done`). O botão vira "Praticar novamente" em verde. "Editar rotina"/"Pronto"/"+ Novo" são neutros (amarelo reservado ao estado ativo).
 - A cada seção, uma lista contextual (`.exercise-side-list`) é exibida com os exercícios pertencentes
 
 ### Gestão de Exercícios (Modo de Edição)

@@ -239,7 +239,7 @@ onUnmounted(() => {
       </div>
       <Transition name="title-fade" mode="out-in">
       <div :key="node.id" class="head-center">
-        <h1 class="stage-title"><span class="stage-num" aria-hidden="true">{{ nodeIndex + 1 }}</span><span>{{ node.title }}</span></h1>
+        <h1 class="stage-title"><span class="stage-num" :class="{ done: node.completed }" aria-hidden="true">{{ nodeIndex + 1 }}</span><span>{{ node.title }}</span></h1>
         <div class="progress">
           <div class="progress-txt"><span>{{ done }} concluídos</span></div>
           <ol v-if="total" class="segs" aria-label="Exercícios da etapa">
@@ -293,10 +293,10 @@ onUnmounted(() => {
     <!-- Barra de prática fixa no mobile: legível com o aparelho no suporte -->
     <div class="mobile-bar">
       <button type="button" class="mb-arrow" aria-label="Exercício anterior" @click="selectRelative(-1)">‹</button>
-      <button type="button" class="mb-play" :class="{ on: practicing }" :aria-label="practicing ? 'Pausar prática' : 'Praticar este exercício'" @click="practiceFromBar">
+      <button type="button" class="mb-play" :class="{ on: practicing, again: !practicing && playerStore.activeExercise?.completed }" :aria-label="practicing ? 'Pausar prática' : 'Praticar este exercício'" @click="practiceFromBar">
         <span class="mb-time">{{ timerLabel }}</span>
         <span class="mb-txt">
-          <strong>{{ practicing ? 'Pausar' : 'Praticar' }}</strong>
+          <strong>{{ practicing ? 'Pausar' : playerStore.activeExercise?.completed ? 'Praticar novamente' : 'Praticar' }}</strong>
           <small>{{ cardPos }} de {{ total }} · {{ playerStore.activeExercise?.name ?? '' }}</small>
         </span>
       </button>
@@ -322,6 +322,7 @@ onUnmounted(() => {
   display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display-sm);
   box-shadow: 0 0 18px rgba(255, 229, 0, .35);
 }
+.stage-num.done { border-color: var(--ok); background: var(--ok-tint); color: var(--ok-ink); box-shadow: 0 0 18px rgba(34, 197, 94, .35); }
 h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--text-strong); text-wrap: balance; }
 .progress { width: 100%; max-width: 480px; margin-top: 14px; }
 .progress-txt { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-label); color: var(--text-muted); margin-bottom: 6px; }
@@ -348,7 +349,8 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .seg::before { content: ''; width: 100%; height: 8px; border-radius: 99px; background: var(--line); transition: background .2s, height .2s; }
 .seg.done::before { background: var(--ok); }
 .seg.current::before { height: 12px; background: var(--accent); box-shadow: 0 0 10px rgba(255, 229, 0, .35); }
-.seg.done.current::before { background: var(--ok); box-shadow: 0 0 0 2px var(--accent); }
+/* Selecionado + concluído: verde em vez de amarelo, destacado pela altura, aro verde e brilho verde. */
+.seg.done.current::before { background: var(--ok); box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 3px var(--ok), 0 0 10px rgba(34, 197, 94, .45); }
 .seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .progress-txt { margin-bottom: 0; }
 .list-toggle {
@@ -384,6 +386,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
     flex: 1; min-width: 0; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 14px; border: 0;
     background: var(--accent); color: var(--on-accent); text-align: left;
   }
+  .mb-play.again { background: var(--ok); }
   .mb-play.on { background: var(--surface-2); color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--accent); }
   .mb-time { font-family: var(--font-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; flex: none; }
   .mb-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }

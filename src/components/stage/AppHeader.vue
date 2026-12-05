@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useStreakStore } from '@/stores/streak'
 import { useRoutineStore } from '@/stores/routine'
+import { usePlayerStore } from '@/stores/player'
 import { usePwa } from '@/composables/usePwa'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import { useTheme, type ThemePreference } from '@/composables/useTheme'
@@ -16,6 +17,7 @@ const authStore = useAuthStore()
 const brandHover = ref(false)
 const streakStore = useStreakStore()
 const routineStore = useRoutineStore()
+const playerStore = usePlayerStore()
 
 // Ofensiva conta dias; o que importa agora é o progresso de hoje
 const stagesTotal = computed(() => routineStore.nodes.length)
@@ -62,7 +64,7 @@ const SHORTCUTS: Array<[string, string]> = [
 <template>
   <header class="app-header">
     <div class="brand" @mouseenter="brandHover = true" @mouseleave="brandHover = false">
-      <AppLogo :play="brandHover" />
+      <AppLogo :play="brandHover" :done="playerStore.activeNode?.completed" />
       <span class="greet">{{ firstName ? `Olá, ${firstName}` : 'Trilha de Canto' }}</span>
     </div>
 
@@ -103,7 +105,7 @@ const SHORTCUTS: Array<[string, string]> = [
           v-if="authStore.user"
           type="button"
           class="avatar"
-          :class="{ pending: authStore.user.photoURL && !photoLoaded && !photoFailed }"
+          :class="{ pending: authStore.user.photoURL && !photoLoaded && !photoFailed, done: playerStore.activeNode?.completed }"
           :aria-label="`Conta: ${authStore.user.email ?? ''}`"
           :aria-expanded="menuOpen"
           @click="menuOpen = !menuOpen"
@@ -204,6 +206,9 @@ const SHORTCUTS: Array<[string, string]> = [
   color: var(--accent-ink); font-weight: 700; overflow: hidden; padding: 0;
 }
 .avatar { position: relative; display: grid; place-items: center; }
+.avatar.done { border-color: var(--ok); color: var(--ok-ink); }
+/* Atalho no botão do cabeçalho: neutro, o amarelo fica reservado ao estado ativo */
+.icon-btn kbd { color: var(--text-soft); }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }
 .avatar img.loaded { opacity: 1; }
 .avatar.pending .avatar-initial { animation: avatar-pulse 1.4s ease-in-out infinite; }

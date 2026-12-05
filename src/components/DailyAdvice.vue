@@ -38,7 +38,7 @@ watch(() => playerStore.activeNodeIndex, () => {
 
 <template>
   <div class="daily-advice-card" role="status">
-    <strong class="advice-title">Dica do dia</strong>
+    <strong class="advice-title" :class="{ done: playerStore.activeNode?.completed }">Dica do dia</strong>
     <span class="advice-body" :class="{ 'is-loading': loading }">{{ advice }}</span>
   </div>
 </template>
@@ -59,6 +59,10 @@ watch(() => playerStore.activeNodeIndex, () => {
 
 .advice-title {
   color: var(--accent-ink);
+}
+
+.advice-title.done {
+  color: var(--ok-ink);
 }
 
 .advice-body {

@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 
-withDefaults(defineProps<{ size?: number; play?: boolean }>(), { size: 32, play: false })
+const props = withDefaults(defineProps<{ size?: number; play?: boolean; done?: boolean }>(), { size: 32, play: false, done: false })
+
+// Etapa concluída: o microfone e a trilha passam do amarelo para o verde
+const c = computed(() => (props.done ? '#22c55e' : '#ffe500'))
 
 // ids únicos: o logo pode aparecer mais de uma vez (cabeçalho e login)
 const uid = `logo-${useId()}`
@@ -17,7 +20,7 @@ const uid = `logo-${useId()}`
         </radialGradient>
         <linearGradient :id="`${uid}-trail`" x1="0" y1="1" x2="0" y2="0">
           <stop offset="0%" stop-color="#22c55e" />
-          <stop offset="100%" stop-color="#ffe500" />
+          <stop offset="100%" :stop-color="c" />
         </linearGradient>
       </defs>
       <rect width="512" height="512" :fill="`url(#${uid}-bg)`" />
@@ -32,19 +35,19 @@ const uid = `logo-${useId()}`
       <circle cx="176" cy="440" r="20" fill="#22c55e" />
       <g class="logo-mic">
         <g transform="translate(256 200)">
-          <rect x="-56" y="-120" width="112" height="180" rx="56" fill="#ffe500" />
+          <rect x="-56" y="-120" width="112" height="180" rx="56" :fill="c" />
           <g stroke="#080816" stroke-width="8" stroke-linecap="round" opacity="0.35">
             <line x1="-30" y1="-70" x2="30" y2="-70" />
             <line x1="-36" y1="-40" x2="36" y2="-40" />
             <line x1="-36" y1="-10" x2="36" y2="-10" />
           </g>
-          <path d="M-92 10 C-92 90, 92 90, 92 10" stroke="#ffe500" stroke-width="18" fill="none" stroke-linecap="round" />
-          <line x1="0" y1="78" x2="0" y2="126" stroke="#ffe500" stroke-width="18" stroke-linecap="round" />
+          <path d="M-92 10 C-92 90, 92 90, 92 10" :stroke="c" stroke-width="18" fill="none" stroke-linecap="round" />
+          <line x1="0" y1="78" x2="0" y2="126" :stroke="c" stroke-width="18" stroke-linecap="round" />
         </g>
       </g>
-      <circle class="logo-stage" cx="336" cy="340" r="22" fill="#080816" stroke="#ffe500" stroke-width="10" />
+      <circle class="logo-stage" cx="336" cy="340" r="22" fill="#080816" :stroke="c" stroke-width="10" />
     </svg>
-    <svg class="logo-waves" viewBox="-40 -40 112 112" :width="size * 2" :height="size * 2" fill="none" stroke="var(--accent)" stroke-linecap="round" stroke-width="2.5">
+    <svg class="logo-waves" viewBox="-40 -40 112 112" :width="size * 2" :height="size * 2" fill="none" :stroke="done ? 'var(--ok)' : 'var(--accent)'" stroke-linecap="round" stroke-width="2.5">
       <path class="w w1" d="M23 4 a14 14 0 0 1 0 20" />
       <path class="w w2" d="M27 -1 a20 20 0 0 1 0 30" />
       <path class="w w3" d="M9 4 a14 14 0 0 0 0 20" />

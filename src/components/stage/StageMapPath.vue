@@ -250,8 +250,20 @@ const STARS = [
   animation: glow 2.4s ease-in-out infinite;
 }
 .node.active .label { padding: 5px 10px; background: var(--surface-1); border-color: var(--accent); font-size: var(--fs-label); font-weight: 600; }
+/* Selecionada + concluída: mantém o destaque (tamanho, borda grossa, halo pulsante) mas em verde, não amarelo. */
+.node.active.done { color: var(--ok-ink); }
+.node.active.done .bubble {
+  border-color: var(--ok); background: var(--ok-tint);
+  box-shadow: 0 0 0 4px var(--surface-node), 0 0 0 6px var(--ok);
+  animation: glowOk 2.4s ease-in-out infinite;
+}
+.node.active.done .label { border-color: var(--ok); }
+@keyframes glowOk {
+  0%, 100% { box-shadow: 0 0 0 4px var(--surface-node), 0 0 0 6px var(--ok), 0 0 14px rgba(34, 197, 94, .35); }
+  50% { box-shadow: 0 0 0 4px var(--surface-node), 0 0 0 6px var(--ok), 0 0 34px rgba(34, 197, 94, .7); }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .flow, .star, .node.active .bubble, .floating-check { animation: none; }
+  .flow, .star, .node.active .bubble, .node.active.done .bubble, .floating-check { animation: none; }
 }
 </style>

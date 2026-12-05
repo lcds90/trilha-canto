@@ -152,8 +152,7 @@ function onDrop(i: number) {
 h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
 .head-actions { display: flex; gap: 8px; }
 .btn-edit { height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
-.btn-edit[aria-pressed='true'] { border-color: var(--accent); color: var(--accent-ink); }
-.btn-new { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
+.btn-new { height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
 ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .card {
   padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-soft);
@@ -162,6 +161,8 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .card.selected { background: var(--accent-tint); border-color: var(--accent); color: var(--text-strong); }
 /* Selecionado + concluído: verde em vez de amarelo */
 .card.selected.done { background: var(--ok-tint); border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
+/* Foco do teclado dentro de um card concluído: verde mais escuro que a borda, em vez do amarelo global */
+.card.done :focus-visible { outline-color: #15803D; }
 .card.dragging { opacity: .4; }
 .card.over { border-style: dashed; border-color: var(--accent); }
 .row { display: flex; align-items: center; gap: 10px; }
