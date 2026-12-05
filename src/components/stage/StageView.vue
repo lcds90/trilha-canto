@@ -23,6 +23,7 @@ const voiceCoach = useVoiceCoach()
 const node = computed(() => playerStore.activeNode)
 const nodeIndex = computed(() => playerStore.activeNodeIndex ?? 0)
 const nextNode = computed(() => routineStore.nodes[nodeIndex.value + 1] ?? null)
+const prevNodeItem = computed(() => routineStore.nodes[nodeIndex.value - 1] ?? null)
 const total = computed(() => node.value?.exercises.length ?? 0)
 const done = computed(() => node.value?.exercises.filter(e => e.completed).length ?? 0)
 const pct = computed(() => (total.value ? Math.round((done.value / total.value) * 100) : 0))
@@ -169,18 +170,24 @@ onUnmounted(() => {
 <template>
   <main v-if="node" class="stage">
     <div class="stage-head">
-      <button type="button" class="round prev" aria-label="Etapa anterior" :disabled="playerStore.isFirstNode" @click="playerStore.prevNode()">‹</button>
-      <div class="titles">
+      <div class="head-side start">
+        <button v-if="prevNodeItem" type="button" class="step-pill prev-pill" :aria-label="`Etapa anterior: ${prevNodeItem.title}`" @click="playerStore.prevNode()">
+          <span class="chev" aria-hidden="true">‹</span> <span class="pill-name">{{ prevNodeItem.title }}</span>
+        </button>
+      </div>
+      <div class="head-center">
         <div class="kicker">Etapa {{ nodeIndex + 1 }} · {{ node.time }} · escolha qualquer card para praticar</div>
         <h1>{{ node.title }}</h1>
+        <div class="progress">
+          <div class="progress-txt"><span>{{ done }} de {{ total }} concluídos</span><strong>{{ pct }}%</strong></div>
+          <div class="bar"><div class="fill" :class="{ full: pct === 100 }" :style="{ width: pct + '%' }"></div></div>
+        </div>
       </div>
-      <div class="progress">
-        <div class="progress-txt"><span>{{ done }} de {{ total }} concluídos</span><strong>{{ pct }}%</strong></div>
-        <div class="bar"><div class="fill" :class="{ full: pct === 100 }" :style="{ width: pct + '%' }"></div></div>
+      <div class="head-side end">
+        <button v-if="nextNode" type="button" class="step-pill next-pill" :aria-label="`Próxima etapa: ${nextNode.title}`" @click="playerStore.nextNode()">
+          <span class="pill-name">{{ nextNode.title }}</span> <span class="chev" aria-hidden="true">›</span>
+        </button>
       </div>
-      <button v-if="nextNode" type="button" class="next-pill" :aria-label="`Próxima etapa: ${nextNode.title}`" @click="playerStore.nextNode()">
-        <span class="next-name">{{ nextNode.title }}</span> <span class="chev">›</span>
-      </button>
     </div>
 
     <DailyAdvice />
@@ -214,24 +221,26 @@ onUnmounted(() => {
 
 <style scoped>
 .stage { flex: 1; min-width: 0; padding: 24px 28px 32px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
-.stage-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
-.round { width: 48px; height: 48px; flex: none; border-radius: 999px; background: var(--surface-2); border: 1px solid #383E63; color: var(--text); font-size: 22px; }
-.round:disabled { background: #10132A; border-color: var(--line-2); color: #4A5078; }
-.titles { flex: 1; min-width: 220px; }
+.stage-head { display: grid; grid-template-columns: 1fr minmax(0, 420px) 1fr; align-items: center; gap: 16px; }
+.head-side { display: flex; min-width: 0; }
+.head-side.start { justify-content: flex-start; }
+.head-side.end { justify-content: flex-end; }
+.head-center { min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; }
 .kicker { font-size: 13px; color: var(--text-muted); }
 h1 { margin-top: 2px; font-family: var(--font-display); font-size: 30px; font-weight: 700; color: #fff; }
-.progress { flex: none; width: 200px; }
+.progress { width: 100%; max-width: 320px; margin-top: 10px; }
 .progress-txt { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
 .progress-txt strong { color: var(--accent); }
 .bar { height: 8px; border-radius: 99px; background: var(--line); }
 .fill { height: 8px; border-radius: 99px; background: var(--accent); transition: width .4s; }
 .fill.full { background: var(--ok); }
-.next-pill {
-  height: 48px; flex: none; padding: 0 16px 0 18px; border-radius: 999px; background: var(--surface-2); border: 1px solid #383E63;
-  color: var(--text); display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; max-width: 260px;
+.step-pill {
+  height: 48px; min-width: 0; max-width: 220px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid #383E63;
+  color: var(--text); display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500;
 }
-.next-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chev { font-size: 22px; }
+.step-pill:hover { border-color: var(--accent); }
+.pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chev { font-size: 22px; flex: none; }
 .cols { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 .col-list { flex: 1 1 320px; max-width: 380px; }
 .col-main { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -242,9 +251,10 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: 30px; font-we
 
 @media (max-width: 900px) {
   .stage { padding: 16px 16px 96px; gap: 14px; overflow: visible; }
-  .prev, .next-pill { display: none; }
+  .stage-head { grid-template-columns: 1fr; }
+  .head-side { display: none; }
   h1 { font-size: 26px; }
-  .progress { width: 100%; }
+  .progress { max-width: none; }
   .col-list { max-width: none; }
   .mobile-bar {
     display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;

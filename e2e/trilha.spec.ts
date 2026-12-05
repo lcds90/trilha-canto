@@ -61,3 +61,45 @@ test.describe('trilha no mobile', () => {
     await expect(page.getByRole('dialog', { name: 'Trilha completa' })).toBeHidden()
   })
 })
+
+test.describe('cabeçalho da etapa', () => {
+  test('pílula anterior mostra nome da etapa anterior', async ({ page }) => {
+    await page.setViewportSize(DESKTOP)
+    await page.goto('/')
+    await page.getByRole('button', { name: /^Próxima etapa:/ }).click()
+    const prev = page.getByRole('button', { name: 'Etapa anterior: Respiração e Suporte' })
+    await expect(prev).toBeVisible()
+    await expect(prev).toContainText('Respiração e Suporte')
+    await prev.click()
+    await expect(page.locator('h1')).toHaveText('Respiração e Suporte')
+  })
+
+  test('primeira etapa centraliza título sem pílula anterior', async ({ page }) => {
+    await page.setViewportSize(DESKTOP)
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: /^Etapa anterior:/ })).toHaveCount(0)
+    const head = (await page.locator('.stage-head').boundingBox())!
+    const h1 = (await page.locator('h1').boundingBox())!
+    expect(Math.abs(h1.x + h1.width / 2 - (head.x + head.width / 2))).toBeLessThan(40)
+  })
+
+  test('pílulas trunca nomes em 220px', async ({ page }) => {
+    await page.setViewportSize(DESKTOP)
+    await page.goto('/')
+    for (let i = 0; i < 4; i++) {
+      for (const pill of await page.locator('.step-pill').all()) {
+        expect((await pill.boundingBox())!.width).toBeLessThanOrEqual(220)
+      }
+      await page.getByRole('button', { name: /^Próxima etapa:/ }).click()
+    }
+  })
+
+  test('pílulas ocultas no mobile e progresso visível', async ({ page }) => {
+    await page.setViewportSize(MOBILE)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Próxima etapa' }).click()
+    await expect(page.getByRole('button', { name: /^Etapa anterior:/ })).toBeHidden()
+    await expect(page.getByRole('button', { name: /^Próxima etapa:/ })).toBeHidden()
+    await expect(page.locator('.progress-txt')).toBeVisible()
+  })
+})
