@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import { computed, reactive } from 'vue'
+import { useRoutineStore } from '@/stores/routine'
+import { usePlayerStore } from '@/stores/player'
+import RichTextEditor from '@/components/RichTextEditor.vue'
+import { MEDIA_LABEL, extraMedia, formatTime, mainVideo, parseTime } from '@/lib/media'
+import type { BreathingPhaseType, CardKind, Exercise, MediaItem, MediaKind } from '@/types'
+
+const routineStore = useRoutineStore()
+const playerStore = usePlayerStore()
+
+const node = computed(() => playerStore.activeNode)
+const isNew = computed(() => playerStore.editingCardId === 'new')
+const source = computed<Exercise | null>(() =>
+  isNew.value ? null : node.value?.exercises.find(e => e.id === playerStore.editingCardId) ?? null,
+)
+
+type TsRow = { id: string; t: string; label: string }
+type MediaRow = { id: string; type: MediaKind; url: string; title: string }
+
+const src = source.value
+const video = mainVideo(src)
+const form = reactive({
+  kind: (src?.kind ?? 'video') as CardKind,
+  name: src?.name ?? '',
+  durationLabel: src?.durationLabel ?? '',
+  url: video?.url ?? '',
+  notes: src?.notes ?? '',
+  referencePhotoUrl: src?.referencePhotoUrl ?? '',
+  ts: (src?.timestamps ?? []).map(m => ({ id: m.id, t: formatTime(m.t), label: m.label })) as TsRow[],
+  breathOn: !!src?.breath,
+  breath: {
+    phase: (src?.breath?.phase ?? 'inhale') as BreathingPhaseType,
+    seconds: src?.breath?.seconds ?? 5,
+    cycles: src?.breath?.cycles ?? 3,
+    consonant: (src?.breath?.consonant ?? 's') as 's' | 'f' | 'x',
+    bpm: src?.breath?.bpm ?? 90,
+  },
+  media: extraMedia(src).map(m => ({ id: m.id, type: m.type, url: m.url, title: m.title ?? '' })) as MediaRow[],
+})
+
+function addTs() {
+  form.ts.push({ id: `ts-${Date.now()}`, t: '', label: '' })
+}
+function addMedia() {
+  form.media.push({ id: `media-${Date.now()}`, type: 'image', url: '', title: '' })
+}
+
+function close() {
+  playerStore.editingCardId = null
+}
+
+function save() {
+  if (!node.value) return
+  const media: MediaItem[] = []
+  if (form.url.trim()) {
+    media.push({ id: video?.id ?? `media-${Date.now()}-v`, type: 'video', url: form.url.trim(), duration: video?.url === form.url.trim() ? video?.duration : undefined })
+  }
+  for (const m of form.media) {
+    if (m.url.trim()) media.push({ id: m.id, type: m.type, url: m.url.trim(), title: m.title.trim() || undefined })
+  }
+  const data: Partial<Exercise> = {
+    kind: form.kind,
+    name: form.name.trim() || 'Novo card',
+    durationLabel: form.durationLabel.trim() || undefined,
+    notes: form.notes,
+    referencePhotoUrl: form.referencePhotoUrl.trim() || undefined,
+    timestamps: form.ts
+      .filter(r => r.t.trim() || r.label.trim())
+      .map(r => ({ id: r.id, t: parseTime(r.t), label: r.label.trim() || 'Marcador' })),
+    media,
+    breath: form.breathOn
+      ? {
+          phase: form.breath.phase,
+          seconds: Math.max(2, Math.min(600, Number(form.breath.seconds) || 5)),
+          cycles: Math.max(1, Math.min(50, Number(form.breath.cycles) || 1)),
+          ...(form.breath.phase === 'staccato' ? { consonant: form.breath.consonant, bpm: Number(form.breath.bpm) || 90 } : {}),
+        }
+      : undefined,
+  }
+  if (isNew.value) {
+    const id = routineStore.createCard(node.value.id, data)
+    const idx = node.value.exercises.findIndex(e => e.id === id)
+    if (idx !== -1) playerStore.selectCard(idx)
+  } else if (source.value) {
+    routineStore.updateExercise(node.value.id, source.value.id, data)
+  }
+  close()
+}
+
+const PHASES: { v: BreathingPhaseType; l: string }[] = [
+  { v: 'inhale', l: 'Inspiração' },
+  { v: 'hold', l: 'Isometria' },
+  { v: 'staccato', l: 'Staccato' },
+  { v: 'exhale', l: 'Expiração contínua' },
+]
+const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
+</script>
+
+<template>
+  <form class="card-form" @submit.prevent="save" @keydown.esc="close">
+    <h2>{{ isNew ? 'Novo card' : 'Editar card' }}</h2>
+
+    <div role="group" aria-label="Tipo de card" class="seg">
+      <button type="button" :aria-pressed="form.kind === 'video'" :class="{ on: form.kind === 'video' }" @click="form.kind = 'video'">Vídeo do YouTube</button>
+      <button type="button" :aria-pressed="form.kind === 'media'" :class="{ on: form.kind === 'media' }" @click="form.kind = 'media'">Sem vídeo · foto e mídias</button>
+    </div>
+
+    <div v-if="form.kind === 'video'" class="group">
+      <label>Link do YouTube
+        <input v-model="form.url" type="url" placeholder="https://youtube.com/watch?v=…" />
+      </label>
+      <div class="sub">Marcadores (timestamps)</div>
+      <div v-for="(r, i) in form.ts" :key="r.id" class="ts-row">
+        <input v-model="r.t" aria-label="Tempo" placeholder="0:45" class="t" />
+        <input v-model="r.label" aria-label="Descrição do marcador" placeholder="O que acontece aqui" class="grow" />
+        <button type="button" class="x" aria-label="Remover marcador" @click="form.ts.splice(i, 1)">×</button>
+      </div>
+      <button type="button" class="dashed" @click="addTs">+ Marcador</button>
+    </div>
+
+    <div v-else class="group">
+      <label>Foto de referência (link da imagem)
+        <input v-model="form.referencePhotoUrl" type="url" placeholder="https://…/postura.jpg" />
+      </label>
+      <img v-if="form.referencePhotoUrl" :src="form.referencePhotoUrl" alt="Prévia da foto de referência" class="preview" />
+      <div class="sub">Mídias (imagem, áudio, PDF ou link)</div>
+      <div v-for="(m, i) in form.media" :key="m.id" class="media-row">
+        <select v-model="m.type" aria-label="Tipo de mídia">
+          <option v-for="k in KINDS" :key="k" :value="k">{{ MEDIA_LABEL[k] }}</option>
+        </select>
+        <input v-model="m.title" aria-label="Nome da mídia" placeholder="Nome" class="name" />
+        <input v-model="m.url" aria-label="Link da mídia" type="url" placeholder="https://…" class="grow" />
+        <button type="button" class="x" aria-label="Remover mídia" @click="form.media.splice(i, 1)">×</button>
+      </div>
+      <button type="button" class="dashed" @click="addMedia">+ Adicionar mídia</button>
+    </div>
+
+    <div class="two">
+      <label class="grow">Título
+        <input v-model="form.name" required />
+      </label>
+      <label class="dur">Duração
+        <input v-model="form.durationLabel" placeholder="3:00" />
+      </label>
+    </div>
+
+    <div class="group breath">
+      <label class="check"><input v-model="form.breathOn" type="checkbox" /> Timer guiado de respiração</label>
+      <div v-if="form.breathOn" class="breath-row">
+        <label>Fase
+          <select v-model="form.breath.phase">
+            <option v-for="p in PHASES" :key="p.v" :value="p.v">{{ p.l }}</option>
+          </select>
+        </label>
+        <label class="num">Segundos
+          <input v-model.number="form.breath.seconds" type="number" min="2" max="600" />
+        </label>
+        <label class="num">Ciclos
+          <input v-model.number="form.breath.cycles" type="number" min="1" max="50" />
+        </label>
+        <template v-if="form.breath.phase === 'staccato'">
+          <label class="num">Consoante
+            <select v-model="form.breath.consonant">
+              <option value="s">S</option><option value="f">F</option><option value="x">X</option>
+            </select>
+          </label>
+          <label class="num">BPM
+            <input v-model.number="form.breath.bpm" type="number" min="30" max="240" />
+          </label>
+        </template>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="lbl">Anotações</span>
+      <div class="rte"><RichTextEditor v-model="form.notes" /></div>
+    </div>
+
+    <div class="foot">
+      <button type="button" class="ghost" @click="close">Cancelar</button>
+      <button type="submit" class="primary">Salvar card</button>
+    </div>
+  </form>
+</template>
+
+<style scoped>
+.card-form { padding: 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--accent); display: flex; flex-direction: column; gap: 14px; }
+h2 { font-family: var(--font-display); font-size: 20px; color: #fff; }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-0); border: 1px solid var(--line-2); }
+.seg button { min-height: 40px; border-radius: 9px; font-size: 14px; font-weight: 600; border: 0; background: transparent; color: var(--text-soft); }
+.seg button.on { background: var(--accent); color: var(--surface-0); }
+.group { display: flex; flex-direction: column; gap: 10px; }
+label, .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--text-muted); }
+.lbl { font-size: 13px; }
+.sub { font-size: 13px; color: var(--text-muted); }
+input, select {
+  height: 44px; padding: 0 12px; border-radius: 10px; background: var(--surface-0); border: 1px solid var(--line-2); color: var(--text); font-size: 14px; min-width: 0;
+}
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ts-row, .media-row { display: flex; gap: 8px; }
+.ts-row .t { width: 80px; color: var(--accent); font-family: var(--font-display); }
+.media-row select { width: 100px; }
+.media-row .name { width: 140px; }
+.grow { flex: 1; min-width: 0; }
+.x { width: 44px; height: 44px; flex: none; border-radius: 8px; background: transparent; border: 1px solid #383E63; color: #FDA4AF; font-size: 18px; }
+.dashed { align-self: flex-start; height: 36px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px dashed #383E63; color: var(--text-soft); font-size: 13px; }
+.preview { max-height: 160px; max-width: 100%; align-self: flex-start; border-radius: 10px; border: 1px solid var(--line-2); }
+.two { display: flex; gap: 12px; }
+.dur { width: 110px; }
+.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+.check input { width: 18px; height: 18px; }
+.breath-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.breath-row .num { width: 100px; }
+.foot { display: flex; justify-content: flex-end; gap: 8px; }
+.ghost { height: 44px; padding: 0 16px; border-radius: 10px; background: transparent; border: 1px solid #383E63; color: var(--text-soft); font-size: 14px; }
+.primary { height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700; font-size: 14px; }
+@media (max-width: 640px) {
+  .media-row { flex-wrap: wrap; }
+  .media-row .grow { flex-basis: 100%; order: 3; }
+}
+</style>

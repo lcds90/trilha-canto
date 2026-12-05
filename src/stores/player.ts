@@ -6,12 +6,22 @@ export const usePlayerStore = defineStore('player', () => {
   const routineStore = useRoutineStore()
 
   // ============ STATE ============
-  const activeNodeIndex = ref<number | null>(null)
-  const activeExerciseIndex = ref<number | null>(null)
+  const activeNodeIndex = ref<number | null>(0)
+  const activeExerciseIndex = ref<number | null>(0)
   const activeVideoIndex = ref(0)
   const isPlaying = ref(false)
   const autoAdvance = ref(true)
   const editModeNodeId = ref<string | null>(null)
+  /** Card em edição no painel direito: id do card, 'new' para criar, ou null. */
+  const editingCardId = ref<string | null>(null)
+  /** Tempo atual (s) do vídeo do card ativo, atualizado pelo player do YouTube. */
+  const videoTime = ref(0)
+  /** Pedido de seek pendente para o player do YouTube (segundos). */
+  const seekRequest = ref<{ t: number; n: number } | null>(null)
+  function seekTo(t: number) {
+    seekRequest.value = { t, n: (seekRequest.value?.n ?? 0) + 1 }
+    videoTime.value = t
+  }
   const videoVolume = ref(100)
 
   // ============ GETTERS ============
@@ -77,6 +87,21 @@ export const usePlayerStore = defineStore('player', () => {
     isPlaying.value = !isPlaying.value
   }
 
+  function nextNode(): void {
+    if (activeNodeIndex.value !== null && !isLastNode.value) goTo(activeNodeIndex.value + 1)
+  }
+
+  function prevNode(): void {
+    if (activeNodeIndex.value !== null && !isFirstNode.value) goTo(activeNodeIndex.value - 1)
+  }
+
+  function selectCard(index: number): void {
+    activeExerciseIndex.value = index
+    activeVideoIndex.value = 0
+    editingCardId.value = null
+    videoTime.value = 0
+  }
+
   function goTo(nodeIndex: number, exerciseIndex: number = 0): void {
     if (nodeIndex >= 0 && nodeIndex < routineStore.nodes.length) {
       activeNodeIndex.value = nodeIndex
@@ -87,6 +112,7 @@ export const usePlayerStore = defineStore('player', () => {
         activeExerciseIndex.value = 0
       }
       activeVideoIndex.value = 0
+      editingCardId.value = null
     }
   }
 
@@ -95,8 +121,9 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   // Se mudar o exercício, zerar o índice do vídeo
-  watch(activeExercise, () => {
+  watch(() => activeExercise.value?.id, () => {
     activeVideoIndex.value = 0
+    videoTime.value = 0
   })
 
   // Retiramos o watch de auto-advance baseado em `.completed` puramente,
@@ -167,6 +194,10 @@ export const usePlayerStore = defineStore('player', () => {
     isPlaying,
     autoAdvance,
     editModeNodeId,
+    editingCardId,
+    videoTime,
+    seekRequest,
+    seekTo,
     activeNode,
     isFirstNode,
     isLastNode,
@@ -178,6 +209,9 @@ export const usePlayerStore = defineStore('player', () => {
     prev,
     togglePlay,
     goTo,
+    nextNode,
+    prevNode,
+    selectCard,
     setVideoVolume
   }
 })

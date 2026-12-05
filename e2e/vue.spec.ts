@@ -1,170 +1,39 @@
 import { test, expect } from '@playwright/test'
 
-test('loads app and interacts with metronome and player', async ({ page }) => {
+test('mostra a etapa atual com mapa, cards e barra de prática', async ({ page }) => {
   await page.goto('/')
-
-  // App title
-  await expect(page.locator('.app-title')).toBeVisible()
-
-  // Roadmap scene exists
-  await expect(page.locator('.roadmap-container')).toBeVisible()
-
-  // Metronome widget is present
-  const metronome = page.locator('.unified-practice-widget')
-  await expect(metronome).toBeVisible()
-
-  // Test BPM and Metronome Controls
-  await expect(metronome.locator('.header-title')).toContainText('Metrônomo')
-  const playBtn = metronome.locator('.main-toggle-btn')
-  await expect(playBtn).toBeVisible()
-
-  // Click play on metronome
-  await playBtn.click()
-
-  // Scene HUD should appear while metronome is playing
-  const sceneHud = page.locator('.scene-metronome-hud')
-  await expect(sceneHud).toBeVisible()
-
-  // Increment BPM
-  const plusBtn = metronome.locator('.micro-btn', { hasText: '+5' })
-  await plusBtn.click()
-
-  // Stop via scene HUD
-  const hudStopBtn = sceneHud.locator('.hud-stop-icon')
-  await hudStopBtn.click()
-  await expect(sceneHud).toBeHidden()
+  await expect(page.locator('h1')).toHaveText('Respiração e Suporte')
+  await expect(page.locator('.stage-map')).toBeVisible()
+  await expect(page.locator('.card-list .card')).toHaveCount(4)
+  await expect(page.locator('.toolbar-desktop')).toBeVisible()
 })
 
-test('reorders exercises in section edit mode', async ({ page }) => {
-  await page.goto('/?section=1')
-
-  // Open edit mode via keypress 'e'
-  await page.keyboard.press('e')
-
-  // Check edit mode container is open
-  const editContainer = page.locator('.edit-mode-container')
-  await expect(editContainer).toBeVisible()
-
-  // Get edit cards
-  const cards = editContainer.locator('.edit-card')
-  await expect(cards).toHaveCount(4)
-
-  // Grab the names of first and second exercise inputs
-  const firstInput = cards.nth(0).locator('.edit-input.font-bold')
-  const secondInput = cards.nth(1).locator('.edit-input.font-bold')
-  
-  const firstTitle = await firstInput.inputValue()
-  const secondTitle = await secondInput.inputValue()
-
-  // First card "up" button is disabled
-  const firstUpBtn = cards.nth(0).locator('.reorder-btn', { hasText: '▲' })
-  await expect(firstUpBtn).toBeDisabled()
-
-  // Move first exercise down
-  const firstDownBtn = cards.nth(0).locator('.reorder-btn', { hasText: '▼' })
-  await expect(firstDownBtn).toBeEnabled()
-  await firstDownBtn.click()
-
-  // Now the first card should have the old secondTitle
-  await expect(cards.nth(0).locator('.edit-input.font-bold')).toHaveValue(secondTitle)
-  // And the second card should have the old firstTitle
-  await expect(cards.nth(1).locator('.edit-input.font-bold')).toHaveValue(firstTitle)
-
-  // Move it back up
-  const newSecondUpBtn = cards.nth(1).locator('.reorder-btn', { hasText: '▲' })
-  await newSecondUpBtn.click()
-
-  // Restored
-  await expect(cards.nth(0).locator('.edit-input.font-bold')).toHaveValue(firstTitle)
-  await expect(cards.nth(1).locator('.edit-input.font-bold')).toHaveValue(secondTitle)
-
-  // Exit edit mode
-  await page.keyboard.press('Escape')
-  await expect(editContainer).toBeHidden()
+test('marca card como feito e atualiza o progresso', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('.card-list .card').first().getByRole('button', { name: 'Marcar como feito' }).click()
+  await expect(page.locator('.progress-txt')).toContainText('1 de 4')
 })
 
-test('reorders exercises via drag and drop', async ({ page }) => {
-  await page.goto('/?section=1&isEdit=true')
-
-  const editContainer = page.locator('.edit-mode-container')
-  await expect(editContainer).toBeVisible()
-
-  const cards = editContainer.locator('.edit-card')
-  await expect(cards).toHaveCount(4)
-
-  const firstTitle = await cards.nth(0).locator('.edit-input.font-bold').inputValue()
-  const secondTitle = await cards.nth(1).locator('.edit-input.font-bold').inputValue()
-
-  // Dispatch HTML5 DragEvent from first handle to second card
-  await cards.nth(0).locator('.drag-handle').dispatchEvent('dragstart')
-  await cards.nth(1).dispatchEvent('dragover')
-  await cards.nth(1).dispatchEvent('drop')
-  await cards.nth(0).locator('.drag-handle').dispatchEvent('dragend')
-
-  // Check new order
-  await expect(cards.nth(0).locator('.edit-input.font-bold')).toHaveValue(secondTitle)
-  await expect(cards.nth(1).locator('.edit-input.font-bold')).toHaveValue(firstTitle)
+test('cria um card sem vídeo pelo formulário', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: '+ Novo card' }).click()
+  await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
+  await page.getByLabel('Título').fill('Postura no espelho')
+  await page.getByRole('button', { name: 'Salvar card' }).click()
+  await expect(page.locator('.card-list .card')).toHaveCount(5)
+  await expect(page.locator('.instructions h2')).toHaveText('Postura no espelho')
 })
 
-test('displays centered workout celebration animation and sound effect when all sections are completed', async ({ page }) => {
-  // Pre-populate with all sections completed except the first exercise of section 1
-  await page.addInitScript(() => {
-    const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-    const today = d.toISOString().split('T')[0]
-    localStorage.setItem('trilha-canto-last-active', today)
-    const routine = [
-      {
-        id: 'respiracao',
-        title: 'Respiração e Suporte',
-        time: 'Tempo flexível',
-        color: '#ffe500',
-        completed: false,
-        exercises: [
-          { id: 'resp-1', name: 'Inspiração e expiração livres', completed: false, videos: [] },
-        ],
-      },
-      {
-        id: 'aquecimento-corporal',
-        title: 'Aquecimento Corporal',
-        time: '+/- 15 min',
-        color: '#ffe500',
-        completed: true,
-        exercises: [
-          { id: 'corp-1', name: 'Alongamento e articulações', completed: true, videos: [] },
-        ],
-      },
-    ]
-    localStorage.setItem('trilha-canto-routine', JSON.stringify(routine))
-  })
+test('reordena cards com os botões de mover', async ({ page }) => {
+  await page.goto('/')
+  const titles = page.locator('.card-list .title')
+  const first = await titles.nth(0).textContent()
+  await page.getByRole('button', { name: 'Mover para baixo' }).click()
+  await expect(titles.nth(1)).toHaveText(first ?? '')
+})
 
-  await page.goto('/?section=1')
-
-  // Celebration overlay should not be visible before completion
-  await expect(page.locator('.celebration-overlay')).toBeHidden()
-
-  // Click complete on the remaining exercise
-  const completeBtn = page.locator('.complete-toggle-pill')
-  await expect(completeBtn).toBeVisible()
-  await completeBtn.click()
-
-  // The celebration modal MUST now be visible and centered on the screen
-  const celebration = page.locator('.celebration-overlay')
-  await expect(celebration).toBeVisible()
-
-  // Verify the exact requested text: "Treino concluído 🎉🎈🎤"
-  const title = celebration.locator('.celebration-title')
-  await expect(title).toBeVisible()
-  await expect(title).toHaveText('Treino concluído 🎉🎈🎤')
-
-  // Verify celebration card and buttons exist
-  await expect(celebration.locator('.celebration-card')).toBeVisible()
-  await expect(celebration.locator('.replay-sound-btn')).toBeVisible()
-  await expect(celebration.locator('.continue-btn')).toBeVisible()
-
-  // Test replay sound button interaction
-  await celebration.locator('.replay-sound-btn').click()
-
-  // Test closing the celebration via "Continuar" button
-  await celebration.locator('.continue-btn').click()
-  await expect(celebration).toBeHidden()
+test('navega para a próxima etapa', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Próxima etapa: Aquecimento Corporal/ }).click()
+  await expect(page.locator('h1')).toHaveText('Aquecimento Corporal')
 })

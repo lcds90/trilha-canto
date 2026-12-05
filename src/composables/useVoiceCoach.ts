@@ -32,6 +32,10 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
 export function useVoiceCoach() {
   function toggleVoice() {
     isVoiceEnabled.value = !isVoiceEnabled.value
+    // Interrompe fala em andamento ao desativar
+    if (!isVoiceEnabled.value && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(STORAGE_KEY_VOICE, isVoiceEnabled.value.toString())
     }

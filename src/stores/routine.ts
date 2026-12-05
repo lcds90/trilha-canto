@@ -1,11 +1,68 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import type { RoadmapNode } from '@/types'
+import type { Exercise, RoadmapNode } from '@/types'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { db, auth } from '@/lib/firebase'
 import { getLocalDayISO } from '@/lib/date'
 
 const STORAGE_KEY = 'trilha-canto-routine'
+
+/**
+ * Conteúdo do antigo guia de respiração passo a passo, destrinchado em cards.
+ * Cada passo vira um card com timer guiado (fase, segundos e ciclos).
+ */
+const BREATH_GUIDE: Record<string, Partial<Exercise>> = {
+  'resp-1': {
+    notes: '<p><strong>Inspiração costodiafragmática</strong> — expansão 360° das costelas inferiores.</p><p>Inspire silenciosamente pelo nariz e boca entreaberta, direcionando o ar para a <strong>base das costelas e região lombar</strong>. Mantenha ombros e peito relaxados.</p>',
+    tip: 'Sinta as costelas flutuantes abrirem lateralmente sem rigidez cervical.',
+    breath: { phase: 'inhale', seconds: 5, cycles: 3 },
+  },
+  'resp-hold': {
+    notes: '<p><strong>Suspensão aberta</strong> (sem fechar a glote).</p><p>Sustente a abertura intercostal mantendo a sensação de inspiração ativa (<em>appoggio</em>). <strong>Não tranque a garganta</strong>: a laringe deve permanecer livre e baixa.</p>',
+    tip: 'Imagine que ainda está inspirando muito lentamente para manter as costelas abertas.',
+    breath: { phase: 'hold', seconds: 4, cycles: 3 },
+  },
+  'resp-2': {
+    notes: "<p><strong>Acionamento rítmico do suporte abdominal.</strong></p><p>Emita pulsos curtos, precisos e articulados com <strong>'s'</strong>. A cada pulso, observe um leve recolhimento epigástrico/infraumbilical.</p>",
+    tip: 'Acompanhe o pulso visual no anel circular para cada ataque em staccato.',
+    breath: { phase: 'staccato', seconds: 8, cycles: 3, consonant: 's', bpm: 90 },
+  },
+  'resp-3': {
+    notes: "<p><strong>Staccato alternando consoantes.</strong></p><p>Emita pulsos curtos com <strong>'f'</strong>, <strong>'s'</strong> ou <strong>'x'</strong> (troque a consoante no timer). A cada pulso, observe um leve recolhimento epigástrico/infraumbilical.</p>",
+    tip: 'Acompanhe o pulso visual no anel circular para cada ataque em staccato.',
+    breath: { phase: 'staccato', seconds: 8, cycles: 3, consonant: 'f', bpm: 90 },
+  },
+  'resp-4': {
+    notes: '<p><strong>Expiração contínua e controle</strong> — fluxo de ar constante até o final do ciclo.</p><p>Solte o ar em fluxo contínuo e homogêneo (em <em>"sss"</em> longo ou contando os tempos em voz projetada), resistindo ao colapso rápido do tórax.</p>',
+    tip: 'Mantenha a pressão subglótica estável do primeiro ao último segundo.',
+    breath: { phase: 'exhale', seconds: 10, cycles: 3 },
+  },
+}
+
+/** Preenche cards de respiração já salvos com o conteúdo do guia (sem sobrescrever o que o usuário escreveu). */
+function applyBreathGuide(nodes: RoadmapNode[]): void {
+  const node = nodes.find(n => n.id === 'respiracao')
+  if (!node) return
+  for (const ex of node.exercises) {
+    const g = BREATH_GUIDE[ex.id]
+    if (!g) continue
+    if (!ex.breath && g.breath) ex.breath = { ...g.breath }
+    if (!ex.notes?.trim() && g.notes) ex.notes = g.notes
+    if (!ex.tip && g.tip) ex.tip = g.tip
+  }
+  // Insere o card de isometria uma única vez (respeita exclusão posterior pelo usuário)
+  const FLAG = 'trilha-canto-breath-guide-v1'
+  if (localStorage.getItem(FLAG)) return
+  localStorage.setItem(FLAG, '1')
+  if (!node.exercises.some(e => e.id === 'resp-hold' || e.breath?.phase === 'hold')) {
+    const at = node.exercises.findIndex(e => e.id === 'resp-1')
+    node.exercises.splice(at + 1, 0, {
+      id: 'resp-hold', name: 'Isometria e sustentação', kind: 'video', media: [], timestamps: [], completed: false,
+      ...structuredClone(BREATH_GUIDE['resp-hold']),
+    })
+    node.completed = false
+  }
+}
 
 const DEFAULT_NODES: RoadmapNode[] = [
   {
@@ -15,10 +72,11 @@ const DEFAULT_NODES: RoadmapNode[] = [
     color: '#ffe500',
     exercises: [
       { id: 'resp-1', name: 'Inspiração e expiração livres', videos: [], completed: false },
+      { id: 'resp-hold', name: 'Isometria e sustentação', videos: [], completed: false },
       { id: 'resp-2', name: "Sons de 's' em staccato", videos: [], completed: false },
       { id: 'resp-3', name: "Sons de 'f' / 's' / 'x' em staccato", videos: [], completed: false },
       { id: 'resp-4', name: 'Inspirar e expirar contando tempo', videos: [], completed: false },
-    ],
+    ].map(e => ({ ...e, ...BREATH_GUIDE[e.id] })),
     completed: false,
   },
   {
@@ -79,6 +137,11 @@ export const useRoutineStore = defineStore('routine', () => {
         const parsed = JSON.parse(stored) as RoadmapNode[]
         for (const node of parsed) {
           for (const ex of node.exercises) {
+            if (!ex.kind) {
+              const hasVideo = (ex.media ?? []).some(m => m.type === 'video') || !!ex.videos?.length || !!ex.videoUrl
+              ex.kind = hasVideo || !(ex.media?.length) ? 'video' : 'media'
+            }
+            if (!ex.timestamps) ex.timestamps = []
             // Migrar videos antigos para media
             if (!ex.media) {
               ex.media = []
@@ -90,6 +153,7 @@ export const useRoutineStore = defineStore('routine', () => {
             }
           }
         }
+        applyBreathGuide(parsed)
         return parsed
       }
     } catch (e) {
@@ -108,6 +172,7 @@ export const useRoutineStore = defineStore('routine', () => {
       if (snapshot.exists() && snapshot.data().routine) {
         const data = snapshot.data()
         nodes.value = data.routine
+        applyBreathGuide(nodes.value)
         
         const today = getLocalDayISO()
         if (data.lastActiveDate !== today) {
@@ -254,6 +319,51 @@ export const useRoutineStore = defineStore('routine', () => {
     }
   }
 
+  /** Cria um card completo (novo modelo de cards) e retorna seu id. */
+  function createCard(nodeId: string, data: Partial<Exercise>): string | null {
+    const node = nodes.value.find(n => n.id === nodeId)
+    if (!node) return null
+    const id = `${nodeId}-${Date.now()}`
+    node.exercises.push({
+      kind: 'video',
+      media: [],
+      timestamps: [],
+      notes: '',
+      ...data,
+      name: data.name?.trim() || 'Novo card',
+      id,
+      completed: false,
+    })
+    node.completed = false
+    saveToStorage()
+    return id
+  }
+
+  /** Duplica um card logo abaixo do original e retorna o id da cópia. */
+  function duplicateExercise(nodeId: string, exerciseId: string): string | null {
+    const node = nodes.value.find(n => n.id === nodeId)
+    if (!node) return null
+    const idx = node.exercises.findIndex(e => e.id === exerciseId)
+    if (idx === -1) return null
+    const copy: Exercise = structuredClone({ ...node.exercises[idx]! })
+    copy.id = `${nodeId}-${Date.now()}`
+    copy.name = `${copy.name} (cópia)`
+    copy.completed = false
+    node.exercises.splice(idx + 1, 0, copy)
+    node.completed = false
+    saveToStorage()
+    return copy.id
+  }
+
+  /** Marca todos os cards da etapa como concluídos. */
+  function completeNode(nodeId: string): void {
+    const node = nodes.value.find(n => n.id === nodeId)
+    if (!node) return
+    node.exercises.forEach(e => { e.completed = true })
+    node.completed = node.exercises.length > 0
+    saveToStorage()
+  }
+
   function moveExerciseUp(nodeId: string, index: number): void {
     reorderExercises(nodeId, index, index - 1)
   }
@@ -271,6 +381,9 @@ export const useRoutineStore = defineStore('routine', () => {
     dismissCelebration,
     toggleExercise,
     addExercise,
+    createCard,
+    duplicateExercise,
+    completeNode,
     updateExercise,
     removeExercise,
     reorderExercises,

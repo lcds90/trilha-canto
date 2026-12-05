@@ -3,13 +3,25 @@ export interface VideoMedia {
   duration?: number;
 }
 
+export type MediaKind = 'video' | 'reference' | 'image' | 'audio' | 'pdf'
+
 export interface MediaItem {
   id: string
-  type: 'video' | 'reference'
+  type: MediaKind
   url: string
   title?: string
   duration?: number
 }
+
+/** Marcador de tempo dentro do vídeo de um card (em segundos). */
+export interface VideoTimestamp {
+  id: string
+  t: number
+  label: string
+}
+
+/** Tipo do card: vídeo do YouTube com marcadores, ou sem vídeo (foto de referência + mídias). */
+export type CardKind = 'video' | 'media'
 
 export interface Exercise {
   id: string              // Gerado com `${nodeId}-${Date.now()}`
@@ -20,6 +32,21 @@ export interface Exercise {
   videoUrl?: string       // DEPRECATED - manter por fallback temporário ou migrar
   videoDuration?: number  // DEPRECATED
   completed: boolean      // Se concluído na sessão atual
+  kind?: CardKind         // Tipo do card (padrão: 'video')
+  tip?: string            // Dica exibida abaixo das instruções
+  timestamps?: VideoTimestamp[] // Marcadores do vídeo principal
+  referencePhotoUrl?: string    // Foto de referência (cards sem vídeo)
+  durationLabel?: string        // Duração sugerida digitada (ex: '3:00')
+  breath?: BreathTimerConfig    // Timer guiado de respiração (opcional)
+}
+
+/** Timer guiado por card: fase, segundos por ciclo e quantidade de ciclos. */
+export interface BreathTimerConfig {
+  phase: BreathingPhaseType
+  seconds: number
+  cycles: number
+  consonant?: 's' | 'f' | 'x'
+  bpm?: number
 }
 
 export interface RoadmapNode {

@@ -37,57 +37,38 @@ watch(() => playerStore.activeNodeIndex, () => {
 </script>
 
 <template>
-  <div class="daily-advice-card">
-    <div class="advice-header">
-      <span class="advice-icon">🫶🏽</span>
-      <span class="advice-title">Conselho do amigo</span>
-    </div>
-    <div class="advice-body" :class="{ 'is-loading': loading }">
-      {{ advice }}
-    </div>
+  <div class="daily-advice-card" role="status">
+    <strong class="advice-title">Conselho do amigo:</strong>
+    <span class="advice-body" :class="{ 'is-loading': loading }">{{ advice }}</span>
   </div>
 </template>
 
 <style scoped>
 .daily-advice-card {
-  background: linear-gradient(145deg, #f8fafc, #f1f5f9);
-  border: 2px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 16px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-  flex: 1;
-  margin-right: 12px;
-}
-
-.advice-header {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-
-.advice-icon {
-  font-size: 1.5rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #15142A;
+  border: 1px solid #2E2A4A;
+  font-size: 14px;
+  color: var(--text-soft, #C9CDE6);
 }
 
 .advice-title {
-  font-weight: 800;
-  font-size: 1.05rem;
-  color: #334155;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  color: var(--accent, #FACC15);
 }
 
 .advice-body {
-  font-size: 0.95rem;
-  color: #475569;
+  flex: 1;
+  min-width: 200px;
   line-height: 1.5;
-  font-weight: 500;
   transition: opacity 0.3s;
 }
 
 .advice-body.is-loading {
-  opacity: 0.5;
   animation: pulse 1.5s infinite;
 }
 

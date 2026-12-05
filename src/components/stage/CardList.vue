@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useRoutineStore } from '@/stores/routine'
+import { usePlayerStore } from '@/stores/player'
+import { extraMedia, formatTime, mainVideo } from '@/lib/media'
+import type { Exercise } from '@/types'
+
+const emit = defineEmits<{ (e: 'completed', ev: MouseEvent): void }>()
+
+const routineStore = useRoutineStore()
+const playerStore = usePlayerStore()
+
+const node = computed(() => playerStore.activeNode)
+const cards = computed(() => node.value?.exercises ?? [])
+
+function meta(c: Exercise): string {
+  if ((c.kind ?? 'video') === 'video') {
+    const v = mainVideo(c)
+    const dur = v?.duration ? formatTime(v.duration) : c.durationLabel
+    const n = c.timestamps?.length ?? 0
+    return ['YouTube', dur, `${n} ${n === 1 ? 'marcador' : 'marcadores'}`].filter(Boolean).join(' · ')
+  }
+  const m = extraMedia(c).length
+  return `${c.referencePhotoUrl ? 'Foto + ' : ''}${m} ${m === 1 ? 'mídia' : 'mídias'}`
+}
+
+function thumb(c: Exercise): string | null {
+  if ((c.kind ?? 'video') === 'media') return c.referencePhotoUrl || null
+  const url = mainVideo(c)?.url
+  const id = url?.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{6,})/)?.[1]
+  return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null
+}
+
+function move(from: number, to: number) {
+  if (!node.value) return
+  const activeId = playerStore.activeExercise?.id
+  routineStore.reorderExercises(node.value.id, from, to)
+  const idx = cards.value.findIndex(c => c.id === activeId)
+  if (idx !== -1) playerStore.activeExerciseIndex = idx
+}
+
+function toggleDone(c: Exercise, ev: MouseEvent) {
+  if (!node.value) return
+  const willComplete = !c.completed
+  routineStore.toggleExercise(node.value.id, c.id)
+  if (willComplete) emit('completed', ev)
+}
+
+function edit(i: number, c: Exercise) {
+  playerStore.selectCard(i)
+  playerStore.editingCardId = c.id
+}
+
+function duplicate(c: Exercise) {
+  if (!node.value) return
+  const id = routineStore.duplicateExercise(node.value.id, c.id)
+  const idx = cards.value.findIndex(x => x.id === id)
+  if (idx !== -1) playerStore.selectCard(idx)
+}
+
+function remove(i: number, c: Exercise) {
+  if (!node.value) return
+  if (!confirm(`Excluir o card "${c.name}"?`)) return
+  routineStore.removeExercise(node.value.id, c.id)
+  playerStore.selectCard(Math.max(0, Math.min(i, cards.value.length - 1)))
+}
+
+// ============ DRAG & DROP ============
+const dragFrom = ref<number | null>(null)
+const dragOver = ref<number | null>(null)
+function onDragStart(i: number, e: DragEvent) {
+  dragFrom.value = i
+  e.dataTransfer?.setData('text/plain', String(i))
+  if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
+}
+function onDrop(i: number) {
+  if (dragFrom.value !== null) move(dragFrom.value, i)
+  dragFrom.value = null
+  dragOver.value = null
+}
+</script>
+
+<template>
+  <section class="card-list" aria-label="Cards da etapa">
+    <div class="head">
+      <h2>Cards · {{ cards.length }}</h2>
+      <button type="button" class="btn-new" @click="playerStore.editingCardId = 'new'">+ Novo card</button>
+    </div>
+
+    <ul>
+      <li
+        v-for="(c, i) in cards"
+        :key="c.id"
+        class="card"
+        :class="{ selected: playerStore.activeExerciseIndex === i, dragging: dragFrom === i, over: dragOver === i && dragFrom !== i }"
+        draggable="true"
+        @dragstart="onDragStart(i, $event)"
+        @dragover.prevent="dragOver = i"
+        @dragleave="dragOver === i && (dragOver = null)"
+        @drop.prevent="onDrop(i)"
+        @dragend="dragFrom = null; dragOver = null"
+      >
+        <div class="row">
+          <span class="grip" aria-hidden="true" title="Arraste para reordenar">⋮⋮</span>
+          <button type="button" class="pick" @click="playerStore.selectCard(i)">
+            <span class="thumb" :style="thumb(c) ? { backgroundImage: `url(${thumb(c)})` } : undefined">
+              <span v-if="(c.kind ?? 'video') === 'video'" class="yt"><svg width="9" height="9" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></span>
+              <svg v-else-if="!thumb(c)" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7DD3FC" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="M21 15l-5-5L5 21" /></svg>
+            </span>
+            <span class="txt">
+              <span class="title">{{ c.name }}</span>
+              <span class="meta">{{ meta(c) }}</span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="check"
+            :class="{ on: c.completed }"
+            :aria-pressed="c.completed"
+            aria-label="Marcar como feito"
+            @click="toggleDone(c, $event)"
+          >✓</button>
+        </div>
+        <div v-if="playerStore.activeExerciseIndex === i" class="tools">
+          <button type="button" aria-label="Mover para cima" :disabled="i === 0" @click="move(i, i - 1)">↑</button>
+          <button type="button" aria-label="Mover para baixo" :disabled="i === cards.length - 1" @click="move(i, i + 1)">↓</button>
+          <button type="button" class="grow" @click="edit(i, c)">Editar</button>
+          <button type="button" class="grow" @click="duplicate(c)">Duplicar</button>
+          <button type="button" class="grow del" @click="remove(i, c)">Excluir</button>
+        </div>
+      </li>
+    </ul>
+
+    <div v-if="!cards.length" class="empty">Nenhum card ainda. Adicione um vídeo do YouTube para começar.</div>
+  </section>
+</template>
+
+<style scoped>
+.card-list { display: flex; flex-direction: column; gap: 10px; }
+.head { display: flex; align-items: center; justify-content: space-between; }
+h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
+.btn-new { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700; font-size: 14px; }
+ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.card {
+  padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-soft);
+  transition: border-color .15s, background .15s, opacity .15s;
+}
+.card.selected { background: #1A180C; border-color: var(--accent); color: #fff; }
+.card.dragging { opacity: .4; }
+.card.over { border-style: dashed; border-color: var(--accent); }
+.row { display: flex; align-items: center; gap: 10px; }
+.grip { cursor: grab; color: #5A6090; font-size: 16px; letter-spacing: -2px; }
+.pick {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; background: transparent; border: 0; color: inherit; text-align: left;
+}
+.thumb {
+  width: 64px; height: 40px; flex: none; border-radius: 6px; background: linear-gradient(135deg, #252B52, #11142C) center / cover;
+  display: flex; align-items: center; justify-content: center;
+}
+.yt { width: 22px; height: 16px; border-radius: 4px; background: #E11D48; display: flex; align-items: center; justify-content: center; }
+.txt { min-width: 0; }
+.title { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.meta { display: block; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+.check {
+  width: 36px; height: 36px; flex: none; border-radius: 999px; font-weight: 700; background: transparent; border: 2px solid #383E63; color: #4A5078;
+  transition: transform .15s;
+}
+.check:active { transform: scale(.9); }
+.check.on { background: var(--ok); border-color: var(--ok); color: var(--surface-0); }
+.tools { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #2E2A12; }
+.tools button {
+  width: 40px; height: 36px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: 13px;
+}
+.tools button:disabled { opacity: .4; }
+.tools .grow { flex: 1; width: auto; color: var(--text); }
+.tools .del { background: #2A1018; border-color: #5B1E2E; color: #FDA4AF; }
+.empty { padding: 24px; border-radius: 12px; border: 1px dashed #383E63; text-align: center; color: var(--text-muted); font-size: 14px; }
+</style>
