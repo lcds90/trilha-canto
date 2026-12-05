@@ -83,6 +83,16 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {
+            // Samples do piano (afinador em tela cheia): baixados no primeiro uso, fora do precache
+            urlPattern: ({ url }) => url.pathname.startsWith('/audio/piano/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'piano-samples',
+              expiration: { maxEntries: 40 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+          {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com',
             handler: 'CacheFirst',
             options: {
