@@ -27,3 +27,15 @@ describe('notes', () => {
     expect(VOICE_PARTS.map(v => v.id)).toEqual(['baixo', 'baritono', 'tenor', 'contralto', 'mezzo', 'soprano'])
   })
 })
+
+describe('voiceNoteInfos', () => {
+  it('gera as notas do naipe com MIDI, frequência e região', async () => {
+    const { voiceNoteInfos } = await import('./notes')
+    const sop = voiceNoteInfos('soprano')
+    expect(sop[0]).toMatchObject({ note: 'C4', midi: 60, frequency: 261.63, registerZone: 'Grave (Peito)' })
+    expect(sop.at(-1)).toMatchObject({ note: 'C6', registerZone: 'Agudo (Cabeça)' })
+    expect(sop.find(n => n.note === 'C5')?.registerZone).toBe('Médio (Misto)')
+    expect(voiceNoteInfos('baritono')).toHaveLength(22)
+    expect(voiceNoteInfos('baritono')[0]!.label).toBe('G2 (Sol 2)')
+  })
+})

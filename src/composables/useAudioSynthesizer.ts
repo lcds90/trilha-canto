@@ -51,7 +51,15 @@ export interface UseAudioSynthesizerReturn {
   setVolumeDb: (db: number) => void
 }
 
-export function useAudioSynthesizer(initialNote: BaritoneNoteName = 'C3'): UseAudioSynthesizerReturn {
+/**
+ * @param initialNote nota inicial
+ * @param noteList faixa de notas do naipe (reativa); padrão = tessitura de Barítono
+ */
+export function useAudioSynthesizer(
+  initialNote: BaritoneNoteName = 'C3',
+  noteList?: Ref<readonly BaritoneNoteInfo[]> | ComputedRef<readonly BaritoneNoteInfo[]>,
+): UseAudioSynthesizerReturn {
+  const list = (): readonly BaritoneNoteInfo[] => noteList?.value ?? BARITONE_NOTES
   const targetNote = ref<BaritoneNoteName>(initialNote)
   const isSynthPlaying = ref<boolean>(false)
   const isArpeggioPlaying = ref<boolean>(false)
@@ -64,8 +72,8 @@ export function useAudioSynthesizer(initialNote: BaritoneNoteName = 'C3'): UseAu
   const scheduledTimers: number[] = []
 
   const targetNoteInfo = computed<BaritoneNoteInfo>(() => {
-    const found = BARITONE_NOTES.find((n) => n.note === targetNote.value)
-    return found ?? BARITONE_NOTES[5]! // Fallback C3
+    const found = list().find((n) => n.note === targetNote.value)
+    return found ?? (list()[Math.floor(list().length / 3)] ?? list()[5]!) // Fallback C3
   })
 
   const targetFrequency = computed<number>(() => {
@@ -83,13 +91,13 @@ export function useAudioSynthesizer(initialNote: BaritoneNoteName = 'C3'): UseAu
    * Caso a tônica escolhida esteja acima de A3, ajusta para a tríade mais próxima dentro de G2–E4.
    */
   const arpeggioSequence = computed<BaritoneNoteName[]>(() => {
-    const currentIndex = BARITONE_NOTES.findIndex((n) => n.note === targetNote.value)
+    const currentIndex = list().findIndex((n) => n.note === targetNote.value)
     const baseIndex = currentIndex >= 0 ? currentIndex : 5
     // Garante que o 5º grau (+7 semitons) não ultrapasse o topo da lista (E4, índice 21)
-    const safeRootIndex = Math.min(baseIndex, BARITONE_NOTES.length - 8)
-    const root = BARITONE_NOTES[safeRootIndex]!.note
-    const third = BARITONE_NOTES[safeRootIndex + 4]!.note
-    const fifth = BARITONE_NOTES[safeRootIndex + 7]!.note
+    const safeRootIndex = Math.min(baseIndex, list().length - 8)
+    const root = list()[safeRootIndex]!.note
+    const third = list()[safeRootIndex + 4]!.note
+    const fifth = list()[safeRootIndex + 7]!.note
     return [root, third, fifth, third, root]
   })
 
@@ -131,10 +139,10 @@ export function useAudioSynthesizer(initialNote: BaritoneNoteName = 'C3'): UseAu
   }
 
   function stepTargetNote(semitones: number): void {
-    const idx = BARITONE_NOTES.findIndex((n) => n.note === targetNote.value)
+    const idx = list().findIndex((n) => n.note === targetNote.value)
     if (idx === -1) return
-    const nextIdx = Math.max(0, Math.min(BARITONE_NOTES.length - 1, idx + semitones))
-    const nextNote = BARITONE_NOTES[nextIdx]
+    const nextIdx = Math.max(0, Math.min(list().length - 1, idx + semitones))
+    const nextNote = list()[nextIdx]
     if (nextNote) {
       setTargetNote(nextNote.note)
     }
@@ -259,7 +267,7 @@ export function useAudioSynthesizer(initialNote: BaritoneNoteName = 'C3'): UseAu
   })
 
   return {
-    notes: BARITONE_NOTES,
+    notes: list(),
     targetNote,
     targetNoteInfo,
     targetFrequency,

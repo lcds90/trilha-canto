@@ -43,3 +43,27 @@ export function voiceRange(part: VoicePart, margin = 0): NoteName[] {
   for (let m = noteToMidi(v.low) - margin; m <= noteToMidi(v.high) + margin; m++) out.push(midiToNote(m))
   return out
 }
+
+const SOLFEGE: Record<string, string> = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' }
+
+export type RegisterZone = 'Grave (Peito)' | 'Médio (Misto)' | 'Agudo (Cabeça)'
+
+export interface VoiceNoteInfo {
+  note: NoteName
+  midi: number
+  frequency: number
+  label: string
+  registerZone: RegisterZone
+}
+
+/** Notas do naipe com rótulo em solfejo e região dividida em terços da faixa. */
+export function voiceNoteInfos(part: VoicePart): VoiceNoteInfo[] {
+  const notes = voiceRange(part)
+  const third = notes.length / 3
+  return notes.map((note, i) => {
+    const pc = note.replace(/-?\d$/, '')
+    const label = `${note} (${SOLFEGE[pc[0]!]}${pc.includes('#') ? '#' : ''} ${note.slice(-1)})`
+    const registerZone: RegisterZone = i < third ? 'Grave (Peito)' : i < third * 2 ? 'Médio (Misto)' : 'Agudo (Cabeça)'
+    return { note, midi: noteToMidi(note), frequency: noteFrequency(note), label, registerZone }
+  })
+}

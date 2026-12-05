@@ -16,7 +16,7 @@ import CuratorPanel from '@/components/CuratorPanel.vue'
 import ReleaseNotesModal from '@/components/ReleaseNotesModal.vue'
 import { RELEASE_NOTES } from '@/data/releaseNotes'
 
-defineProps<{ showShortcuts: boolean }>()
+const props = defineProps<{ showShortcuts: boolean }>()
 const emit = defineEmits<{ (e: 'update:showShortcuts', v: boolean): void }>()
 
 const route = useRoute()
@@ -118,6 +118,8 @@ function onDocPointerDown(e: PointerEvent) {
 }
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && openPanel.value) close()
+  // Nas telas cheias o StageView não está montado: o próprio cabeçalho fecha a ajuda
+  else if (e.key === 'Escape' && props.showShortcuts && route.name !== 'home') emit('update:showShortcuts', false)
 }
 onMounted(() => {
   document.addEventListener('pointerdown', onDocPointerDown, true)
@@ -289,7 +291,7 @@ const SHORTCUTS: Array<[string, string]> = [
           Desativados agora: no modo Teclado do afinador, as teclas tocam notas
           (<kbd>A</kbd>…<kbd>;</kbd>, <kbd>Z</kbd>/<kbd>X</kbd> mudam a oitava). Volte para "Notas" ou saia do afinador para reativá-los.
         </p>
-        <dl>
+        <dl :class="{ suspended: keysCaptured }">
           <template v-for="[k, d] in SHORTCUTS" :key="k">
             <dt><kbd>{{ k }}</kbd></dt>
             <dd>{{ d }}</dd>
@@ -366,6 +368,7 @@ const SHORTCUTS: Array<[string, string]> = [
 .keys-off { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-caption); color: var(--text-soft); }
 .captured-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--line-strong); color: var(--text-soft); font-size: var(--fs-caption); line-height: 1.6; }
 .captured-note kbd { font-size: 11px; }
+dl.suspended { opacity: .5; }
 /* Rota ativa: estado neutro e forte (o amarelo fica com o "agora" dentro da tela) */
 .icon-btn.mode-btn.on { color: var(--text-strong); border-color: var(--line-strong); }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }

@@ -5,10 +5,22 @@ import { usePitchTracker } from '@/composables/usePitchTracker'
 import type { BaritoneNoteName } from '@/types'
 import { useStreakStore } from '@/stores/streak'
 import { ARPEGGIO_PATTERNS, CUSTOM_MAX_NOTES, CUSTOM_PATTERN_ID, buildArpeggio } from '@/lib/arpeggios'
+import { VOICE_PARTS, voiceNoteInfos, type VoicePart } from '@/lib/notes'
+import { loadTunerPrefs, saveTunerPrefs } from '@/lib/tunerPrefs'
+
+// Naipe: o mesmo do afinador em tela cheia (preferência compartilhada)
+const voicePart = ref<VoicePart>(loadTunerPrefs().voice)
+const voiceInfo = computed(() => VOICE_PARTS.find(v => v.id === voicePart.value)!)
+const baritoneNotes = computed(() => voiceNoteInfos(voicePart.value))
+/** Nota inicial: primeiro Dó (ou a nota natural mais próxima) no terço grave da faixa. */
+function startNote(): BaritoneNoteName {
+  const list = baritoneNotes.value
+  const lowThird = list.slice(0, Math.ceil(list.length / 2))
+  return (lowThird.find(n => n.note.startsWith('C') && !n.note.includes('#')) ?? list.find(n => !n.note.includes('#')) ?? list[0]!).note
+}
 
 // 1. Sintetizador de Referência Tone.js (Tessitura Barítono G2 - E4)
 const {
-  notes: baritoneNotes,
   targetNote,
   targetNoteInfo,
   targetFrequency,
@@ -21,7 +33,7 @@ const {
   playBaritoneArpeggio,
   toggleSustainedDrone,
   stopAllAudio,
-} = useAudioSynthesizer('C3')
+} = useAudioSynthesizer(startNote(), baritoneNotes)
 
 /** Tempo (s) sustentando no verde para encher a barra; escolha do usuário persiste entre sessões. */
 const HOLD_KEY = 'trilha-canto:tuner-hold-seconds'
@@ -70,11 +82,11 @@ const {
 /** Oitava da nota atual (G2–E4 → 2, 3 ou 4) e as notas naturais dela dentro da tessitura. */
 /** Oitava exibida em "Notas" (independe do toque do arpejo; no personalizado só navega). */
 const octave = ref<number>(Number(targetNote.value.slice(-1)))
-const notesInOctave = (o: number) => baritoneNotes.filter(n => !n.note.includes('#') && n.note.endsWith(String(o)))
+const notesInOctave = (o: number) => baritoneNotes.value.filter(n => !n.note.includes('#') && n.note.endsWith(String(o)))
 const octaveNotes = computed(() => notesInOctave(octave.value))
-const OCTAVES = [...new Set(baritoneNotes.map(n => Number(n.note.slice(-1))))]
-const canOctaveDown = computed(() => octave.value > Math.min(...OCTAVES))
-const canOctaveUp = computed(() => octave.value < Math.max(...OCTAVES))
+const OCTAVES = computed(() => [...new Set(baritoneNotes.value.map(n => Number(n.note.slice(-1))))])
+const canOctaveDown = computed(() => octave.value > Math.min(...OCTAVES.value))
+const canOctaveUp = computed(() => octave.value < Math.max(...OCTAVES.value))
 /** Muda de oitava mantendo a mesma letra quando ela existe; senão vai para a nota mais próxima. */
 function stepOctave(dir: -1 | 1): void {
   const list = notesInOctave(octave.value + dir)
@@ -86,7 +98,7 @@ function stepOctave(dir: -1 | 1): void {
   handleSelectPreset((same ?? (dir > 0 ? list[0] : list[list.length - 1])!).note)
 }
 const octaveTip = computed(() =>
-  `Oitava ${octave.value}: ${targetNoteInfo.value.registerZone}. Cada oitava repete as mesmas notas (Dó, Ré, Mi…) mais agudas. Use as setas para subir ou descer; sua tessitura vai de G2 a E4.`)
+  `Oitava ${octave.value}: ${targetNoteInfo.value.registerZone}. Cada oitava repete as mesmas notas (Dó, Ré, Mi…) mais agudas. Use as setas para subir ou descer; sua faixa de ${voiceInfo.value.label.toLowerCase()} vai de ${voiceInfo.value.low} a ${voiceInfo.value.high}.`)
 
 // Posição percentual do ponteiro no medidor (-50 cents = 0%, 0 cents = 50%, +50 cents = 100%)
 const gaugePointerPercent = computed<number>(() => {
@@ -135,11 +147,11 @@ const soundMode = ref<SoundMode>('note')
 const PATTERN_KEY = 'trilha-canto:arp-pattern'
 const CUSTOM_KEY = 'trilha-canto:arp-custom'
 const PATTERN_OPTIONS = [...ARPEGGIO_PATTERNS.map(p => ({ id: p.id, label: p.label })), { id: CUSTOM_PATTERN_ID, label: 'Personalizado · monte a sua' }]
-const validNotes = new Set<string>(baritoneNotes.map(n => n.note))
+const validNotes = computed(() => new Set<string>(baritoneNotes.value.map(n => n.note)))
 function loadCustom(): BaritoneNoteName[] {
   try {
     const raw = JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? '[]')
-    return Array.isArray(raw) ? (raw.filter(n => validNotes.has(n)).slice(0, CUSTOM_MAX_NOTES) as BaritoneNoteName[]) : []
+    return Array.isArray(raw) ? (raw.filter(n => validNotes.value.has(n)).slice(0, CUSTOM_MAX_NOTES) as BaritoneNoteName[]) : []
   } catch {
     return []
   }
@@ -162,8 +174,20 @@ function clearCustom(): void { customNotes.value = [] }
 const arpeggioSequence = computed<BaritoneNoteName[]>(() => {
   if (isCustom.value) return customNotes.value
   const p = ARPEGGIO_PATTERNS.find(x => x.id === arpPattern.value) ?? ARPEGGIO_PATTERNS[0]!
-  return buildArpeggio(selectedNote.value, p.intervals)
+  return buildArpeggio(selectedNote.value, p.intervals, baritoneNotes.value)
 })
+/** Trocar de naipe: para o som, volta a nota para a nova faixa e limpa o que ficou fora dela. */
+watch(voicePart, v => {
+  saveTunerPrefs({ ...loadTunerPrefs(), voice: v })
+  stopAllAudio()
+  const n = startNote()
+  selectedNote.value = n
+  setTargetNote(n)
+  octave.value = Number(n.slice(-1))
+  customNotes.value = customNotes.value.filter(x => validNotes.value.has(x))
+  resetStreak()
+})
+
 const isSoundPlaying = computed(() => isArpeggioPlaying.value || isDroneActive.value || isSynthPlaying.value)
 function playSound(): void {
   if (isSoundPlaying.value) {
@@ -374,6 +398,13 @@ onUnmounted(() => {
     <!-- 3. Seletor de Nota Alvo e Gerador Tone.js (Tessitura Barítono G2 - E4) -->
     <div class="synthesizer-panel">
       <p class="card-hint">Configure o exercício</p>
+      <!-- Naipe: define a faixa de notas, as oitavas e os arpejos -->
+      <div class="target-note-row">
+        <label class="field-label" for="tuner-voice">Naipe</label>
+        <select id="tuner-voice" v-model="voicePart" class="note-select">
+          <option v-for="v in VOICE_PARTS" :key="v.id" :value="v.id">{{ v.label }} · {{ v.low }}–{{ v.high }}</option>
+        </select>
+      </div>
       <!-- Som de referência -->
       <div class="target-note-row">
         <label class="field-label" for="tuner-sound">Som de referência</label>

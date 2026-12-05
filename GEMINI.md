@@ -122,12 +122,12 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Módulo de Vocalizes e Acompanhador de Afinação (`VocalizePitchModule.vue`)
 - **Ativação Contextual:** Renderizado automaticamente na sidebar (`PlayerControls.vue`) quando a seção ativa é `vocalizes`.
-- **Referência Sonora (`useAudioSynthesizer.ts` + Tone.js):** Notas individuais, drone sustentado e arpejos maiores (`1-3-5-3-1`) respeitando a tessitura de Barítono (`G2` 98 Hz a `E4` 329.63 Hz).
+- **Referência Sonora (`useAudioSynthesizer.ts` + Tone.js):** Notas individuais, drone sustentado e arpejos maiores (`1-3-5-3-1`) respeitando a faixa do naipe escolhido (padrão Barítono `G2`–`E4`; select "Naipe" no painel).
 - **Detecção em Tempo Real (`usePitchTracker.ts` + Web Audio API + Pitchfinder YIN):** Captura o microfone, filtra ruídos de fundo via Noise Gate RMS (`volumeThreshold`), calcula desvio em cents e exibe medidor visual com margem de acerto de `±15 cents` (verde) ou dica direcional (`SUBIR`/`DESCER`), encerrando tracks e `AudioContext` em `onUnmounted`.
 
 ### Modos em Tela Cheia: Afinador e Metrônomo (`/afinador`, `/metronomo`)
 - **Acesso:** ícones de diapasão e metrônomo no `AppHeader`; `App.vue` troca mapa + etapa pela tela do modo conforme a rota. Independentes de card/lição.
-- **Afinador (`src/views/TunerFullscreen.vue`):** naipe selecionável (baixo, barítono, tenor, contralto, mezzo, soprano — `src/lib/notes.ts`), modo "Notas" (grade) ou "Teclado" (`PianoKeyboard.vue`), teclado MIDI via Web MIDI (`useMidiInput.ts`), som Sintetizador ou Piano (`useInstrument.ts`, samples Salamander CC-BY 3.0 em `public/audio/piano/`, cache em runtime). Tecla tocada soa e vira a nota-alvo; microfone segue medindo (dica de fone). Preferências em `trilha-canto:tuner-prefs`.
+- **Afinador (`src/views/TunerFullscreen.vue`):** naipe selecionável (baixo, barítono, tenor, contralto, mezzo, soprano — `src/lib/notes.ts`), modo "Notas" (grade) ou "Teclado" (`PianoKeyboard.vue`), teclado MIDI via Web MIDI (`useMidiInput.ts`), som Sintetizador ou Piano (`useInstrument.ts`, samples Salamander CC-BY 3.0 em `public/audio/piano/`, cache em runtime). Tecla tocada soa e vira a nota-alvo; microfone segue medindo (dica de fone). No modo Teclado o teclado do computador toca notas (A…;, Z/X oitava) e os atalhos globais ficam desativados, com indicativo no botão de atalhos do header (`useKeyboardCapture.ts`). Preferências em `trilha-canto:tuner-prefs`, com o naipe compartilhado pelo afinador do card.
 - **Metrônomo (`src/views/MetronomeFullscreen.vue`):** BPM grande, pulsos, TAP e `MetronomeWidget`; mesmo store global, não para ao trocar de tela.
 
 ### Importar Playlist do YouTube (`PlaylistImportModal.vue`)

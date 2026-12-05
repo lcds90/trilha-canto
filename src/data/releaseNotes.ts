@@ -20,6 +20,8 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       'Toque as notas num teclado de piano na tela ou num teclado MIDI conectado (Chrome ou Edge): a nota soa e vira o alvo para você cantar.',
       'Novo som de piano, além do sintetizador. Ele é baixado na primeira vez e depois funciona offline.',
       'Metrônomo em tela cheia, aberto pelo ícone no topo, com BPM grande e todos os ajustes.',
+      'No modo Teclado do afinador, toque as notas pelo teclado do computador (A até ;, com Z e X para mudar a oitava). Enquanto isso os atalhos do app ficam pausados, e o botão de atalhos no topo mostra isso.',
+      'O afinador dos vocalizes também deixa escolher o naipe; a escolha vale para o afinador em tela cheia e vice-versa.',
     ],
   },
   {
