@@ -43,6 +43,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - Notificação discreta via toast em `App.vue` para novas versões disponíveis e aviso de prontidão offline.
 
 ### Responsividade Móvel e Bottom Sheet
+- **Trilha da Etapa (`stage/StageMap.vue`):** No desktop, a trilha (mapa animado em `stage/StageMapPath.vue`) pode ser recolhida para um trilho fino de 64px pelo botão "Recolher trilha"; a preferência fica em `localStorage` (`trilha-canto-map-collapsed`, via `useMapCollapsed.ts`). Em ≤ 900px vira uma faixa compacta (setas de etapa + botão "Ver trilha completa") que abre a trilha animada num bottom sheet (Esc/backdrop/escolher etapa fecham). O cabeçalho da etapa (`stage/StageView.vue`) mostra pílulas "‹ etapa anterior" / "próxima etapa ›" (máx. 220px) com título e progresso centralizados; as pílulas somem em ≤ 900px.
 - **Bottom Sheet Dinâmico (`App.vue`):** Em telas estreitas (≤ 768px), o layout converte-se para vertical e a sidebar vira um bottom sheet deslizante com alça de toque (`.sheet-handle`). Alterna suavemente entre modo meia-tela (`half`, 58vh) e tela cheia (`full`, 100dvh - 110px) via clique ou swipe vertical.
 - **Detecção de Orientação:** Em smartphones em paisagem (landscape), preserva a visualização lado a lado sem distorção.
 - **Modo Compacto do Roadmap (`RoadmapScene.vue`):** Em larguras inferiores a 640px (`ResizeObserver`), os nós reduzem para 60px e são ancorados à esquerda da tela, com a lista lateral de exercícios ancorada à direita aproveitando o espaço restante e com rolagem vertical independente (`touch-action: pan-y`). O HUD do metrônomo adapta-se ao canto superior direito respeitando a safe area.
@@ -158,7 +159,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
     ├── lib/firebase.ts, ai.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts
     ├── types/index.ts
     ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-    ├── composables/usePwa.ts, useVoiceCoach.ts, useAudioSynthesizer.ts, usePitchTracker.ts
+    ├── composables/usePwa.ts, useMapCollapsed.ts, useVoiceCoach.ts, useAudioSynthesizer.ts, usePitchTracker.ts
     ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
     ├── App.vue, main.ts, router/index.ts
 ```

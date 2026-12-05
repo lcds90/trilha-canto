@@ -80,7 +80,7 @@ const STARS = [
       href="#"
       class="node"
       :class="{ active: st.active, done: st.completed, right: st.index % 2 === 1 }"
-      :style="{ left: st.x - (st.active ? 34 : 29) + 'px', top: st.y - (st.active ? 34 : 29) + 'px' }"
+      :style="{ left: (st.index % 2 === 1 ? st.x : st.x - (st.active ? 34 : 29)) + 'px', top: st.y - (st.active ? 34 : 29) + 'px' }"
       :aria-label="`Etapa ${st.index + 1}: ${st.title}`"
       :aria-current="st.active ? 'step' : undefined"
       @click.prevent="emit('select', st.index)"
@@ -106,7 +106,8 @@ const STARS = [
 .node {
   position: absolute; text-decoration: none; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--text-dim);
 }
-.node.right { align-items: center; }
+/* Nós da direita: centralizados no x do caminho via `translate` (independe do transform da animação drift). */
+.node.right { translate: -50% 0; align-items: center; }
 .bubble {
   width: 58px; height: 58px; border-radius: 999px; border: 2px solid #2A2F50; background: #0D1024;
   display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: 20px;
@@ -117,7 +118,7 @@ const STARS = [
   padding: 4px 8px; border-radius: 8px; background: #10132A; border: 1px solid #22263F; font-size: 12px; white-space: nowrap;
   max-width: 200px; overflow: hidden; text-overflow: ellipsis;
 }
-.node.right .label { transform: translateX(-24px); }
+.node.right .label { max-width: 160px; }
 .node.done { color: var(--ok); }
 .node.done .bubble { border-color: var(--ok); background: #0B1F14; }
 .node.active { animation: drift 4s ease-in-out infinite; color: var(--accent); }

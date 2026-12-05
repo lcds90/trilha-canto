@@ -138,6 +138,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
   background: #070914;
   overflow-y: auto;
   overflow-x: hidden;
+  scrollbar-width: thin;
   transition: flex-basis .25s ease;
 }
 .stage-map.collapsed { flex-basis: 64px; }
@@ -202,7 +203,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .sheet-close {
   min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 14px;
 }
-.sheet-body { overflow-y: auto; display: flex; justify-content: center; padding-bottom: 16px; }
+.sheet-body { overflow-y: auto; overflow-x: hidden; display: flex; justify-content: center; padding-bottom: 16px; }
 
 .sheet-enter-active, .sheet-leave-active { transition: opacity .25s ease; }
 .sheet-enter-active .sheet, .sheet-leave-active .sheet { transition: transform .25s ease; }

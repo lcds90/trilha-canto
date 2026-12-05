@@ -134,3 +134,8 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - O "Timer guiado de respiração" (`BreathTimer.vue`) foi removido: um timer separado não servia para outras seções (ex.: Aquecimento vocal). No lugar, cada card pode ter uma **Cadência** (BPM, compasso, duração, repetições, só visual) aplicada ao metrônomo global; ao sair do card o metrônomo volta ao estado do usuário.
 - A antiga "fase" (inspiração, isometria, staccato, expiração) virou a **instrução do card** (texto), sem controlar tempo.
 - Detalhes em `context/22-store-metronome.md`; glossário em `CONTEXT.md`. Introduzido Vitest (`npm run test:unit`).
+
+## Trilha recolhível e cabeçalho de etapa simétrico (2026-12-04)
+- A seta "‹" ao lado do mapa era "Etapa anterior" e parecia recolher a trilha. Agora há um botão real de recolher no topo do mapa (desktop) e a navegação de etapas virou pílulas com o nome da etapa anterior/próxima.
+- Mapa animado extraído para `StageMapPath.vue` (+ `useStages.ts`), reutilizado no desktop e no bottom sheet mobile. Nós da direita centralizados no caminho (`translate: -50%`) para não serem cortados pela borda.
+- Testes: `src/composables/useMapCollapsed.spec.ts`, `e2e/trilha.spec.ts`.

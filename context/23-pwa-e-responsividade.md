@@ -41,6 +41,12 @@ Permitir que o aplicativo seja instalado em qualquer dispositivo (Android, iOS, 
 
 ## 2. Responsividade Móvel (Mobile & Tablet)
 
+### Trilha recolhível e sheet da trilha (`stage/StageMap.vue`)
+- Desktop: botão "Recolher trilha"/"Expandir trilha" (`aria-expanded`) alterna o mapa animado (`StageMapPath.vue`, 240px) e um trilho de bolinhas (64px). Estado em `useMapCollapsed()` → `localStorage['trilha-canto-map-collapsed']` (`'1'`/`'0'`; erro de storage cai em expandido).
+- ≤ 900px: faixa compacta com setas de etapa e botão "Ver trilha completa" que abre um bottom sheet (`role="dialog"`, `Teleport` para `body`) com a trilha animada. Fecha com Esc, backdrop, botão "Fechar", ao escolher etapa e ao cruzar para desktop (`matchMedia`). Teclas dentro do sheet não disparam atalhos globais.
+- Animações contínuas só na trilha expandida/sheet; `prefers-reduced-motion` desliga transições de largura e do sheet.
+- Cabeçalho da etapa (`stage/StageView.vue`): grid `1fr minmax(0,420px) 1fr` com pílulas de etapa anterior/próxima (máx. 220px, ellipsis) e título/progresso centralizados; em ≤ 900px vira coluna única sem pílulas.
+
 ### Bottom Sheet Dinâmico (`App.vue`)
 - Em telas ≤ 768px (`max-width: 768px`), o layout de desktop de colunas horizontais (`app-layout`) converte-se em layout vertical móvel.
 - O resizer de redimensionamento desktop é ocultado e a barra lateral transforma-se em um **Bottom Sheet** animado (`.sidebar`):
