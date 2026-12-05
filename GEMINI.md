@@ -70,14 +70,14 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Sidebar Principal (Player Minimalista & Status)
 - Disposição responsiva que pode ser redimensionada e trocada de lado (Esquerda/Direita)
-- **Cabeçalho Minimalista:** Exibe o título da seção, estatísticas compactas de progresso e barra de progresso ultrafina. Mantém cabeçalho colapsável no topo com Autenticação, instalação PWA, Streak e Atalhos.
+- **Cabeçalho Minimalista:** Exibe o título da seção, estatísticas compactas de progresso e barra de progresso ultrafina. Mantém cabeçalho colapsável no topo com Autenticação, instalação PWA, Streak, toggle de voz (🔈 ativa / 🔇 mudo) e Atalhos.
 - **Mídia 16:9:** Área dedicada para vídeos do YouTube e visualização limpa de notas/referências.
 - **Módulo Unificado de Prática (Acima do Player):** Metrônomo e Temporizador integrados em um único card (`MetronomeWidget.vue`) logo acima dos controles de reprodução.
 - **Controles de Reprodução Minimalistas:**
   - Linha principal unificada:⏮, ▶/⏸, ⏭ e **Checkbox de Conclusão de Aula** lado a lado (`.complete-toggle-pill`).
   - **Checkbox Junto ao Player:** O usuário marca ou desmarca a conclusão do exercício diretamente na barra de transporte com um clique ou via atalho `C`.
   - Linha secundária compacta: Slider discreto de volume, toggle de "Avançar automaticamente" e botão do **Voice Coach** (`🎙️ Voz On/Off`).
-- **Atalhos de Teclado Globais:** Space (Play/Pause), Setas Esquerda/Direita (Voltar/Avançar), C (Concluir), M (Metrônomo), T (Timer), H (Header), E (Modo de Edição), Esc (Sair).
+- **Atalhos de Teclado Globais:** Space (Play/Pause), Setas Esquerda/Direita (Voltar/Avançar), C (Concluir), M (Metrônomo), T (Timer), V (Voz on/off — também via botão 🔈/🔇 no header), H (Header), E (Modo de Edição), Esc (Sair).
 - **Auto-advance:** Avança automaticamente para o próximo exercício ao concluir (via timer ou checkbox).
 
 ### Metrônomo e Temporizador Integrados (Web Audio API & Voice Coach)
