@@ -68,18 +68,28 @@ watch(() => props.notes, () => nextTick(centerTarget))
 </template>
 
 <style scoped>
-.kb-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; }
-.kb { position: relative; height: 170px; margin: 0 auto; touch-action: none; user-select: none; }
-.key { position: absolute; top: 0; border: 0; padding: 0; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; }
+.kb-scroll { overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; scrollbar-color: var(--line-strong) transparent; }
+.kb { position: relative; height: 170px; margin: 0 auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+.key { position: absolute; top: 0; border: 0; padding: 0; cursor: pointer; display: flex; align-items: flex-end; justify-content: center; transform-origin: top; }
+/* Material de piano: marfim e ébano, iguais nos dois temas */
 .key.white {
-  width: 44px; height: 100%; background: #f4f4f8; border: 1px solid #1c1c2c; border-radius: 0 0 8px 8px; z-index: 1;
+  width: 44px; height: 100%; background: linear-gradient(#e9e9ef, #f7f7fa 18%); border: 1px solid #15172a; border-radius: 0 0 8px 8px; z-index: 1;
+  box-shadow: inset 0 -6px 0 #d6d6de; transition: transform .08s, box-shadow .08s, background .2s;
 }
-.key.black { width: 30px; height: 62%; background: #15152a; border-radius: 0 0 6px 6px; z-index: 2; box-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
-.key.target.white { background: #fff7a8; }
-.key.target.black { background: #6b6200; }
-.key.held.white { background: var(--accent); }
-.key.held.black { background: var(--accent); }
-.lbl { font-size: 11px; color: #44445a; padding-bottom: 6px; pointer-events: none; }
-.key.held .lbl { color: var(--on-accent); }
+.key.black {
+  width: 30px; height: 62%; background: linear-gradient(#2a2c40, #101120); border-radius: 0 0 6px 6px; z-index: 2;
+  box-shadow: inset 0 -5px 0 #05060c, 0 2px 4px rgba(0, 0, 0, .45); transition: transform .08s, box-shadow .08s, background .2s;
+}
+/* Nota-alvo = "agora": a luz amarela, só nela */
+.key.target.white { background: linear-gradient(#f4dc6a, #fbeea6 30%); box-shadow: inset 0 -6px 0 var(--accent); }
+.key.target.black { background: linear-gradient(#6d5d0c, #3a3206); box-shadow: inset 0 -5px 0 var(--accent), 0 2px 4px rgba(0, 0, 0, .45); }
+/* Tecla pressionada afunda (menos borda inferior, leve descida) — resposta física, sem cor nova */
+.key.held.white { transform: scaleY(.985); box-shadow: inset 0 -2px 0 #c4c4ce; background: linear-gradient(#dcdce4, #ececf2 18%); }
+.key.held.target.white { box-shadow: inset 0 -2px 0 var(--accent); background: linear-gradient(#efd24e, #f6e38a 30%); }
+.key.held.black { transform: scaleY(.98); box-shadow: inset 0 -2px 0 #05060c, 0 1px 2px rgba(0, 0, 0, .4); }
+.key:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.lbl { font-family: var(--font-display); font-weight: 700; font-size: 11px; color: #4a4c63; padding-bottom: 10px; pointer-events: none; }
+.key.target .lbl { color: #3a3206; }
 @media (min-width: 720px) { .kb { height: 200px; } }
+@media (prefers-reduced-motion: reduce) { .key.held.white, .key.held.black { transform: none; } }
 </style>

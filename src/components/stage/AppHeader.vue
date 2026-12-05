@@ -343,7 +343,8 @@ const SHORTCUTS: Array<[string, string]> = [
 .avatar.done { border-color: var(--ok); color: var(--ok-ink); }
 /* Atalho no botão do cabeçalho: neutro, o amarelo fica reservado ao estado ativo */
 .icon-btn kbd { color: var(--text-soft); }
-.icon-btn.mode-btn.on { color: var(--accent); border-color: var(--accent-line); background: var(--accent-tint); }
+/* Rota ativa: estado neutro e forte (o amarelo fica com o "agora" dentro da tela) */
+.icon-btn.mode-btn.on { color: var(--text-strong); border-color: var(--line-strong); }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }
 .avatar img.loaded { opacity: 1; }
 .avatar.pending .avatar-initial { animation: avatar-pulse 1.4s ease-in-out infinite; }
@@ -403,7 +404,9 @@ kbd {
   align-self: flex-end; height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700;
 }
 /* Telas bem estreitas: a saudação cede espaço às ações (o logo fica) */
-@media (max-width: 380px) { .greet { display: none; } }
+@media (max-width: 480px) { .greet { display: none; } }
+/* Com os atalhos de afinador e metrônomo, o logo cede espaço em telas muito estreitas */
+@media (max-width: 420px) { .brand { display: none; } .app-header .actions { gap: 6px; } .app-header.app-header { padding-inline: 10px; } }
 @media (max-width: 640px) {
   .app-header { padding: 10px 14px; gap: 10px; }
   .hide-sm { display: none; }
@@ -412,6 +415,7 @@ kbd {
   .streak-pill { gap: 6px; padding: 0 12px; }
   .streak-pill .today { padding-left: 6px; }
   .icon-btn { padding: 0 10px; }
+  .icon-btn.mode-btn { min-width: 40px; padding: 0; justify-content: center; }
   /* Mobile: menu e ofensiva viram a mesma folha, ancorada no cabeçalho e
      alinhada às margens dele — nada de caixas soltas em alturas diferentes. */
   .account { position: static; }

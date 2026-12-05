@@ -69,9 +69,16 @@ const {
   isListening, permissionError, detectedFrequency, detectedNoteName, centsOff, clampedCents,
   isAboveNoiseGate, accuracyStatus, feedbackColor, inTuneStreakPercent, toggleListening, stopListening,
 } = usePitchTracker({ targetFrequency })
+// Ponteiro em transform (0–100% da régua), sem animar propriedade de layout
 const pointer = computed(() => clampedCents.value + 50)
+const inTune = computed(() => isListening.value && accuracyStatus.value === 'in-tune')
 
-function setPicker(m: NotePickerMode) { prefs.value.picker = m }
+// A animação de troca só vale depois da primeira troca (não soma com a entrada da tela)
+const pickerSwitched = ref(false)
+function setPicker(m: NotePickerMode) {
+  if (m !== prefs.value.picker) pickerSwitched.value = true
+  prefs.value.picker = m
+}
 
 onUnmounted(() => {
   instrument.releaseAll()
@@ -92,17 +99,20 @@ onUnmounted(() => {
 
     <VoicePartPicker v-model="prefs.voice" />
 
-    <!-- Medidor -->
-    <section class="meter" :class="accuracyStatus">
+    <!-- Medidor: o momento autoral é "afinado" — leitura e ponteiro acendem e respiram enquanto você sustenta -->
+    <section class="meter" :class="{ live: isListening, 'in-tune': inTune }">
       <div class="readouts">
         <div class="ro">
           <span class="lbl">Alvo</span>
-          <strong>{{ target }}</strong>
-          <small>{{ targetFrequency.toFixed(2) }} Hz</small>
+          <!-- Nota e Hz trocam juntos e só com entrada: nunca mostra nota antiga com frequência nova -->
+          <div :key="target" class="target-swap">
+            <strong class="target-note">{{ target }}</strong>
+            <small>{{ targetFrequency.toFixed(2) }} Hz</small>
+          </div>
         </div>
-        <div class="ro center" :style="{ borderColor: feedbackColor }">
-          <span class="cents" :style="{ color: feedbackColor }">{{ centsOff !== null ? `${centsOff > 0 ? '+' : ''}${centsOff}` : '—' }}</span>
-          <small>cents</small>
+        <div class="ro center" :style="{ '--fb': feedbackColor }">
+          <span class="cents">{{ centsOff !== null ? `${centsOff > 0 ? '+' : ''}${centsOff}` : '—' }}</span>
+          <small>{{ inTune ? 'afinado' : 'cents' }}</small>
         </div>
         <div class="ro">
           <span class="lbl">Sua voz</span>
@@ -110,14 +120,17 @@ onUnmounted(() => {
           <small>{{ detectedFrequency !== null ? `${detectedFrequency.toFixed(1)} Hz` : '--- Hz' }}</small>
         </div>
       </div>
-      <div class="gauge">
+      <div class="gauge" aria-hidden="true">
         <div class="zone"></div>
         <div class="mid"></div>
-        <div v-if="isListening && isAboveNoiseGate && centsOff !== null" class="ptr" :style="{ left: `${pointer}%`, background: feedbackColor }"></div>
+        <div class="ptr-track" :class="{ on: isListening && isAboveNoiseGate && centsOff !== null }" :style="{ transform: `translateX(${pointer}%)` }">
+          <div class="ptr" :style="{ background: feedbackColor }"></div>
+        </div>
       </div>
-      <div class="hold"><div class="hold-fill" :style="{ width: `${inTuneStreakPercent}%` }"></div></div>
+      <div class="hold" aria-hidden="true"><div class="hold-fill" :style="{ transform: `scaleX(${inTuneStreakPercent / 100})` }"></div></div>
       <div class="mic-row">
-        <button type="button" class="mic" :class="{ on: isListening }" @click="toggleListening">
+        <button type="button" class="mic" :class="{ on: isListening }" :aria-pressed="isListening" @click="toggleListening">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /><path v-if="isListening" d="M3 3l18 18" /></svg>
           {{ isListening ? 'Parar microfone' : 'Ativar microfone' }}
         </button>
         <span class="hint">Use fone de ouvido para o afinador ouvir só a sua voz</span>
@@ -133,79 +146,140 @@ onUnmounted(() => {
       </div>
       <div class="seg" role="radiogroup" aria-label="Som">
         <button type="button" role="radio" :aria-checked="prefs.instrument === 'synth'" :class="{ on: prefs.instrument === 'synth' }" @click="prefs.instrument = 'synth'">Sintetizador</button>
-        <button type="button" role="radio" :aria-checked="prefs.instrument === 'piano'" :class="{ on: prefs.instrument === 'piano' }" @click="prefs.instrument = 'piano'">Piano</button>
+        <button type="button" role="radio" :aria-checked="prefs.instrument === 'piano'" :class="{ on: prefs.instrument === 'piano', loading: instrument.loading.value }" @click="prefs.instrument = 'piano'">Piano</button>
       </div>
-      <span v-if="instrument.loading.value" class="status">Carregando piano…</span>
-      <span v-else-if="pianoError" class="status err">Piano indisponível offline</span>
+      <span v-if="instrument.loading.value" class="status" role="status">Carregando piano…</span>
+      <span v-else-if="pianoError" class="status err" role="status">Piano indisponível offline</span>
       <div class="midi">
-        <button v-if="midi.supported && midi.status.value !== 'connected'" type="button" @click="midi.connect">Conectar MIDI</button>
-        <span v-if="midiLabel" class="status" :class="{ ok: midi.status.value === 'connected' }">{{ midiLabel }}</span>
+        <button v-if="midi.supported && midi.status.value !== 'connected'" type="button" class="ghost" @click="midi.connect">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M7 6v7M12 6v7M17 6v7" /></svg>
+          Conectar MIDI
+        </button>
+        <span v-if="midiLabel" class="status" :class="{ linked: midi.status.value === 'connected' }">{{ midiLabel }}</span>
       </div>
     </section>
 
     <section class="picker">
       <p class="range">Faixa {{ voice.label }}: {{ voice.low }}–{{ voice.high }}</p>
+      <!-- Troca de modo só com entrada: o painel novo aparece no lugar, sem quadro vazio -->
       <PianoKeyboard
-        v-if="prefs.picker === 'teclado'"
-        :notes="keyboardNotes"
-        :target="target"
-        :held="instrument.held.value"
-        @note-on="onNoteOn"
-        @note-off="onNoteOff"
-      />
-      <div v-else class="grid">
-        <button v-for="n in gridNotes" :key="n" type="button" :class="{ on: n === target, sharp: n.includes('#') }" @click="tapGrid(n)">{{ n }}</button>
-      </div>
+          v-if="prefs.picker === 'teclado'"
+          key="kb"
+          :class="{ 'mode-in': pickerSwitched }"
+          :notes="keyboardNotes"
+          :target="target"
+          :held="instrument.held.value"
+          @note-on="onNoteOn"
+          @note-off="onNoteOff"
+        />
+        <div v-else key="grid" class="grid" :class="{ 'mode-in': pickerSwitched }">
+          <button v-for="n in gridNotes" :key="n" type="button" :class="{ on: n === target, sharp: n.includes('#') }" :aria-pressed="n === target" @click="tapGrid(n)">{{ n }}</button>
+        </div>
     </section>
   </main>
 </template>
 
 <style scoped>
-.tuner-fs { display: flex; flex-direction: column; gap: 14px; padding: 12px 14px 24px; max-width: 960px; width: 100%; margin: 0 auto; min-height: 0; overflow-y: auto; }
-.top { display: flex; align-items: center; gap: 10px; }
-.top h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title-lg); color: var(--text-strong); }
-.back { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+/* Entrada da tela: chega com desaceleração, sem esperar coreografia */
+.tuner-fs {
+  display: flex; flex-direction: column; gap: 14px; padding: 12px 14px 24px; max-width: 960px; width: 100%; margin: 0 auto; min-height: 0; overflow-y: auto;
+  animation: view-in .32s cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
 
-.meter { padding: 14px; border-radius: 16px; background: var(--surface-0); border: 1px solid var(--line-3); display: flex; flex-direction: column; gap: 12px; }
+.top { display: flex; align-items: center; gap: 10px; }
+.top h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 700; color: var(--text-strong); }
+.back { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); display: grid; place-items: center; cursor: pointer; transition: background .15s, transform .1s; }
+.back:hover { background: var(--surface-2); }
+
+/* ---- Medidor ---- */
+.meter { padding: 14px; border-radius: 16px; background: var(--surface-0); border: 1px solid var(--line-3); display: flex; flex-direction: column; gap: 12px; transition: border-color .3s; }
+.meter.in-tune { border-color: color-mix(in srgb, var(--ok) 45%, var(--line-3)); }
 .readouts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.ro { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-2); }
+.ro { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-2); }
 .ro .lbl { font-size: var(--fs-caption); color: var(--text-muted); }
-.ro strong { font-size: var(--fs-display-sm); color: var(--text-strong); font-family: var(--font-display); }
-.ro small { font-size: var(--fs-caption); color: var(--text-dim); }
-.ro.center { border-width: 2px; justify-content: center; }
-.cents { font-size: var(--fs-display-sm); font-weight: 700; }
+.ro strong, .cents { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; font-size: var(--fs-display-sm); color: var(--text-strong); line-height: 1.1; }
+.ro small { font-size: var(--fs-caption); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.ro.center { border-color: color-mix(in srgb, var(--fb) 55%, var(--line-2)); justify-content: center; transition: border-color .2s, box-shadow .32s cubic-bezier(.16, 1, .3, 1); }
+.ro.center .cents { color: var(--fb); transition: color .2s; }
+.in-tune .ro.center { box-shadow: inset 0 0 0 1px var(--ok); background: var(--ok-tint); }
+.in-tune .ro.center small { color: var(--ok-ink); }
+
 .gauge { position: relative; height: 14px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.zone { position: absolute; left: 35%; width: 30%; top: 0; bottom: 0; background: var(--ok-tint); }
-.mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--ok); }
-.ptr { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; border-radius: 3px; transition: left .08s linear; }
+.zone { position: absolute; left: 35%; width: 30%; inset-block: 0; background: var(--ok-tint); transition: background .3s; }
+.in-tune .zone { background: color-mix(in srgb, var(--ok) 30%, var(--ok-tint)); animation: zone-breathe 1.4s ease-in-out infinite; }
+/* Sustentando afinado, a zona verde respira (cor, sem brilho): o verde só significa "afinado" */
+@keyframes zone-breathe { 50% { background: color-mix(in srgb, var(--ok) 45%, var(--ok-tint)); } }
+.mid { position: absolute; left: 50%; inset-block: 0; width: 2px; margin-left: -1px; background: var(--ok); opacity: .7; }
+.ptr-track { position: absolute; inset: 0; opacity: 0; transition: transform .09s linear, opacity .2s; will-change: transform; }
+.ptr-track.on { opacity: 1; }
+.ptr { position: absolute; left: 0; inset-block: 0; width: 6px; margin-left: -3px; border-radius: 3px; transition: background .2s; }
 .hold { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
-.hold-fill { height: 100%; background: var(--ok); transition: width .1s linear; }
+.hold-fill { height: 100%; background: var(--ok); transform-origin: left; transition: transform .12s linear; }
+
 .mic-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.mic { padding: 10px 16px; border-radius: 12px; border: 1px solid var(--accent-line); background: var(--accent-tint); color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
-.mic.on { background: var(--accent); color: var(--on-accent); }
+/* Microfone desligado = ação principal (amarelo cheio); ligado = estado mostrado pelo medidor, botão neutro */
+.mic {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 12px; border: 0;
+  background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; transition: background .2s, color .2s, transform .1s;
+}
+.mic.on { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-2); }
 .hint { font-size: var(--fs-caption); color: var(--text-muted); }
 .err { color: var(--danger); font-size: var(--fs-caption); margin: 0; }
 
+/* ---- Controles (seleção neutra: amarelo fica para alvo e ação principal) ---- */
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; }
-.seg button { padding: 8px 14px; background: var(--surface-1); border: 0; color: var(--text-soft); font: inherit; cursor: pointer; }
-.seg button.on { background: var(--accent-tint); color: var(--accent); }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface-1); }
+.seg button { min-height: 40px; padding: 0 14px; border-radius: 999px; background: transparent; border: 0; color: var(--text-muted); font: inherit; cursor: pointer; transition: background .2s, color .2s, transform .1s; }
+.seg button:hover { color: var(--text); }
+.seg button.on { background: var(--surface-2); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.seg button.loading { animation: soft-pulse 1s ease-in-out infinite; }
+@keyframes soft-pulse { 50% { opacity: .55; } }
 .midi { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.midi button { padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); font: inherit; cursor: pointer; }
+.ghost { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); font: inherit; cursor: pointer; transition: background .15s, transform .1s; }
+.ghost:hover { background: var(--surface-2); }
 .status { font-size: var(--fs-caption); color: var(--text-muted); }
-.status.ok { color: var(--ok); }
+.status.linked { color: var(--text-soft); display: inline-flex; align-items: center; gap: 6px; }
+.status.linked::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: var(--text-soft); }
 .status.err { color: var(--danger); }
 
+/* ---- Seleção de nota ---- */
 .picker { display: flex; flex-direction: column; gap: 8px; }
 .range { margin: 0; font-size: var(--fs-caption); color: var(--text-muted); }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; }
-.grid button { padding: 10px 0; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+.grid button {
+  min-height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text);
+  font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .15s, border-color .2s, color .2s, transform .1s;
+}
+.grid button:hover { background: var(--surface-2); }
 .grid button.sharp { background: var(--surface-0); color: var(--text-soft); }
-.grid button.on { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
+/* Nota-alvo = "agora": mesmo tratamento do card selecionado */
+.grid button.on { border-color: var(--accent); color: var(--text-strong); background: var(--accent-tint); }
+
+/* Feedback de toque */
+.back:active, .mic:active, .seg button:active, .ghost:active, .grid button:active { transform: scale(.98); }
+
+/* Trocas só com entrada (sem fase de saída, nada pisca) */
+.target-swap { display: flex; flex-direction: column; align-items: center; gap: 2px; animation: swap-in .16s cubic-bezier(.16, 1, .3, 1); }
+@keyframes swap-in { from { opacity: .4; transform: scale(.94); } }
+.mode-in { animation: mode-in .18s cubic-bezier(.16, 1, .3, 1); }
+@keyframes mode-in { from { opacity: .3; transform: translateY(4px); } }
 
 @media (min-width: 720px) {
   .tuner-fs { padding: 20px 24px 32px; gap: 18px; }
   .ro strong, .cents { font-size: var(--fs-display); }
   .gauge { height: 18px; }
+}
+
+/* Movimento reduzido: sem deslocamento/escala; cor, opacidade e brilho estático confirmam o estado */
+@media (prefers-reduced-motion: reduce) {
+  .tuner-fs { animation-name: view-fade; }
+  @keyframes view-fade { from { opacity: 0; } }
+  .in-tune .zone, .seg button.loading { animation: none; }
+  .ptr-track { transition: opacity .2s; }
+  .target-swap { animation-name: swap-fade; }
+  .mode-in { animation-name: swap-fade; }
+  @keyframes swap-fade { from { opacity: .4; } }
+  .back:active, .mic:active, .seg button:active, .ghost:active, .grid button:active { transform: none; }
 }
 </style>

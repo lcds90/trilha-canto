@@ -22,13 +22,18 @@ const model = defineModel<VoicePart>({ required: true })
 </template>
 
 <style scoped>
-.voice-picker { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.voice-picker { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
 .voice-picker button {
-  flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 12px; border-radius: 12px;
-  background: var(--surface-1); border: 1px solid var(--line-2); color: var(--text-soft); font: inherit; cursor: pointer;
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 48px; padding: 6px 14px; border-radius: 999px;
+  background: var(--surface-1); border: 1px solid var(--line-2); color: var(--text-muted); font: inherit; cursor: pointer;
+  transition: background .2s, border-color .2s, color .2s, transform .1s;
 }
-.voice-picker button small { font-size: var(--fs-caption); color: var(--text-dim); }
-.voice-picker button.on { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
-.voice-picker button.on small { color: var(--accent-ink-soft); }
+.voice-picker button:hover { color: var(--text); }
+.voice-picker button small { font-size: var(--fs-caption); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+/* Escolha é estado, não "agora": seleção neutra, o amarelo fica com a nota-alvo */
+.voice-picker button.on { background: var(--surface-2); border-color: var(--line-strong); color: var(--text-strong); font-weight: 600; }
+.voice-picker button.on small { color: var(--text-soft); }
+.voice-picker button:active { transform: scale(.98); }
 @media (min-width: 720px) { .voice-picker { flex-wrap: wrap; justify-content: center; overflow: visible; } }
+@media (prefers-reduced-motion: reduce) { .voice-picker button:active { transform: none; } }
 </style>
