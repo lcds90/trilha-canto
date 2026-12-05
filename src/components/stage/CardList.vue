@@ -4,11 +4,16 @@ import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
 import { extraMedia, formatTime, mainVideo } from '@/lib/media'
 import type { Exercise } from '@/types'
+import { useUndo } from '@/composables/useUndo'
 
 const emit = defineEmits<{ (e: 'completed', ev: MouseEvent): void }>()
 
 const routineStore = useRoutineStore()
 const playerStore = usePlayerStore()
+const { offerUndo } = useUndo()
+
+// Praticar é o padrão; reordenar, duplicar e excluir ficam no modo de edição da rotina
+const editing = ref(false)
 
 const node = computed(() => playerStore.activeNode)
 const cards = computed(() => node.value?.exercises ?? [])
@@ -18,7 +23,7 @@ function meta(c: Exercise): string {
     const v = mainVideo(c)
     const dur = v?.duration ? formatTime(v.duration) : c.durationLabel
     const n = c.timestamps?.length ?? 0
-    return ['YouTube', dur, `${n} ${n === 1 ? 'marcador' : 'marcadores'}`].filter(Boolean).join(' · ')
+    return [dur, n ? `${n} ${n === 1 ? 'trecho marcado' : 'trechos marcados'}` : ''].filter(Boolean).join(' · ')
   }
   const m = extraMedia(c).length
   return `${c.referencePhotoUrl ? 'Foto + ' : ''}${m} ${m === 1 ? 'mídia' : 'mídias'}`
@@ -60,9 +65,14 @@ function duplicate(c: Exercise) {
 
 function remove(i: number, c: Exercise) {
   if (!node.value) return
-  if (!confirm(`Excluir o card "${c.name}"?`)) return
-  routineStore.removeExercise(node.value.id, c.id)
+  const nodeId = node.value.id
+  const snapshot = JSON.parse(JSON.stringify(c)) as Exercise
+  routineStore.removeExercise(nodeId, c.id)
   playerStore.selectCard(Math.max(0, Math.min(i, cards.value.length - 1)))
+  offerUndo(`"${c.name}" excluído`, () => {
+    routineStore.restoreExercise(nodeId, snapshot, i)
+    if (playerStore.activeNode?.id === nodeId) playerStore.selectCard(i)
+  })
 }
 
 // ============ DRAG & DROP ============
@@ -81,10 +91,15 @@ function onDrop(i: number) {
 </script>
 
 <template>
-  <section class="card-list" aria-label="Cards da etapa">
+  <section class="card-list" :class="{ editing }" aria-label="Exercícios da etapa">
     <div class="head">
-      <h2>Cards · {{ cards.length }}</h2>
-      <button type="button" class="btn-new" @click="playerStore.editingCardId = 'new'">+ Novo card</button>
+      <h2>Exercícios · {{ cards.length }}</h2>
+      <div class="head-actions">
+        <button v-if="editing" type="button" class="btn-new" @click="playerStore.editingCardId = 'new'">+ Novo</button>
+        <button type="button" class="btn-edit" :aria-pressed="editing" @click="editing = !editing">
+          {{ editing ? 'Pronto' : 'Editar rotina' }}
+        </button>
+      </div>
     </div>
 
     <ul>
@@ -93,7 +108,7 @@ function onDrop(i: number) {
         :key="c.id"
         class="card"
         :class="{ selected: playerStore.activeExerciseIndex === i, dragging: dragFrom === i, over: dragOver === i && dragFrom !== i }"
-        draggable="true"
+        :draggable="editing"
         @dragstart="onDragStart(i, $event)"
         @dragover.prevent="dragOver = i"
         @dragleave="dragOver === i && (dragOver = null)"
@@ -101,7 +116,7 @@ function onDrop(i: number) {
         @dragend="dragFrom = null; dragOver = null"
       >
         <div class="row">
-          <span class="grip" aria-hidden="true" title="Arraste para reordenar">⋮⋮</span>
+          <span v-if="editing" class="grip" aria-hidden="true" title="Arraste para reordenar">⋮⋮</span>
           <button type="button" class="pick" @click="playerStore.selectCard(i)">
             <span class="thumb" :style="thumb(c) ? { backgroundImage: `url(${thumb(c)})` } : undefined">
               <span v-if="(c.kind ?? 'video') === 'video'" class="yt"><svg width="9" height="9" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></span>
@@ -109,7 +124,7 @@ function onDrop(i: number) {
             </span>
             <span class="txt">
               <span class="title">{{ c.name }}</span>
-              <span class="meta">{{ meta(c) }}</span>
+              <span v-if="meta(c)" class="meta">{{ meta(c) }}</span>
             </span>
           </button>
           <button
@@ -117,21 +132,21 @@ function onDrop(i: number) {
             class="check"
             :class="{ on: c.completed }"
             :aria-pressed="c.completed"
-            aria-label="Marcar como feito"
+            :aria-label="c.completed ? `Desmarcar ${c.name}` : `Marcar ${c.name} como feito`"
             @click="toggleDone(c, $event)"
           >✓</button>
         </div>
-        <div v-if="playerStore.activeExerciseIndex === i" class="tools">
+        <div v-if="editing && playerStore.activeExerciseIndex === i" class="tools">
           <button type="button" aria-label="Mover para cima" :disabled="i === 0" @click="move(i, i - 1)">↑</button>
           <button type="button" aria-label="Mover para baixo" :disabled="i === cards.length - 1" @click="move(i, i + 1)">↓</button>
           <button type="button" class="grow" @click="edit(i, c)">Editar</button>
           <button type="button" class="grow" @click="duplicate(c)">Duplicar</button>
-          <button type="button" class="grow del" @click="remove(i, c)">Excluir</button>
+          <button type="button" class="del" @click="remove(i, c)">Excluir</button>
         </div>
       </li>
     </ul>
 
-    <div v-if="!cards.length" class="empty">Nenhum card ainda. Adicione um vídeo do YouTube para começar.</div>
+    <div v-if="!cards.length" class="empty">Nenhum exercício nesta etapa ainda. Toque em Editar rotina e adicione um vídeo do YouTube.</div>
   </section>
 </template>
 
@@ -139,6 +154,9 @@ function onDrop(i: number) {
 .card-list { display: flex; flex-direction: column; gap: 10px; }
 .head { display: flex; align-items: center; justify-content: space-between; }
 h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
+.head-actions { display: flex; gap: 8px; }
+.btn-edit { height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: 14px; }
+.btn-edit[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
 .btn-new { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700; font-size: 14px; }
 ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .card {
@@ -149,7 +167,7 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .card.dragging { opacity: .4; }
 .card.over { border-style: dashed; border-color: var(--accent); }
 .row { display: flex; align-items: center; gap: 10px; }
-.grip { cursor: grab; color: #5A6090; font-size: 16px; letter-spacing: -2px; }
+.grip { cursor: grab; color: var(--text-dim); font-size: 16px; letter-spacing: -2px; }
 .pick {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; background: transparent; border: 0; color: inherit; text-align: left;
 }
@@ -162,7 +180,7 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .title { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
 .meta { display: block; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
 .check {
-  width: 36px; height: 36px; flex: none; border-radius: 999px; font-weight: 700; background: transparent; border: 2px solid #383E63; color: #4A5078;
+  width: 44px; height: 44px; flex: none; border-radius: 999px; font-weight: 700; font-size: 18px; background: transparent; border: 2px solid var(--text-dim); color: var(--text-dim);
   transition: transform .15s;
 }
 .check:active { transform: scale(.9); }
@@ -173,6 +191,6 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 }
 .tools button:disabled { opacity: .4; }
 .tools .grow { flex: 1; width: auto; color: var(--text); }
-.tools .del { background: #2A1018; border-color: #5B1E2E; color: #FDA4AF; }
-.empty { padding: 24px; border-radius: 12px; border: 1px dashed #383E63; text-align: center; color: var(--text-muted); font-size: 14px; }
+.tools .del { width: auto; padding: 0 12px; margin-left: 12px; background: #2A1018; border-color: #5B1E2E; color: var(--danger); }
+.empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: 14px; }
 </style>

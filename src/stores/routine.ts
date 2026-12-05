@@ -368,6 +368,24 @@ export const useRoutineStore = defineStore('routine', () => {
     return copy.id
   }
 
+  /** Recoloca um card excluído na posição original (usado pelo "Desfazer"). */
+  function restoreExercise(nodeId: string, exercise: Exercise, index: number): void {
+    const node = nodes.value.find(n => n.id === nodeId)
+    if (!node || node.exercises.some(e => e.id === exercise.id)) return
+    node.exercises.splice(Math.min(index, node.exercises.length), 0, exercise)
+    node.completed = node.exercises.every(e => e.completed)
+    saveToStorage()
+  }
+
+  /** Restaura o estado concluído de cada card (usado pelo "Desfazer" de Concluir etapa). */
+  function restoreCompletion(nodeId: string, completedIds: string[]): void {
+    const node = nodes.value.find(n => n.id === nodeId)
+    if (!node) return
+    node.exercises.forEach(e => { e.completed = completedIds.includes(e.id) })
+    node.completed = node.exercises.length > 0 && node.exercises.every(e => e.completed)
+    saveToStorage()
+  }
+
   /** Marca todos os cards da etapa como concluídos. */
   function completeNode(nodeId: string): void {
     const node = nodes.value.find(n => n.id === nodeId)
@@ -397,6 +415,8 @@ export const useRoutineStore = defineStore('routine', () => {
     createCard,
     duplicateExercise,
     completeNode,
+    restoreExercise,
+    restoreCompletion,
     updateExercise,
     removeExercise,
     reorderExercises,

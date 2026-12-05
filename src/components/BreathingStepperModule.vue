@@ -632,7 +632,7 @@ onUnmounted(() => {
 }
 
 .step-item.is-completed .step-circle {
-  background: #22c55e;
+  background: var(--ok);
   color: #ffffff;
 }
 
@@ -747,7 +747,7 @@ onUnmounted(() => {
 
 .staccato-cue.pulse {
   transform: scale(1.25);
-  background: #8b5cf6;
+  background: var(--purple);
   color: #ffffff;
 }
 

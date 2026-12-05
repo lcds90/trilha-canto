@@ -130,6 +130,13 @@ function openMedia(m: MediaItem) {
 
 <template>
   <div v-if="card" class="detail">
+    <!-- INSTRUÇÕES -->
+    <div class="instructions">
+      <h2 class="notes-title">Anotações</h2>
+      <!-- eslint-disable-next-line vue/no-v-html -- HTML vem do próprio editor do usuário (TipTap) -->
+      <div v-if="card.notes" class="rich" v-html="card.notes"></div>
+      <p v-else class="hint">Sem anotações ainda. Clique em Editar para adicionar.</p>
+    </div>
     <!-- CARD DE VÍDEO -->
     <template v-if="isVideo">
       <div class="video-box">
@@ -199,17 +206,6 @@ function openMedia(m: MediaItem) {
       </div>
     </template>
 
-    <!-- INSTRUÇÕES -->
-    <div class="instructions">
-      <div class="ins-head">
-        <h2>{{ card.name }}</h2>
-        <button type="button" class="btn-ghost" @click="playerStore.editingCardId = card.id">Editar</button>
-      </div>
-      <div class="eyebrow">Anotações</div>
-      <!-- eslint-disable-next-line vue/no-v-html -- HTML vem do próprio editor do usuário (TipTap) -->
-      <div v-if="card.notes" class="rich" v-html="card.notes"></div>
-      <p v-else class="hint">Sem anotações ainda. Clique em Editar para adicionar.</p>
-    </div>
 
     <div v-if="previewMedia" class="dialog-backdrop" @click.self="previewMedia = null">
       <figure class="lightbox">
@@ -250,9 +246,9 @@ function openMedia(m: MediaItem) {
 .hint { font-size: 13px; color: var(--text-muted); line-height: 1.5; }
 .ref-photo {
   position: relative; aspect-ratio: 16 / 9; max-height: 420px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line-3);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: #0F1228;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--surface-1);
 }
-.ref-photo.empty { background: repeating-linear-gradient(45deg, #121630 0 14px, #0F1228 14px 28px); }
+.ref-photo.empty { background: repeating-linear-gradient(45deg, #121630 0 14px, var(--surface-1) 14px 28px); }
 .ref-photo img { width: 100%; height: 100%; object-fit: contain; }
 .ref-photo figcaption { font-size: 14px; color: var(--text-soft); }
 .badge { position: absolute; left: 14px; top: 12px; padding: 4px 8px; border-radius: 6px; background: #0C2A3A; color: #7DD3FC; font-size: 12px; font-weight: 600; }
@@ -265,11 +261,15 @@ function openMedia(m: MediaItem) {
 .media-add { background: transparent; border: 1px dashed var(--accent); color: var(--accent); font-size: 13px; font-weight: 600; justify-content: center; align-items: center; }
 .mbadge { padding: 2px 6px; border-radius: 5px; font-size: 11px; font-weight: 700; background: #0C2A3A; color: #7DD3FC; }
 .mbadge.audio { background: #2A1F0A; color: #FDBA74; }
-.mbadge.pdf { background: #2A1018; color: #FDA4AF; }
+.mbadge.pdf { background: #2A1018; color: var(--danger); }
 .mlabel { font-size: 12px; line-height: 1.3; color: var(--text-soft); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-all; }
-.instructions { padding: 20px 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-3); }
-.ins-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.ins-head h2 { margin: 0 0 10px; font-family: var(--font-display); font-size: 22px; color: #fff; }
+/* Mobile-first: base compacta, amplia em telas maiores */
+.instructions { padding: 14px 16px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); }
+.notes-title { margin: 0 0 10px; font-family: var(--font-display); font-size: 18px; line-height: 1.25; color: #fff; }
+@media (min-width: 641px) {
+  .instructions { padding: 20px 22px; border-radius: 16px; }
+  .notes-title { font-size: 22px; }
+}
 .rich { font-size: 15px; line-height: 1.6; color: var(--text-soft); }
 .rich :deep(p) { margin: 0 0 .5em; }
 .rich :deep(ul), .rich :deep(ol) { padding-left: 1.3em; margin: 0 0 .5em; }

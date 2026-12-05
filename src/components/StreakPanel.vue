@@ -110,7 +110,7 @@ const todayISO = computed(() => getLocalDayISO())
 }
 
 .calendar-day.practiced {
-  background: #22c55e;                       /* Dia praticado - verde */
+  background: var(--ok);                       /* Dia praticado - verde */
   border-color: #16a34a;
 }
 

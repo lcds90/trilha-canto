@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import gsap from 'gsap'
 import { usePlayerStore } from '@/stores/player'
+import { useMetronomeStore } from '@/stores/metronome'
 import { useStages, STEP, TOP } from './useStages'
 
 /**
@@ -12,7 +14,114 @@ const emit = defineEmits<{ (e: 'select', index: number): void }>()
 const playerStore = usePlayerStore()
 const stages = useStages()
 
+const metronomeStore = useMetronomeStore()
+
 const W = 240
+
+// ============ ANIMAÇÕES (mesmas da trilha da main) ============
+// Flutuação GSAP em todos os nós + pulso do nó ativo no ritmo do metrônomo.
+const floaterRefs = ref<HTMLElement[]>([])
+const bubbleRefs = ref<HTMLElement[]>([])
+let floatTweens: gsap.core.Tween[] = []
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
+function setupFloat() {
+  floatTweens.forEach(t => t.kill())
+  floatTweens = []
+  if (reducedMotion()) return
+  floaterRefs.value.forEach(el => {
+    if (!el) return
+    gsap.set(el, { y: 0, rotation: 0 })
+    floatTweens.push(gsap.to(el, {
+      y: '+=15',
+      rotation: () => (Math.random() - 0.5) * 10,
+      duration: 2 + Math.random() * 1.5,
+      yoyo: true,
+      repeat: -1,
+      ease: 'sine.inOut',
+    }))
+  })
+}
+
+function activeBubble(): HTMLElement | undefined {
+  const i = playerStore.activeNodeIndex ?? 0
+  return bubbleRefs.value.find(el => el?.dataset.index === String(i))
+}
+
+// Ao entrar numa etapa: o nó ativo salta e fica pulsando (como o nó ativo da main).
+let idleTween: gsap.core.Tween | null = null
+function animateActive() {
+  idleTween?.kill()
+  idleTween = null
+  if (reducedMotion()) return
+  const el = activeBubble()
+  if (!el) return
+  gsap.killTweensOf(el)
+  gsap.timeline()
+    .fromTo(el, { y: 0, scale: 1 }, { y: -18, scale: 1.18, duration: 0.22, ease: 'power2.out' })
+    .to(el, { y: 0, scale: 1, duration: 0.6, ease: 'bounce.out' })
+    .add(() => {
+      if (metronomeStore.isPlaying) return
+      idleTween = gsap.to(el, { scale: 1.1, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' })
+    })
+}
+watch(() => playerStore.activeNodeIndex, (_n, old) => {
+  const prev = bubbleRefs.value.find(el => el?.dataset.index === String(old ?? -1))
+  if (prev) { gsap.killTweensOf(prev); gsap.set(prev, { clearProps: 'transform,boxShadow' }) }
+  nextTick(() => {
+    animateActive()
+    const el = activeBubble()
+    if (el) burstFrom(el)
+  })
+})
+
+onMounted(() => nextTick(() => { setupFloat(); animateActive() }))
+watch(() => stages.value.length, () => nextTick(setupFloat))
+onUnmounted(() => {
+  floatTweens.forEach(t => t.kill())
+  idleTween?.kill()
+  bubbleRefs.value.forEach(el => el && gsap.killTweensOf(el))
+})
+
+watch(() => metronomeStore.beatTick, () => {
+  if (!metronomeStore.isPlaying || reducedMotion()) return
+  const el = activeBubble()
+  if (!el) return
+  idleTween?.kill()
+  idleTween = null
+  const acc = metronomeStore.isAccent
+  gsap.fromTo(
+    el,
+    { scale: acc ? 1.25 : 1.16, boxShadow: acc ? '0 0 35px rgba(255, 229, 0, 0.95)' : '0 0 25px rgba(56, 189, 248, 0.8)' },
+    { scale: 1, boxShadow: '0 0 25px rgba(255, 229, 0, 0.5)', duration: Math.min(0.35, 30 / metronomeStore.bpm), ease: 'power2.out' },
+  )
+})
+
+watch(() => metronomeStore.isPlaying, playing => {
+  if (playing) return
+  const el = activeBubble()
+  if (el) gsap.to(el, { scale: 1, duration: 0.3, clearProps: 'boxShadow', onComplete: () => { idleTween = gsap.to(el, { scale: 1.1, duration: 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' }) } })
+})
+
+// Ao trocar de etapa (clique, ← / → ou botões): emojis saltam do nó ativo.
+function burstFrom(el: HTMLElement) {
+  if (reducedMotion()) return
+  const r = el.getBoundingClientRect()
+  if (!r.width || !r.height) return // mapa oculto (sheet fechado / recolhido)
+  const cx = r.left + r.width / 2
+  const cy = r.top + r.height / 2
+  const emojis = ['🗣️', '🎤', '✨', '🎵']
+  for (let i = 0; i < 5; i++) {
+    const e = document.createElement('div')
+    e.textContent = emojis[Math.floor(Math.random() * emojis.length)]!
+    Object.assign(e.style, { position: 'fixed', left: cx - 12 + 'px', top: cy - 12 + 'px', fontSize: '24px', pointerEvents: 'none', zIndex: '9999' })
+    document.body.appendChild(e)
+    gsap.to(e, {
+      y: -80 - Math.random() * 80, x: (Math.random() - 0.5) * 80, opacity: 0, scale: 1.5,
+      rotation: (Math.random() - 0.5) * 45, duration: 1 + Math.random(), ease: 'power2.out', onComplete: () => e.remove(),
+    })
+  }
+}
 
 const height = computed(() => TOP + Math.max(0, stages.value.length - 1) * STEP + 110)
 
@@ -85,11 +194,13 @@ const STARS = [
       :aria-current="st.active ? 'step' : undefined"
       @click.prevent="emit('select', st.index)"
     >
-      <span class="bubble" aria-hidden="true">
-        <svg v-if="st.completed" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7" /></svg>
-        <template v-else>{{ st.index + 1 }}</template>
+      <span ref="floaterRefs" class="floater" aria-hidden="true">
+        <span ref="bubbleRefs" class="bubble" :data-index="st.index">
+          <svg v-if="st.completed" class="floating-check" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L20 7" /></svg>
+          <template v-else>{{ st.index + 1 }}</template>
+        </span>
       </span>
-      <span class="label" aria-hidden="true">{{ st.title }}<template v-if="st.active"> · {{ st.pct }}%</template></span>
+      <span class="label" aria-hidden="true">{{ st.title }}</span>
     </a>
   </div>
 </template>
@@ -98,7 +209,17 @@ const STARS = [
 .map-col { position: relative; width: 240px; min-height: 100%; flex: none; }
 .path-svg { position: absolute; left: 0; top: 0; }
 .flow { animation: flow 1.6s linear infinite; }
-.star { position: absolute; border-radius: 9px; background: #fff; animation: tw 3s infinite; }
+.star { position: absolute; border-radius: 9px; background: #fff; opacity: .4; animation: twinkle 3s linear infinite alternate; }
+@keyframes twinkle {
+  0% { opacity: .1; transform: scale(.8); }
+  100% { opacity: .8; transform: scale(1.2); }
+}
+.floater { display: block; will-change: transform; }
+.floating-check { animation: floatCheck 2s ease-in-out infinite; }
+@keyframes floatCheck {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
 .map-title {
   position: absolute; left: 0; top: 18px; width: 240px; text-align: center; font-size: 12px;
   letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim);
@@ -114,6 +235,8 @@ const STARS = [
   transition: transform .2s;
 }
 .node:hover .bubble { transform: scale(1.06); }
+.node:focus, .node:focus-visible { outline: none; }
+.node:focus-visible .bubble { outline: 2px solid var(--accent); outline-offset: 3px; }
 .label {
   padding: 4px 8px; border-radius: 8px; background: #10132A; border: 1px solid #22263F; font-size: 12px; white-space: nowrap;
   max-width: 200px; overflow: hidden; text-overflow: ellipsis;
@@ -121,7 +244,7 @@ const STARS = [
 .node.right .label { max-width: 160px; }
 .node.done { color: var(--ok); }
 .node.done .bubble { border-color: var(--ok); background: #0B1F14; }
-.node.active { animation: drift 4s ease-in-out infinite; color: var(--accent); }
+.node.active { color: var(--accent); }
 .node.active .bubble {
   width: 68px; height: 68px; border: 3px solid var(--accent); background: #17160C; font-weight: 700; font-size: 24px;
   animation: glow 2.4s ease-in-out infinite;
@@ -129,6 +252,6 @@ const STARS = [
 .node.active .label { padding: 5px 10px; background: #12142A; border-color: var(--accent); font-size: 13px; font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
-  .flow, .star, .node.active, .node.active .bubble { animation: none; }
+  .flow, .star, .node.active .bubble, .floating-check { animation: none; }
 }
 </style>

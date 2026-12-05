@@ -3,7 +3,8 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { useMetronomeStore } from '@/stores/metronome'
 import { usePlayerStore } from '@/stores/player'
 import { useRoutineStore } from '@/stores/routine'
-import { mainVideo } from '@/lib/media'
+import { usePractice } from '@/composables/usePractice'
+import { useUndo } from '@/composables/useUndo'
 import MetronomeWidget from '@/components/MetronomeWidget.vue'
 import { CADENCE_TOOLTIP } from '@/lib/cadence'
 
@@ -15,19 +16,17 @@ const routineStore = useRoutineStore()
 
 const showSettings = ref(false)
 
-// Na edição o campo Instrução já está no CardForm logo abaixo
-const instruction = computed(() => (playerStore.editingCardId ? undefined : playerStore.activeExercise?.instruction))
+// Na edição o CardForm logo abaixo já mostra nome e Instrução
+const card = computed(() => (playerStore.editingCardId ? undefined : playerStore.activeExercise))
 
-const hasVideo = computed(() => (playerStore.activeExercise?.kind ?? 'video') === 'video' && !!mainVideo(playerStore.activeExercise))
-const practicing = computed(() => (hasVideo.value ? playerStore.isPlaying : metronome.isTimerRunning))
+const { practicing, timerLabel, togglePractice } = usePractice()
+const { offerUndo } = useUndo()
 const ringStyle = computed(() => ({
   background: `conic-gradient(var(--accent) ${metronome.timerProgress * 3.6}deg, var(--line-2) 0)`,
 }))
-const timerLabel = computed(() => (metronome.timerDuration === 0 ? '∞' : metronome.timerRemainingFormatted))
 
 function practice(ev: MouseEvent) {
-  if (hasVideo.value) playerStore.togglePlay()
-  else metronome.toggleTimer()
+  togglePractice()
   emit('practice', ev)
 }
 
@@ -54,22 +53,34 @@ function saveCadence() {
 function completeStage() {
   const node = playerStore.activeNode
   if (!node) return
-  routineStore.completeNode(node.id)
+  const nodeId = node.id
+  const wasDone = node.exercises.filter(e => e.completed).map(e => e.id)
+  const index = playerStore.activeNodeIndex
+  routineStore.completeNode(nodeId)
   if (!playerStore.isLastNode) setTimeout(() => playerStore.nextNode(), 700)
+  offerUndo(`${node.title} concluída`, () => {
+    routineStore.restoreCompletion(nodeId, wasDone)
+    if (index !== null && index !== undefined) playerStore.goTo(index)
+  })
 }
 </script>
 
 <template>
   <div class="toolbar" :class="{ expanded: showSettings }">
-    <p v-if="instruction" :key="instruction" class="instruction">{{ instruction }}</p>
-
+    <div v-if="card" class="card-head">
+      <div class="card-head-text">
+        <h2>{{ card.name }}</h2>
+        <p v-if="card.instruction" :key="card.instruction" class="instruction"><span class="ins-label">Instrução:</span> {{ card.instruction }}</p>
+      </div>
+      <button type="button" class="btn-ghost" @click="playerStore.editingCardId = card.id">Editar</button>
+    </div>
     <button
       type="button"
       class="ring"
       :style="ringStyle"
-      :aria-label="metronome.isTimerRunning ? 'Pausar timer' : 'Iniciar timer'"
-      :class="{ running: metronome.isTimerRunning, pulse }"
-      @click="metronome.toggleTimer()"
+      :aria-label="practicing ? 'Pausar prática' : 'Praticar este exercício'"
+      :class="{ running: practicing, pulse }"
+      @click="practice"
     >
       <span>{{ timerLabel }}</span>
     </button>
@@ -103,7 +114,7 @@ function completeStage() {
     </div>
 
     <button type="button" class="practice" @click="practice">
-      {{ practicing ? '❚❚ Pausar' : '▶ Praticar este card' }}
+      {{ practicing ? '❚❚ Pausar' : '▶ Praticar' }}
     </button>
     <button type="button" class="complete" :disabled="playerStore.activeNode?.completed" @click="completeStage">
       {{ playerStore.activeNode?.completed ? '✓ Etapa concluída' : 'Concluir etapa' }}
@@ -143,15 +154,23 @@ function completeStage() {
 .complete { height: 48px; padding: 0 16px; border-radius: 12px; background: transparent; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
 .complete:disabled { border-color: var(--ok); color: var(--ok); cursor: default; }
 .settings { flex-basis: 100%; }
-/* Suaviza o deslocamento ao trocar entre cards com/sem instrução */
-.instruction { animation: instr-in .18s ease-out; }
+/* No mobile, Praticar vive na barra fixa inferior do StageView */
+@media (max-width: 900px) { .practice { display: none; } .complete { flex: 1; } }
+/* Cabeçalho do card (mobile-first) */
+.card-head { flex-basis: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.card-head-text { min-width: 0; }
+.card-head h2 { margin: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: 16px; line-height: 1.25; color: #fff; }
+.card-head .btn-ghost { flex: none; height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px solid #383E63; color: var(--text-soft); font-size: 13px; }
+.instruction { margin: 4px 0 0; overflow-wrap: anywhere; font-family: var(--font-display); color: var(--accent); font-weight: 700; font-size: 18px; line-height: 1.3; animation: instr-in .18s ease-out; }
+.instruction .ins-label { display: block; margin-bottom: 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
 @keyframes instr-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (min-width: 641px) {
+  .card-head h2 { font-size: 18px; }
+  .instruction { font-size: 22px; line-height: 1.25; }
+  .instruction .ins-label { display: inline; margin: 0 6px 0 0; font-size: 13px; }
+}
 /* Painel aberto: solta o sticky do pai para a barra alta não tampar o conteúdo */
 .toolbar.expanded { position: static; }
-.instruction {
-  flex-basis: 100%; margin: 0; width: fit-content; max-width: 100%; overflow-wrap: anywhere;
-  padding: 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px;
-}
 
 .ring.pulse { box-shadow: 0 0 0 4px rgba(255, 229, 0, 0.35); transition: box-shadow 60ms; }
 .cadence { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }

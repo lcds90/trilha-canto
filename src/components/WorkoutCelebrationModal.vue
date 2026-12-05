@@ -456,10 +456,8 @@ onUnmounted(() => {
   font-size: clamp(1.25rem, 5vw, 2rem);
   font-weight: 800;
   line-height: 1.2;
-  background: linear-gradient(135deg, #ffe500 0%, #4ade80 50%, #60a5fa 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 2px 14px rgba(255, 229, 0, 0.3));
+  font-family: var(--font-display);
+  color: var(--accent);
 }
 
 .celebration-subtitle {
@@ -575,7 +573,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(135deg, #ffe500 0%, #22c55e 100%);
+  background: linear-gradient(135deg, #ffe500 0%, var(--ok) 100%);
   border: none;
   color: #080816;
   font-weight: 700;

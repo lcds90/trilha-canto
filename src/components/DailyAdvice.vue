@@ -9,7 +9,7 @@ const streakStore = useStreakStore()
 const routineStore = useRoutineStore()
 const playerStore = usePlayerStore()
 
-const advice = ref<string>('Buscando conselho do amigo...')
+const advice = ref<string>('Preparando a dica do dia…')
 const loading = ref(true)
 
 async function fetchAdvice() {
@@ -38,7 +38,7 @@ watch(() => playerStore.activeNodeIndex, () => {
 
 <template>
   <div class="daily-advice-card" role="status">
-    <strong class="advice-title">Conselho do amigo:</strong>
+    <strong class="advice-title">Dica do dia</strong>
     <span class="advice-body" :class="{ 'is-loading': loading }">{{ advice }}</span>
   </div>
 </template>
@@ -51,14 +51,14 @@ watch(() => playerStore.activeNodeIndex, () => {
   gap: 4px 10px;
   padding: 10px 14px;
   border-radius: 12px;
-  background: #15142A;
-  border: 1px solid #2E2A4A;
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
   font-size: 14px;
-  color: var(--text-soft, #C9CDE6);
+  color: var(--text-soft);
 }
 
 .advice-title {
-  color: var(--accent, #FACC15);
+  color: var(--accent);
 }
 
 .advice-body {

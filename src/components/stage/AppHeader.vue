@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useStreakStore } from '@/stores/streak'
+import { useRoutineStore } from '@/stores/routine'
 import { usePwa } from '@/composables/usePwa'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import StreakPanel from '@/components/StreakPanel.vue'
@@ -11,6 +12,17 @@ const emit = defineEmits<{ (e: 'update:showShortcuts', v: boolean): void }>()
 
 const authStore = useAuthStore()
 const streakStore = useStreakStore()
+const routineStore = useRoutineStore()
+
+// Ofensiva conta dias; o que importa agora é o progresso de hoje
+const stagesTotal = computed(() => routineStore.nodes.length)
+const stagesDone = computed(() => routineStore.nodes.filter(n => n.completed).length)
+const litToday = computed(() => stagesTotal.value > 0 && stagesDone.value === stagesTotal.value)
+const streakText = computed(() => {
+  const n = streakStore.currentStreak
+  if (n === 0) return 'Comece hoje'
+  return `${n} ${n === 1 ? 'dia' : 'dias'}`
+})
 const { canInstall, isInstalled, promptInstall } = usePwa()
 const { isVoiceEnabled, toggleVoice } = useVoiceCoach()
 
@@ -44,13 +56,14 @@ const SHORTCUTS: Array<[string, string]> = [
       <button
         type="button"
         class="streak-pill"
+        :class="{ lit: litToday }"
         :aria-expanded="streakOpen"
-        aria-label="Ofensiva diária"
+        :aria-label="`Ofensiva: ${streakText}. Hoje: ${stagesDone} de ${stagesTotal} etapas.`"
         @click="streakOpen = !streakOpen"
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FACC15" stroke-width="2" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5" /></svg>
-        <strong>{{ streakStore.currentStreak }} {{ streakStore.currentStreak === 1 ? 'dia' : 'dias' }}</strong>
-        <span class="muted">· recorde {{ streakStore.longestStreak }}</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" :fill="litToday ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5" /></svg>
+        <strong>{{ streakText }}</strong>
+        <span class="today">hoje {{ stagesDone }}/{{ stagesTotal }}</span>
       </button>
 
       <button
@@ -66,9 +79,9 @@ const SHORTCUTS: Array<[string, string]> = [
         <span class="hide-sm">{{ isVoiceEnabled ? 'Voz' : 'Mudo' }}</span>
       </button>
 
-      <button type="button" class="icon-btn" aria-label="Atalhos de teclado" @click="emit('update:showShortcuts', true)">
+      <button type="button" class="icon-btn shortcuts-btn" aria-label="Atalhos de teclado (H)" title="Atalhos de teclado (H)" @click="emit('update:showShortcuts', true)">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /></svg>
-        <span class="hide-sm">?</span>
+        <kbd class="hide-sm">H</kbd>
       </button>
 
       <div class="account">
@@ -136,7 +149,13 @@ const SHORTCUTS: Array<[string, string]> = [
   display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 999px;
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 14px;
 }
-.muted { color: var(--text-muted); }
+.streak-pill { white-space: nowrap; }
+.streak-pill svg { color: var(--text-dim); flex: none; }
+.streak-pill.lit svg { color: var(--accent); }
+.streak-pill .today { padding-left: 8px; border-left: 1px solid var(--line-2); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.streak-pill.lit .today { color: var(--ok); }
+/* Atalhos só fazem sentido com teclado */
+@media (pointer: coarse), (max-width: 640px) { .icon-btn.shortcuts-btn { display: none; } }
 .icon-btn {
   height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 6px;
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: 14px;
@@ -187,6 +206,6 @@ kbd {
 }
 @media (max-width: 640px) {
   .app-header { padding: 10px 14px; }
-  .muted, .hide-sm { display: none; }
+  .hide-sm { display: none; }
 }
 </style>

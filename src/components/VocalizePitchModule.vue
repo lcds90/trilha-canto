@@ -578,7 +578,7 @@ onUnmounted(() => {
 }
 
 .tone-btn.playing {
-  background: #8b5cf6;
+  background: var(--purple);
   border-color: #7c3aed;
   color: #ffffff;
 }
@@ -644,7 +644,7 @@ onUnmounted(() => {
   border-radius: 999px;
   background: #ffffff;
   color: #4c1d95;
-  border: 1px solid #c4b5fd;
+  border: 1px solid var(--purple-soft);
 }
 
 .arp-step-pill.current {
@@ -667,7 +667,7 @@ onUnmounted(() => {
 }
 
 .pitch-feedback-panel.status-in-tune {
-  border-color: #22c55e;
+  border-color: var(--ok);
   background: #f0fdf4;
 }
 
@@ -870,13 +870,13 @@ onUnmounted(() => {
 
 .mastery-fill {
   height: 100%;
-  background: linear-gradient(90deg, #22c55e, #16a34a);
+  background: linear-gradient(90deg, var(--ok), #16a34a);
   transition: width 0.15s ease;
 }
 
 .complete-vocalize-btn {
   margin-top: 4px;
-  background: #22c55e;
+  background: var(--ok);
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -930,7 +930,7 @@ onUnmounted(() => {
 }
 
 .rms-meter-fill.active {
-  background: #22c55e;
+  background: var(--ok);
 }
 
 .rms-threshold-marker {

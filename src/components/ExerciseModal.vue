@@ -426,7 +426,7 @@ function onHide(): void {
   width: 20px;
   height: 20px;
   margin-top: 2px;
-  accent-color: #22c55e;
+  accent-color: var(--ok);
   cursor: pointer;
 }
 

@@ -624,7 +624,7 @@ function toggleMute() {
 }
 
 .minimal-beat-dot.is-current {
-  background: #22c55e;
+  background: var(--ok);
   transform: scale(1.4);
   box-shadow: 0 0 5px rgba(34, 197, 94, 0.8);
 }
