@@ -86,7 +86,7 @@ Mobile-first: base para celular (alvos de 44px, select com 16px, comparativo em 
 - **Estatística:** acertos/erros por nota vão para `streakStore.addTunerStats` (ver `context/08-store-streak.md`).
 - `playBaritoneArpeggio(root, ms, sequence?)` aceita sequência pronta.
 
-## Afinador em tela cheia (v1.26.0)
+## Afinador em tela cheia (v2.0.0)
 
 Modo livre em `/afinador` (`src/views/TunerFullscreen.vue`), separado do card; o `VocalizePitchModule` do card não mudou (barítono G2–E4, `useAudioSynthesizer`).
 
@@ -99,9 +99,9 @@ Modo livre em `/afinador` (`src/views/TunerFullscreen.vue`), separado do card; o
 - **Teclado do computador (`lib/computerKeyboard.ts` + `useComputerKeyboardPiano.ts`):** no modo Teclado, `A W S E D F T G Y H U J K O L P ;` tocam 17 semitons a partir de `C{oitava base}` (primeiro Dó da faixa do naipe); `Z`/`X` mudam a oitava (1–6). Ignora repetição, modificadores e campos de texto; cada tecla solta a nota que iniciou; `blur` solta tudo. Letras aparecem nas teclas (`keyLabels`, só `pointer: fine`).
 - **Captura de teclado (`useKeyboardCapture.ts`):** singleton `captured`; ativo no modo Teclado. `StageView` ignora atalhos globais quando ativo e o `AppHeader` mostra o botão de atalhos tracejado/riscado com "Notas", aviso no modal e lista esmaecida. Esc fecha o modal de atalhos nas rotas de tela cheia.
 
-## Naipe no afinador do card (v1.26.0)
+## Naipe no afinador do card (v2.0.0)
 `VocalizePitchModule.vue` ganhou o select "Naipe" em "Configure o exercício". A faixa vem de `voiceNoteInfos(part)` (`lib/notes.ts`: rótulo em solfejo e região em terços — Grave (Peito), Médio (Misto), Agudo (Cabeça)) e é passada reativa para `useAudioSynthesizer(initialNote, noteList)`; padrão continua barítono. Oitavas, arpejos (`buildArpeggio(…, notes)`) e a sequência personalizada seguem a faixa. A escolha é compartilhada com o afinador em tela cheia (`trilha-canto:tuner-prefs`). `BaritoneNoteName` virou `string` e `registerZone` virou `string` (o nome do tipo é histórico).
 
-## Abas Livre | Vocalizes na tela cheia (v1.26.0)
+## Abas Livre | Vocalizes na tela cheia (v2.0.0)
 `TunerFullscreen.vue` virou casca (voltar, título, abas `Livre | Vocalizes` com `role="tablist"`); a aba fica em `tuner-prefs.mode` (`'livre'` | `'vocalizes'`). **Livre** = `components/tuner/FreeTuner.vue` (o afinador livre de antes). **Vocalizes** = o próprio `VocalizePitchModule.vue` (largura máx. 640px), com as mesmas estatísticas em `streakStore.addTunerStats`. Só uma aba fica montada, então trocar libera microfone e áudio. As gravações de preferências mesclam (`{ ...loadTunerPrefs(), … }`) para uma tela não sobrescrever o campo da outra.
 - **Selo da Ofensiva (`components/tuner/StreakTrackedNote.vue`):** abaixo da barra de progresso do `VocalizePitchModule` (card e tela cheia): "Acertos e rodadas ficam registrados na sua Ofensiva". Só registra no detalhe do dia; a contagem de dias continua pelas etapas concluídas. O afinador Livre não registra.

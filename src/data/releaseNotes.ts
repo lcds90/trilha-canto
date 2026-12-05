@@ -13,7 +13,7 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
-    version: '1.26.0',
+    version: '2.0.0',
     date: '2026-12-05',
     items: [
       'Afinador em tela cheia, aberto pelo ícone de diapasão no topo, com escolha do seu naipe de voz (baixo, barítono, tenor, contralto, mezzo ou soprano).',
