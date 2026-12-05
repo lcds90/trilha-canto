@@ -45,7 +45,7 @@ export interface UseAudioSynthesizerReturn {
   setTargetNote: (note: BaritoneNoteName) => void
   stepTargetNote: (semitones: number) => void
   playReferenceNote: (note?: BaritoneNoteName, duration?: Tone.Unit.Time) => Promise<void>
-  playBaritoneArpeggio: (rootNote?: BaritoneNoteName, noteDurationMs?: number) => Promise<void>
+  playBaritoneArpeggio: (rootNote?: BaritoneNoteName, noteDurationMs?: number, sequence?: BaritoneNoteName[]) => Promise<void>
   toggleSustainedDrone: (note?: BaritoneNoteName) => Promise<void>
   stopAllAudio: () => void
   setVolumeDb: (db: number) => void
@@ -160,7 +160,9 @@ export function useAudioSynthesizer(initialNote: BaritoneNoteName = 'C3'): UseAu
 
   async function playBaritoneArpeggio(
     rootNote?: BaritoneNoteName,
-    noteDurationMs: number = 700
+    noteDurationMs: number = 700,
+    /** Sequência pronta (padrões e personalizado); sem ela usa o 1-3-5-3-1 maior. */
+    sequenceOverride?: BaritoneNoteName[]
   ): Promise<void> {
     if (isArpeggioPlaying.value) {
       stopAllAudio()
@@ -173,7 +175,7 @@ export function useAudioSynthesizer(initialNote: BaritoneNoteName = 'C3'): UseAu
     }
 
     const initialRoot = targetNote.value
-    const sequence = [...arpeggioSequence.value]
+    const sequence = sequenceOverride?.length ? [...sequenceOverride] : [...arpeggioSequence.value]
     const synth = await ensureAudioInitialized()
 
     isArpeggioPlaying.value = true

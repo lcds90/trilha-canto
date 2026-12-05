@@ -15,6 +15,8 @@ export interface UsePitchTrackerOptions {
   targetFrequency: Ref<number> | ComputedRef<number>
   initialVolumeThreshold?: number
   fftSize?: number
+  /** Segundos sustentando afinado para a barra chegar a 100% (padrão 3). */
+  holdSeconds?: Ref<number> | ComputedRef<number>
 }
 
 export interface UsePitchTrackerReturn {
@@ -78,6 +80,8 @@ export function usePitchTracker(options: UsePitchTrackerOptions): UsePitchTracke
   let yinDetector: PitchDetectorFn | null = null
   let audioBuffer: Float32Array<ArrayBuffer> | null = null
   let rafId: number | null = null
+  /** Horário do último quadro afinado (a barra avança por tempo real, não por quadro). */
+  let lastInTuneAt: number | null = null
   let smoothedFrequency: number | null = null
   let silentFramesCount = 0
 
@@ -134,15 +138,15 @@ export function usePitchTracker(options: UsePitchTrackerOptions): UsePitchTracke
   const feedbackColor = computed<string>(() => {
     switch (accuracyStatus.value) {
       case 'in-tune':
-        return '#22c55e' // Verde
+        return 'var(--ok)' // Verde = afinado (único significado do verde no design)
       case 'near-flat':
       case 'near-sharp':
-        return '#eab308' // Amarelo
+        return 'var(--info)' // Quase: ciano de orientação (amarelo é reservado ao "agora")
       case 'flat':
       case 'sharp':
-        return '#ef4444' // Vermelho
+        return 'var(--info)' // Fora: mesma cor de orientação; a distância vem do ponteiro e do texto (rosa é só destrutivo)
       default:
-        return '#64748b' // Neutro
+        return 'var(--text-dim)' // Neutro
     }
   })
 
@@ -201,7 +205,14 @@ export function usePitchTracker(options: UsePitchTrackerOptions): UsePitchTracke
       centsOff.value = currentCents
 
       if (Math.abs(currentCents) <= IN_TUNE_TOLERANCE_CENTS) {
-        inTuneStreakPercent.value = Math.min(100, Number((inTuneStreakPercent.value + 1.5).toFixed(1)))
+        const now = performance.now()
+        // Pausas longas (silêncio, aba em segundo plano) não contam como tempo sustentado
+        const dt = lastInTuneAt === null ? 0 : Math.min(now - lastInTuneAt, 200)
+        lastInTuneAt = now
+        const hold = Math.max(0.5, options.holdSeconds?.value ?? 3)
+        inTuneStreakPercent.value = Math.min(100, Number((inTuneStreakPercent.value + (dt / (hold * 1000)) * 100).toFixed(1)))
+      } else {
+        lastInTuneAt = null
       }
     }
 
@@ -325,6 +336,7 @@ export function usePitchTracker(options: UsePitchTrackerOptions): UsePitchTracke
 
   function resetStreak(): void {
     inTuneStreakPercent.value = 0
+    lastInTuneAt = null
   }
 
   // Cleanup estrito no ciclo de vida onUnmounted
