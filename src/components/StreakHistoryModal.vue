@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useStreakStore } from '@/stores/streak'
+import { noteHighlights, sumByNote, useStreakStore } from '@/stores/streak'
 import { useRoutineStore } from '@/stores/routine'
 import { useAuthStore } from '@/stores/auth'
 import { fillName, phrasesForDay } from '@/data/streakPhrases'
@@ -162,6 +162,13 @@ function shiftMonth(n: number) {
   selected.value = iso > todayISO ? todayISO : iso
 }
 
+// ============ AFINADOR: ÚLTIMOS 30 DIAS ============
+/** Notas mais acertadas e com mais dificuldade somando os últimos 30 dias. */
+const tuner30 = computed(() => {
+  const days = Object.entries(streakStore.tunerStats).filter(([d]) => d > addDays(todayISO, -30)).map(([, v]) => v)
+  return noteHighlights(sumByNote(days))
+})
+
 // ============ DETALHE DO DIA ============
 const detail = computed(() => {
   const iso = selected.value
@@ -181,6 +188,9 @@ const detail = computed(() => {
     // Registros antigos somavam a rotina inteira: o tempo deles não é confiável
     duration: rec?.durationFromCards ? fmtDuration(rec.totalDuration) : null,
     cardCount: Object.values(rec?.cards ?? {}).reduce((n, c) => n + c.length, 0),
+    // Afinador: estatística extra do dia (não conta a ofensiva)
+    tuner: streakStore.tunerStats[iso],
+    tunerNotes: noteHighlights(streakStore.tunerStats[iso]?.byNote ?? {}),
     run,
     dayOfRun: run ? Math.round((parse(iso).getTime() - parse(run.start).getTime()) / 86400000) + 1 : 0,
   }
@@ -312,8 +322,13 @@ const plural = (n: number) => (n === 1 ? 'dia' : 'dias')
                 <div><dt>Etapas</dt><dd><span class="num">{{ detail.doneCount }}</span>/{{ detail.stages.length }}</dd></div>
                 <div v-if="detail.cardCount"><dt>Cards</dt><dd><span class="num">{{ detail.cardCount }}</span></dd></div>
                 <div v-if="detail.duration"><dt title="Soma dos vídeos dos cards concluídos">Tempo</dt><dd>≈ <span class="num">{{ detail.duration.value }}</span> {{ detail.duration.unit }}</dd></div>
+                <div v-if="detail.tuner && (detail.tuner.notes || detail.tuner.rounds)"><dt title="Notas certas no arpejo · barras completas no afinador">Afinador</dt><dd><span class="num">{{ detail.tuner.notes }}</span> notas · <span class="num">{{ detail.tuner.rounds }}</span> rodadas</dd></div>
                 <div v-if="detail.run"><dt>Sequência</dt><dd>dia <span class="num">{{ detail.dayOfRun }}</span> de {{ detail.run.length }}</dd></div>
               </dl>
+              <p v-if="detail.tunerNotes.best.length || detail.tunerNotes.hard.length" class="tuner-notes">
+                <span v-if="detail.tunerNotes.best.length">Mais acertadas: <strong class="ok">{{ detail.tunerNotes.best.join(', ') }}</strong></span>
+                <span v-if="detail.tunerNotes.hard.length">Dificuldade: <strong class="hard">{{ detail.tunerNotes.hard.join(', ') }}</strong></span>
+              </p>
               <ul class="stages">
                 <li v-for="s in detail.stages" :key="s.id" :class="{ done: s.done }">
                   <svg v-if="s.done" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
@@ -350,6 +365,11 @@ const plural = (n: number) => (n === 1 ? 'dia' : 'dias')
               <p v-if="selected === todayISO">Nenhuma etapa concluída ainda hoje. Conclua uma etapa para manter a ofensiva.</p>
               <p v-else-if="selected < firstISO">Antes do seu primeiro dia registrado.</p>
               <p v-else>Sem prática neste dia.</p>
+            </div>
+            <div v-if="tuner30.best.length || tuner30.hard.length" class="tuner-30">
+              <h4>Afinador · últimos 30 dias</h4>
+              <p v-if="tuner30.best.length">Mais acertadas: <strong class="ok">{{ tuner30.best.join(', ') }}</strong></p>
+              <p v-if="tuner30.hard.length">Mais difíceis: <strong class="hard">{{ tuner30.hard.join(', ') }}</strong></p>
             </div>
           </section>
         </div>
@@ -462,4 +482,10 @@ h3 { font-family: var(--font-display); font-size: var(--fs-title, 1.15rem); colo
   .calendar { border-right: 0; border-bottom: 1px solid var(--line-2); padding: 14px 14px 12px; }
   .day { padding: 16px; }
 }
+.tuner-notes { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--fs-label); color: var(--text-muted); }
+.tuner-30 { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-3); font-size: var(--fs-label); color: var(--text-muted); }
+.tuner-30 h4 { margin: 0 0 6px; font-size: var(--fs-caption); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); }
+.tuner-30 p { margin: 2px 0; }
+.tuner-notes .ok, .tuner-30 .ok { color: var(--ok-ink); font-family: var(--font-display); }
+.tuner-notes .hard, .tuner-30 .hard { color: var(--info); font-family: var(--font-display); }
 </style>

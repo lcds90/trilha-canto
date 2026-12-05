@@ -101,3 +101,59 @@ describe('streak — detalhe dos cards', () => {
     expect(h[1]!.cards).toEqual({ a: ['recente'] })
   })
 })
+
+describe('streak — estatística do afinador', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    fb.auth.currentUser = { uid: 'u1' }
+    fb.setDoc.mockReset()
+    vi.useFakeTimers()
+  })
+
+  it('acumula notas e rodadas do dia sem contar a ofensiva', async () => {
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    s.addTunerStats({ notes: 3 })
+    s.addTunerStats({ notes: 2, rounds: 1 })
+    expect(s.tunerToday).toEqual({ notes: 5, rounds: 1 })
+    expect(s.currentStreak).toBe(0)
+    expect(s.history).toEqual([])
+  })
+
+  it('grava na nuvem em lote: uma escrita só com o dia, após a pausa', async () => {
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    for (let i = 0; i < 10; i++) s.addTunerStats({ notes: 1 })
+    expect(fb.setDoc).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(fb.setDoc).toHaveBeenCalledTimes(1)
+    const payload = fb.setDoc.mock.calls[0]![1] as { tunerStats: Record<string, unknown>; streak?: unknown }
+    expect(Object.values(payload.tunerStats)).toEqual([{ notes: 10, rounds: 0 }])
+    expect(payload.streak).toBeUndefined()
+    vi.useRealTimers()
+  })
+})
+
+describe('streak — notas acertadas e com dificuldade', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    fb.auth.currentUser = null
+  })
+
+  it('conta acertos e erros por nota e ordena os destaques', async () => {
+    const { useStreakStore, noteHighlights } = await import('./streak')
+    const s = useStreakStore()
+    s.addTunerStats({ hit: 'C3' })
+    s.addTunerStats({ hit: 'C3' })
+    s.addTunerStats({ hit: 'E3' })
+    s.addTunerStats({ miss: 'G3' })
+    s.addTunerStats({ miss: 'G3' })
+    s.addTunerStats({ miss: 'E3' })
+    expect(s.tunerToday?.byNote).toEqual({ C3: { h: 2, m: 0 }, E3: { h: 1, m: 1 }, G3: { h: 0, m: 2 } })
+    const hl = noteHighlights(s.tunerToday!.byNote!)
+    expect(hl.best[0]).toBe('C3')
+    expect(hl.hard[0]).toBe('G3')
+  })
+})

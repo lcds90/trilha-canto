@@ -86,6 +86,14 @@ export interface DayRecord {
 
 export type DayCards = Record<string, string[]>
 
+/** Estatística do afinador por dia: notas certas no arpejo e barras completas (não conta a ofensiva). */
+export interface TunerDayStats {
+  notes: number
+  rounds: number
+  /** Por nota: h = acertos, m = tentativas erradas (chaves curtas: o mapa vai para a nuvem). */
+  byNote?: Record<string, { h: number; m: number }>
+}
+
 export interface AIAnalysis {
   feedback: string        // Texto da análise da IA
   suggestions: string[]   // Lista de sugestões práticas
