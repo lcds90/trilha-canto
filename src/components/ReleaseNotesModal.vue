@@ -10,6 +10,15 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 const current = __APP_VERSION__
 const dialogEl = ref<HTMLElement | null>(null)
 let prevOverflow = ''
+const closing = ref(false)
+const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+// No modal (latestOnly) anima a saída antes de emitir close
+function close() {
+  if (closing.value) return
+  if (!props.latestOnly || reduceMotion) return emit('close')
+  closing.value = true
+  setTimeout(() => emit('close'), 180)
+}
 const notes = computed(() => (props.latestOnly ? RELEASE_NOTES.slice(0, 1) : RELEASE_NOTES))
 
 function fmtDate(iso: string) {
@@ -19,7 +28,7 @@ function fmtDate(iso: string) {
 // Esc fecha e nenhuma tecla chega aos atalhos globais da prática
 function onKeydown(e: KeyboardEvent) {
   e.stopPropagation()
-  if (e.key === 'Escape') { e.preventDefault(); emit('close') }
+  if (e.key === 'Escape') { e.preventDefault(); close() }
 }
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown, true)
@@ -36,10 +45,10 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <div ref="dialogEl" class="sheet" role="dialog" aria-modal="true" aria-labelledby="notes-title">
+    <div ref="dialogEl" @click.self="latestOnly && close()" class="sheet" :class="{ modal: latestOnly, closing }" role="dialog" aria-modal="true" aria-labelledby="notes-title">
       <div class="notes">
         <header class="head">
-          <button type="button" class="close" aria-label="Fechar novidades" @click="emit('close')">
+          <button type="button" class="close" aria-label="Fechar novidades" @click="close">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
           <div class="head-text">
@@ -60,7 +69,7 @@ onUnmounted(() => {
           </section>
         </div>
         <footer class="foot">
-          <button type="button" class="btn-primary" @click="emit('close')">Voltar</button>
+          <button type="button" class="btn-primary" @click="close">Voltar</button>
         </footer>
       </div>
     </div>
@@ -86,5 +95,17 @@ h3 time { margin-left: auto; font-size: var(--fs-label); font-weight: 400; color
 .foot { flex: none; display: flex; justify-content: flex-end; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); background: var(--surface-0); }
 .btn-primary { height: 44px; padding: 0 24px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
 @media (max-width: 600px) { .btn-primary { flex: 1; } }
+/* latestOnly: modal centralizado sobre o app desfocado */
+.sheet.modal { align-items: center; padding: 16px; background: rgb(8 8 22 / 0.55); backdrop-filter: blur(10px) saturate(1.1); -webkit-backdrop-filter: blur(10px) saturate(1.1); animation: backdrop-in .24s ease-out both; }
+.sheet.modal .notes { max-width: 520px; height: auto; max-height: min(640px, calc(100dvh - 32px)); border-radius: 18px; border: 1px solid var(--line-2); background: var(--bg, #080816); box-shadow: 0 24px 64px rgb(0 0 0 / 0.5); overflow: hidden; animation: modal-in .32s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.sheet.modal .head { padding-top: 14px; }
+.sheet.modal .foot { padding-bottom: 12px; }
+.sheet.modal.closing { animation: backdrop-out .18s ease-in both; }
+.sheet.modal.closing .notes { animation: modal-out .18s ease-in both; }
+@keyframes backdrop-in { from { opacity: 0; } }
+@keyframes backdrop-out { to { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(12px) scale(.94); } }
+@keyframes modal-out { to { opacity: 0; transform: translateY(8px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .sheet.modal, .sheet.modal .notes { animation: none; } }
 ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--text-soft); font-size: var(--fs-body); }
 </style>
