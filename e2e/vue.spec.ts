@@ -82,3 +82,31 @@ test('mobile: barra no topo e mobile-bar só com setas', async ({ page }) => {
   await expect(page.locator('.mobile-bar button')).toHaveCount(2)
   await expect(page.locator('.mobile-bar')).not.toContainText('Praticar')
 })
+
+test('barra é sticky no desktop e static no mobile', async ({ page }) => {
+  await page.goto('/')
+  const pos = () => page.locator('.toolbar-desktop').evaluate(el => getComputedStyle(el).position)
+  expect(await pos()).toBe('sticky')
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await pos()).toBe('static')
+})
+
+test('instrução longa não gera overflow horizontal no mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.getByRole('button', { name: '+ Novo card' }).click()
+  await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
+  await page.getByLabel('Título').fill('Longa')
+  await page.getByLabel('Instrução').fill('⚡ ' + 'instruçãomuitolongasemespaços'.repeat(4))
+  await page.getByRole('button', { name: 'Salvar card' }).click()
+  const bar = page.locator('.toolbar-desktop')
+  expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test('painel de ajustes aberto cabe na tela baixa do desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Ajustes do metrônomo e timer' }).click()
+  // Com o painel aberto a barra deixa de ser sticky para não tampar o conteúdo
+  expect(await page.locator('.toolbar-desktop').evaluate(el => getComputedStyle(el).position)).toBe('static')
+})

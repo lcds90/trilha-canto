@@ -59,7 +59,7 @@ function completeStage() {
 </script>
 
 <template>
-  <div class="toolbar">
+  <div class="toolbar" :class="{ expanded: showSettings }">
     <p v-if="instruction" class="instruction">{{ instruction }}</p>
 
     <button
@@ -142,6 +142,8 @@ function completeStage() {
 .complete { height: 48px; padding: 0 16px; border-radius: 12px; background: transparent; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
 .complete:disabled { border-color: var(--ok); color: var(--ok); cursor: default; }
 .settings { flex-basis: 100%; }
+/* Painel aberto: solta o sticky do pai para a barra alta não tampar o conteúdo */
+.toolbar.expanded { position: static; }
 .instruction {
   flex-basis: 100%; margin: 0; width: fit-content; max-width: 100%; overflow-wrap: anywhere;
   padding: 6px 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px;
