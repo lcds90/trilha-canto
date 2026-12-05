@@ -297,6 +297,9 @@ onUnmounted(() => {
   metronome.releaseCadence()
   clearAdvance()
 })
+
+/** Etapas onde o afinador faz sentido: 4 (Vocalizes) e 5 (Prática). */
+const TUNER_STAGES = ['vocalizes', 'pratica']
 </script>
 
 <template>
@@ -304,7 +307,7 @@ onUnmounted(() => {
     <div class="stage-head">
       <div class="head-side start">
         <button v-if="prevNodeItem" type="button" class="step-pill prev-pill" :aria-label="`Etapa anterior: ${prevNodeItem.title}`" @click="playerStore.prevNode()">
-          <span class="chev" aria-hidden="true">‹</span> <span class="pill-name">{{ prevNodeItem.title }}</span>
+          <span class="chev" aria-hidden="true">‹</span> <span :key="prevNodeItem.id" class="pill-name hop">{{ prevNodeItem.title }}</span>
         </button>
       </div>
       <Transition name="title-fade" mode="out-in">
@@ -331,7 +334,7 @@ onUnmounted(() => {
       </Transition>
       <div class="head-side end">
         <button v-if="nextNode" type="button" class="step-pill next-pill" :aria-label="`Próxima etapa: ${nextNode.title}`" @click="playerStore.nextNode()">
-          <span class="pill-name">{{ nextNode.title }}</span> <span class="chev" aria-hidden="true">›</span>
+          <span :key="nextNode.id" class="pill-name hop">{{ nextNode.title }}</span> <span class="chev" aria-hidden="true">›</span>
         </button>
       </div>
     </div>
@@ -393,9 +396,9 @@ onUnmounted(() => {
           <CardForm :key="playerStore.editingCardId" />
         </template>
         <!-- O CardDetail organiza o palco (toolbar + vídeo) e os painéis reordenáveis, incluindo o afinador -->
-        <CardDetail v-else-if="playerStore.activeExercise">
+        <CardDetail v-else-if="playerStore.activeExercise" :show-tuner="TUNER_STAGES.includes(node.id)">
           <template #toolbar="{ section }"><PracticeToolbar class="toolbar-desktop" :section="section" @practice="onPractice" /></template>
-          <template v-if="node.id === 'vocalizes'" #tuner><VocalizePitchModule /></template>
+          <template #tuner><VocalizePitchModule /></template>
         </CardDetail>
         <PracticeToolbar v-else class="toolbar-desktop" @practice="onPractice" />
         </div>
@@ -561,6 +564,8 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 
 @media (max-width: 900px) {
   .stage { padding: 16px 16px calc(112px + env(safe-area-inset-bottom)); gap: 14px; overflow: visible; }
+  /* A página rola e o AppHeader fica preso no topo: a lista gruda logo abaixo dele (44px + padding + borda) */
+  .list-sticky { top: 69px; }
   .stage-head { grid-template-columns: 1fr; }
   .head-side { display: none; }
   h1 { font-size: var(--fs-display-sm); }
@@ -604,4 +609,23 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   .col-main.locked { order: 3; }
   .col-list { flex: none; order: 2; }
 }
+/* Pílulas de etapa: trocam deslizando e a seta aponta a direção ao passar o mouse */
+.step-pill { transition: border-color .15s ease, background-color .15s ease, transform .12s ease-out; }
+.step-pill:active { transform: scale(.97); }
+.step-pill .chev { display: inline-block; transition: transform .2s cubic-bezier(0.16, 1, 0.3, 1); }
+.prev-pill:hover .chev, .prev-pill:focus-visible .chev { transform: translateX(-3px); }
+.next-pill:hover .chev, .next-pill:focus-visible .chev { transform: translateX(3px); }
+/* Ao trocar de etapa só o texto da pílula dá um pulinho (a chave remonta o span) */
+.pill-name.hop { animation: pill-hop .42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes pill-hop {
+  0% { transform: translateY(0); }
+  35% { transform: translateY(-5px); }
+  65% { transform: translateY(1px); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-pill .chev, .step-pill:active { transform: none !important; }
+  .pill-name.hop { animation: none; }
+}
+@media (max-width: 640px) { .list-sticky { top: 65px; } }
 </style>

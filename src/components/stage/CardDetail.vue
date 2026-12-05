@@ -187,27 +187,24 @@ function openMedia(m: MediaItem) {
 // ============ PAINÉIS REORDENÁVEIS (desktop) ============
 /** Palco fixo (prática + mídia principal); os demais blocos viram painéis que o usuário ordena e recolhe. */
 type ToolbarSection = 'all' | 'head' | 'meters'
+/** Mostra o painel do afinador (só nas etapas de Vocalizes e Prática). Prop em vez de checar o slot: slots não são reativos num computed. */
+const props = defineProps<{ showTuner?: boolean }>()
+
 const slots = defineSlots<{
   toolbar?(props: { section: ToolbarSection }): unknown
   tuner?(): unknown
 }>()
 const panelLayout = usePanelLayout()
-/** O painel de timer/BPM só existe no desktop; no mobile a barra de prática segue inteira. */
-const desktopMq = window.matchMedia('(min-width: 901px)')
-const isDesktop = ref(desktopMq.matches)
-const onMq = (e: MediaQueryListEvent) => (isDesktop.value = e.matches)
-desktopMq.addEventListener('change', onMq)
-onUnmounted(() => desktopMq.removeEventListener('change', onMq))
 
 const PANEL_TITLE: Record<PanelId, string> = { metronome: 'Metrônomo', notes: 'Anotações', markers: 'Marcadores', media: 'Mídias', tuner: 'Afinador e vocalizes' }
 
 /** Painéis que se aplicam ao card atual, na ordem salva. */
 const visiblePanels = computed<PanelId[]>(() =>
   panelLayout.layout.value.order.filter(id => {
-    if (id === 'metronome') return isDesktop.value && !!slots.toolbar
+    if (id === 'metronome') return !!slots.toolbar
     if (id === 'markers') return isVideo.value && !!videoId.value
     if (id === 'media') return !isVideo.value
-    if (id === 'tuner') return !!slots.tuner
+    if (id === 'tuner') return !!props.showTuner && !!slots.tuner
     return true
   }),
 )
@@ -259,13 +256,35 @@ function onGrab(id: PanelId, ev: PointerEvent) {
   handle.addEventListener('pointerup', onUp)
   handle.addEventListener('pointercancel', onUp)
 }
+
+/** Painel saindo encolhe a altura até 0 (em vez de sumir de uma vez e puxar os de baixo num salto). */
+function lockHeight(el: Element) {
+  const h = el as HTMLElement
+  h.style.height = `${h.offsetHeight}px`
+  h.style.overflow = 'hidden'
+}
+function collapse(el: Element, done: () => void) {
+  const h = el as HTMLElement
+  void h.offsetHeight // força o reflow antes de animar
+  h.style.height = '0px'
+  h.style.marginTop = '-10px' // absorve o gap da coluna
+  h.style.borderWidth = '0px'
+  const end = (e: TransitionEvent) => {
+    if (e.target !== h || e.propertyName !== 'height') return
+    h.removeEventListener('transitionend', end)
+    done()
+  }
+  h.addEventListener('transitionend', end)
+  // Segurança: movimento reduzido ou transição interrompida
+  window.setTimeout(done, 400)
+}
 </script>
 
 <template>
   <div v-if="card" class="detail">
     <!-- PALCO FIXO: barra de prática + mídia principal -->
     <div class="stage-col">
-      <slot name="toolbar" :section="isDesktop ? 'head' : 'all'" />
+      <slot name="toolbar" section="head" />
 
       <!-- CARD DE VÍDEO -->
       <template v-if="isVideo">
@@ -317,6 +336,7 @@ function onGrab(id: PanelId, ev: PointerEvent) {
 
     <!-- COLUNA DE APOIO: painéis reordenáveis e recolhíveis (ordem salva no localStorage) -->
     <div ref="asideEl" class="aside">
+      <TransitionGroup name="panel" @before-leave="lockHeight" @leave="collapse">
       <PanelFrame
         v-for="(id, i) in visiblePanels"
         :key="id"
@@ -401,6 +421,7 @@ function onGrab(id: PanelId, ev: PointerEvent) {
 
         <slot v-else-if="id === 'tuner'" name="tuner" />
       </PanelFrame>
+      </TransitionGroup>
 
       <button v-if="!panelLayout.isDefault()" type="button" class="restore" @click="panelLayout.reset()">Restaurar ordem padrão</button>
       <p class="sr-only" aria-live="polite">{{ announce }}</p>
@@ -417,7 +438,9 @@ function onGrab(id: PanelId, ev: PointerEvent) {
 </template>
 
 <style scoped>
-.detail { display: flex; flex-direction: column; gap: 12px; }
+.detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.stage-col, .aside { min-width: 0; }
+.aside { display: flex; flex-direction: column; gap: 10px; }
 /* Mobile: palco e coluna se dissolvem na pilha de antes (anotações primeiro) */
 .stage-col, .aside { display: contents; }
 .panel-notes { order: -1; }
@@ -529,9 +552,11 @@ function onGrab(id: PanelId, ev: PointerEvent) {
 @media (min-width: 901px) {
   .detail { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 30%, 380px); grid-template-rows: minmax(0, 1fr); gap: 14px; }
   .stage-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-  .aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  /* Só o corpo encolhe (e rola por dentro); o cabeçalho de cada painel nunca é cortado */
-  .aside > .pf { flex: 0 1 auto; min-height: 46px; }
+  .aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  /* Rola sem barra visível (Chrome/Safari) */
+  .aside::-webkit-scrollbar { display: none; }
+  /* Painéis mantêm a altura do conteúdo (nenhum é espremido até sumir); quem rola é a coluna */
+  .aside > .pf { flex: none; }
   .panel-notes { order: 0; }
   .ts-grid { grid-template-columns: 1fr; }
   .ts-grid.scroll { max-height: calc(5 * 44px + 4 * 6px); }
@@ -550,5 +575,15 @@ function onGrab(id: PanelId, ev: PointerEvent) {
   .video-box, .ref-photo { grid-column: 1; grid-row: 2; }
   .seek { grid-column: 1; grid-row: 3; }
   .aside { grid-column: 2; grid-row: 2 / 4; }
+}
+/* Painéis entram/saem (ex.: afinador ao trocar de etapa) e deslizam ao reordenar */
+.panel-enter-active { transition: opacity .22s ease, transform .26s cubic-bezier(0.16, 1, 0.3, 1); }
+.panel-leave-active { transition: opacity .18s ease, height .28s cubic-bezier(0.16, 1, 0.3, 1), margin-top .28s cubic-bezier(0.16, 1, 0.3, 1); }
+.panel-enter-from { opacity: 0; transform: translateY(-8px) scale(.98); }
+.panel-leave-to { opacity: 0; }
+.panel-move { transition: transform .26s cubic-bezier(0.16, 1, 0.3, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .panel-enter-active, .panel-move { transition: opacity .15s ease; transform: none; }
+  .panel-leave-active { transition: opacity .15s ease, height .15s ease, margin-top .15s ease; }
 }
 </style>
