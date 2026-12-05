@@ -80,7 +80,7 @@ const todayISO = computed(() => getLocalDayISO())
 }
 
 .streak-label {
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   color: #64748b;
   align-self: flex-end;
   margin-bottom: 2px;
@@ -88,7 +88,7 @@ const todayISO = computed(() => getLocalDayISO())
 
 /* Stats */
 .streak-stats {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   color: #64748b;
   font-weight: 600;
 }

@@ -355,7 +355,7 @@ function toggleMute() {
 }
 
 .header-icon {
-  font-size: 1.15rem;
+  font-size: var(--fs-title-lg);
   line-height: 1;
 }
 
@@ -366,7 +366,7 @@ function toggleMute() {
 }
 
 .header-title {
-  font-size: 0.82rem;
+  font-size: var(--fs-label);
   font-weight: 800;
   color: #0f172a;
   letter-spacing: -0.2px;
@@ -374,7 +374,7 @@ function toggleMute() {
 }
 
 .header-sub {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: #64748b;
   white-space: nowrap;
@@ -391,7 +391,7 @@ function toggleMute() {
 .action-icon-btn {
   background: transparent;
   border: none;
-  font-size: 0.95rem;
+  font-size: var(--fs-lead);
   color: #64748b;
   cursor: pointer;
   padding: 3px 5px;
@@ -424,7 +424,7 @@ function toggleMute() {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -443,7 +443,7 @@ function toggleMute() {
 }
 
 .btn-icon {
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   line-height: 1;
 }
 
@@ -503,13 +503,13 @@ function toggleMute() {
 }
 
 .bpm-unit {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #64748b;
 }
 
 .tempo-tag {
-  font-size: 0.65rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
   background: #e2e8f0;
@@ -550,7 +550,7 @@ function toggleMute() {
   border: 1px solid #cbd5e1;
   border-radius: 5px;
   padding: 2px 6px;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #334155;
   cursor: pointer;
@@ -574,7 +574,7 @@ function toggleMute() {
   border: none;
   border-radius: 5px;
   padding: 3px 8px;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   letter-spacing: 0.3px;
   cursor: pointer;
@@ -648,7 +648,7 @@ function toggleMute() {
   border: 1px solid #e2e8f0;
   border-radius: 4px;
   padding: 2px 4px;
-  font-size: 0.65rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
   cursor: pointer;
@@ -694,7 +694,7 @@ function toggleMute() {
 }
 
 .timer-sub-text {
-  font-size: 0.65rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: #64748b;
   white-space: nowrap;
@@ -718,7 +718,7 @@ function toggleMute() {
 }
 
 .drawer-title {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #334155;
   text-transform: uppercase;
@@ -728,7 +728,7 @@ function toggleMute() {
 .drawer-close {
   background: transparent;
   border: none;
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   color: #64748b;
   cursor: pointer;
 }
@@ -741,7 +741,7 @@ function toggleMute() {
 }
 
 .setting-label {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: #64748b;
   min-width: 60px;
@@ -758,7 +758,7 @@ function toggleMute() {
   border: 1px solid #cbd5e1;
   border-radius: 5px;
   padding: 2px 6px;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: #334155;
   cursor: pointer;
@@ -783,12 +783,12 @@ function toggleMute() {
 }
 
 .vol-icon {
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   cursor: pointer;
 }
 
 .vol-num {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
   min-width: 30px;
@@ -800,7 +800,7 @@ function toggleMute() {
   border: 1px solid #cbd5e1;
   border-radius: 5px;
   padding: 2px 6px;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
   cursor: pointer;

@@ -249,10 +249,11 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <DailyAdvice />
-
     <div class="cols">
-      <CardList class="col-list" @completed="onCardCompleted" />
+      <div class="col-list">
+        <CardList @completed="onCardCompleted" />
+        <DailyAdvice />
+      </div>
 
       <section class="col-main">
         <PracticeToolbar class="toolbar-desktop" @practice="onPractice" />
@@ -287,8 +288,8 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
-.stage { flex: 1; min-width: 0; padding: 24px 28px 32px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
-.stage-head { display: grid; grid-template-columns: 1fr minmax(0, 420px) 1fr; align-items: center; gap: 16px; }
+.stage { flex: 1; min-width: 0; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 28px; overflow-y: auto; }
+.stage-head { display: grid; grid-template-columns: 1fr minmax(0, 600px) 1fr; align-items: center; gap: 16px; }
 .head-side { display: flex; min-width: 0; }
 .head-side.start { justify-content: flex-start; }
 .head-side.end { justify-content: flex-end; }
@@ -296,28 +297,28 @@ onUnmounted(() => {
 .title-fade-enter-from, .title-fade-leave-to { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .title-fade-enter-active, .title-fade-leave-active { transition: none; } }
 .head-center { min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; }
-.stage-title { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.stage-title { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }
 .stage-num {
-  width: 44px; height: 44px; flex: none; border-radius: 999px; border: 3px solid var(--accent); background: #17160C; color: var(--accent);
-  display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: 20px;
+  width: 56px; height: 56px; flex: none; border-radius: 999px; border: 3px solid var(--accent); background: #17160C; color: var(--accent);
+  display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display-sm);
   box-shadow: 0 0 18px rgba(255, 229, 0, .35);
 }
-h1 { margin-top: 2px; font-family: var(--font-display); font-size: 30px; font-weight: 700; color: #fff; }
-.progress { width: 100%; max-width: 320px; margin-top: 10px; }
-.progress-txt { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
-.progress-txt strong { color: var(--accent); }
+h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: #fff; text-wrap: balance; }
+.progress { width: 100%; max-width: 480px; margin-top: 14px; }
+.progress-txt { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-label); color: var(--text-muted); margin-bottom: 6px; }
+.progress-txt strong { font-family: var(--font-display); font-size: var(--fs-lead); color: var(--text); font-variant-numeric: tabular-nums; }
 .bar { height: 8px; border-radius: 99px; background: var(--line); }
 .fill { height: 8px; border-radius: 99px; background: var(--accent); transition: width .4s; }
 .fill.full { background: var(--ok); }
 .step-pill {
   height: 48px; min-width: 0; max-width: 220px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid #383E63;
-  color: var(--text); display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500;
+  color: var(--text); display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); font-weight: 500;
 }
 .step-pill:hover { border-color: var(--accent); }
 .pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chev { font-size: 22px; flex: none; }
 .cols { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.col-list { flex: 1 1 320px; max-width: 380px; }
+.col-list { flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 20px; }
 .col-main { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .module { border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .module summary { cursor: pointer; padding: 14px 16px; min-height: 44px; font-weight: 600; color: var(--purple-soft); list-style-position: inside; }
@@ -329,7 +330,9 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: 30px; font-we
   .stage { padding: 16px 16px calc(112px + env(safe-area-inset-bottom)); gap: 14px; overflow: visible; }
   .stage-head { grid-template-columns: 1fr; }
   .head-side { display: none; }
-  h1 { font-size: 26px; }
+  h1 { font-size: var(--fs-display-sm); }
+  .stage-title { justify-content: flex-start; }
+  .stage-num { width: 48px; height: 48px; font-size: 24px; }
   .progress { max-width: none; }
   .col-list { max-width: none; }
   .toolbar-desktop { position: static; }
@@ -345,10 +348,9 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: 30px; font-we
   .mb-play.on { background: var(--surface-2); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
   .mb-time { font-family: var(--font-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; flex: none; }
   .mb-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-  .mb-txt strong { font-size: 17px; }
-  .mb-txt small { font-size: 13px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* Prática primeiro, lista depois, dica por último */
-  .stage > :deep(.daily-advice-card) { order: 3; }
+  .mb-txt strong { font-size: var(--fs-title); }
+  .mb-txt small { font-size: var(--fs-label); opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* Prática primeiro, lista depois, dica por último (dica vive dentro da coluna da lista) */
   .cols { flex-direction: column; align-items: stretch; }
   .col-main { order: -1; flex: none; }
   .col-list { flex: none; }

@@ -87,7 +87,7 @@ function completeStage() {
 
     <div v-if="metronome.cadenceActive" class="cadence">
       <span class="badge" tabindex="0" aria-describedby="cadence-tip">
-        Cadência <span aria-hidden="true">ⓘ</span>
+        Cadência <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.01" stroke-linecap="round" /></svg>
         <span id="cadence-tip" role="tooltip" class="tip-pop">{{ CADENCE_TOOLTIP }}</span>
       </span>
       <small class="rep">rep. {{ metronome.currentRepetition }}/{{ metronome.timerRepetitions }}</small>
@@ -104,7 +104,7 @@ function completeStage() {
         :aria-label="`Metrônomo ${metronome.bpm} BPM, ${metronome.isPlaying ? 'ligado' : 'desligado'}`"
         @click="metronome.toggle()"
       >
-        <strong>{{ metronome.bpm }}</strong><small>BPM</small>
+        <strong :key="metronome.bpm" class="bpm-num">{{ metronome.bpm }}</strong><small>BPM</small>
       </button>
       <button type="button" aria-label="Aumentar BPM" @click="metronome.incrementBpm(1)">+</button>
       <button type="button" class="tap" @click="metronome.tapTempo()">TAP</button>
@@ -113,8 +113,13 @@ function completeStage() {
       </button>
     </div>
 
+    <span class="row-break" aria-hidden="true"></span>
     <button type="button" class="practice" @click="practice">
-      {{ practicing ? '❚❚ Pausar' : '▶ Praticar' }}
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path v-if="practicing" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+        <path v-else d="M8 5v14l11-7z" />
+      </svg>
+      {{ practicing ? 'Pausar' : 'Praticar' }}
     </button>
     <button type="button" class="complete" :disabled="playerStore.activeNode?.completed" @click="completeStage">
       {{ playerStore.activeNode?.completed ? '✓ Etapa concluída' : 'Concluir etapa' }}
@@ -134,24 +139,30 @@ function completeStage() {
   background: var(--surface-0); border: 1px solid var(--line-3);
 }
 .ring {
-  width: 64px; height: 64px; flex: none; border-radius: 999px; border: 0; padding: 5px; display: flex;
+  width: 96px; height: 96px; flex: none; border-radius: 999px; border: 0; padding: 5px; display: flex;
 }
 .ring span {
   flex: 1; border-radius: 999px; background: var(--surface-0); color: var(--text); display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-display); font-weight: 700; font-size: 14px;
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-readout); letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
 }
 .ring.running span { color: var(--accent); }
-.bpm { display: flex; align-items: center; gap: 6px; padding-right: 12px; border-right: 1px solid var(--line-3); }
+.bpm { display: flex; align-items: center; gap: 6px; padding-left: 16px; margin-left: 4px; border-left: 1px solid var(--line-3); }
+.row-break { flex-basis: 100%; height: 0; }
+/* Leituras (timer + Cadência + BPM) centralizadas como um grupo */
+.ring { margin-left: auto; }
+.bpm { margin-right: auto; }
 .bpm button { width: 40px; height: 40px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); }
-.bpm .bpm-val { width: auto; min-width: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; background: transparent; border-color: transparent; height: 44px; }
-.bpm-val strong { font-family: var(--font-display); font-size: 18px; }
-.bpm-val small { font-size: 11px; color: var(--text-muted); }
+.bpm .bpm-val { width: auto; min-width: 72px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; background: transparent; border-color: transparent; height: 56px; }
+.bpm-val strong { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display-sm); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.bpm-val small { font-size: var(--fs-caption); color: var(--text-muted); }
 .bpm-val.on { border-color: var(--accent); }
 .bpm-val.on strong { color: var(--accent); }
 .bpm .tap { width: auto; padding: 0 12px; background: var(--text); border: 0; color: var(--surface-0); font-weight: 700; }
 .bpm .cfg { color: var(--text-soft); display: flex; align-items: center; justify-content: center; }
-.practice { flex: 1; min-width: 160px; height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--surface-0); font-weight: 700; font-size: 15px; }
-.complete { height: 48px; padding: 0 16px; border-radius: 12px; background: transparent; border: 2px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 14px; }
+.practice { flex: 1; min-width: 160px; height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--surface-0); font-weight: 700; font-size: var(--fs-lead); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.practice:hover { filter: brightness(1.06); }
+.complete:hover:not(:disabled) { border-color: var(--text-muted); }
+.complete { height: 48px; padding: 0 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid #383E63; color: var(--text); font-weight: 700; font-size: var(--fs-body); }
 .complete:disabled { border-color: var(--ok); color: var(--ok); cursor: default; }
 .settings { flex-basis: 100%; }
 /* No mobile, Praticar vive na barra fixa inferior do StageView */
@@ -159,30 +170,50 @@ function completeStage() {
 /* Cabeçalho do card (mobile-first) */
 .card-head { flex-basis: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .card-head-text { min-width: 0; }
-.card-head h2 { margin: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: 16px; line-height: 1.25; color: #fff; }
-.card-head .btn-ghost { flex: none; height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px solid #383E63; color: var(--text-soft); font-size: 13px; }
-.instruction { margin: 4px 0 0; overflow-wrap: anywhere; font-family: var(--font-display); color: var(--accent); font-weight: 700; font-size: 18px; line-height: 1.3; animation: instr-in .18s ease-out; }
-.instruction .ins-label { display: block; margin-bottom: 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.card-head h2 { margin: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: var(--fs-lead); line-height: 1.25; color: #fff; }
+.card-head .btn-ghost { flex: none; height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px solid #383E63; color: var(--text-soft); font-size: var(--fs-label); }
+.instruction { margin: 4px 0 0; overflow-wrap: anywhere; font-family: var(--font-display); color: var(--accent); font-weight: 700; font-size: var(--fs-title); line-height: 1.3; animation: instr-in .18s ease-out; }
+.instruction .ins-label { display: block; margin-bottom: 2px; font-size: var(--fs-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
 @keyframes instr-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (min-width: 641px) {
-  .card-head h2 { font-size: 18px; }
+  .card-head h2 { font-size: var(--fs-title); }
   .instruction { font-size: 22px; line-height: 1.25; }
-  .instruction .ins-label { display: inline; margin: 0 6px 0 0; font-size: 13px; }
+  .instruction .ins-label { display: inline; margin: 0 6px 0 0; font-size: var(--fs-label); }
 }
 /* Painel aberto: solta o sticky do pai para a barra alta não tampar o conteúdo */
 .toolbar.expanded { position: static; }
 
-.ring.pulse { box-shadow: 0 0 0 4px rgba(255, 229, 0, 0.35); transition: box-shadow 60ms; }
+.ring { transition: box-shadow .32s cubic-bezier(0.16, 1, 0.3, 1); }
+.ring span { transition: color .2s ease-out; }
+/* Ao vivo: o anel acende (glow = sinal de "ao vivo") */
+.ring.running { box-shadow: 0 0 0 1px rgba(250, 204, 21, .35), 0 6px 28px rgba(250, 204, 21, .22); }
+.ring.pulse { box-shadow: 0 0 0 4px rgba(250, 204, 21, .35), 0 6px 28px rgba(250, 204, 21, .3); transition: box-shadow 60ms; }
+/* Leitura do BPM reage a cada mudança */
+.bpm-num { display: inline-block; animation: bpm-tick .16s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes bpm-tick { from { opacity: .5; transform: scale(.9); } }
+/* Retorno de toque nas ações principais */
+.practice, .complete { transition: transform .1s ease-out, filter .15s ease-out, border-color .15s ease-out; }
+.practice:active, .complete:active:not(:disabled) { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  .bpm-num { animation-name: bpm-fade; }
+  @keyframes bpm-fade { from { opacity: .5; } }
+  .practice:active, .complete:active:not(:disabled) { transform: none; }
+  .instruction { animation: none; }
+}
 .cadence { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.cadence .badge { position: relative; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); font-weight: 700; font-size: 13px; cursor: help; }
-.cadence .tip-pop { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: rgba(8, 8, 22, 0.95); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-weight: 400; font-size: 13px; line-height: 1.4; }
+.cadence .badge { position: relative; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text-soft); font-weight: 700; font-size: var(--fs-label); cursor: help; display: inline-flex; align-items: center; gap: 5px; }
+.cadence .tip-pop { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: rgba(8, 8, 22, 0.95); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-weight: 400; font-size: var(--fs-label); line-height: 1.4; }
 .cadence .badge:hover .tip-pop, .cadence .badge:focus .tip-pop { display: block; }
-.cadence .rep { font-size: 11px; color: var(--text-muted); }
-.save-cadence { height: 40px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px dashed var(--accent); color: var(--accent); font-size: 13px; }
+.cadence .rep { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lead); color: var(--text); font-variant-numeric: tabular-nums; }
+.save-cadence { height: 40px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px dashed #383E63; color: var(--text-soft); font-size: var(--fs-label); }
 @media (max-width: 640px) {
   .toolbar { gap: 10px; padding: 12px; }
-  .ring { width: 56px; height: 56px; }
-  .bpm { border-right: 0; padding-right: 0; flex: 1; justify-content: flex-end; gap: 4px; }
+  .ring { width: 80px; height: 80px; }
+  .ring span { font-size: var(--fs-title-lg); }
+  .bpm-val strong { font-size: var(--fs-readout); }
+  .bpm { flex-basis: 100%; margin-left: 0; padding-left: 0; border-left: 0; justify-content: center; gap: 6px; }
+  .cadence { margin-right: auto; }
+  .row-break { display: none; }
   .bpm button { width: 34px; height: 36px; }
   .bpm .bpm-val { min-width: 48px; }
   .bpm .tap { padding: 0 8px; }

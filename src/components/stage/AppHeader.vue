@@ -143,11 +143,11 @@ const SHORTCUTS: Array<[string, string]> = [
   width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--surface-0);
   display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700;
 }
-.greet { font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.greet { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-title); }
 .actions { display: flex; align-items: center; gap: 10px; }
 .streak-pill {
   display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 999px;
-  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 14px;
+  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-body);
 }
 .streak-pill { white-space: nowrap; }
 .streak-pill svg { color: var(--text-dim); flex: none; }
@@ -158,9 +158,9 @@ const SHORTCUTS: Array<[string, string]> = [
 @media (pointer: coarse), (max-width: 640px) { .icon-btn.shortcuts-btn { display: none; } }
 .icon-btn {
   height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 6px;
-  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: 14px;
+  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-body);
 }
-.voice-btn.on { border-color: var(--accent); color: var(--accent); }
+.voice-btn.on { border-color: var(--text-muted); color: var(--text); background: var(--surface-2); }
 .account { position: relative; }
 .avatar {
   width: 44px; height: 44px; border-radius: 999px; background: var(--line-2); border: 2px solid var(--accent);
@@ -175,9 +175,9 @@ const SHORTCUTS: Array<[string, string]> = [
   background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0,0,0,.5);
   display: flex; flex-direction: column; gap: 4px;
 }
-.menu-email { padding: 8px 10px; font-size: 13px; color: var(--text-muted); word-break: break-all; }
+.menu-email { padding: 8px 10px; font-size: var(--fs-label); color: var(--text-muted); word-break: break-all; }
 .menu button {
-  height: 40px; text-align: left; padding: 0 10px; border-radius: 8px; background: transparent; border: 0; color: var(--text); font-size: 14px;
+  height: 40px; text-align: left; padding: 0 10px; border-radius: 8px; background: transparent; border: 0; color: var(--text); font-size: var(--fs-body);
 }
 .menu button:hover { background: var(--surface-2); }
 .menu .danger { color: var(--danger); }
@@ -195,11 +195,11 @@ const SHORTCUTS: Array<[string, string]> = [
   width: min(420px, 100%); padding: 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-2);
   display: flex; flex-direction: column; gap: 14px;
 }
-.dialog h2 { font-family: var(--font-display); font-size: 20px; }
-.dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; font-size: 14px; color: var(--text-soft); }
+.dialog h2 { font-family: var(--font-display); font-size: var(--fs-title-lg); }
+.dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; font-size: var(--fs-body); color: var(--text-soft); }
 kbd {
   display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-2);
-  color: var(--accent); font-family: var(--font-display); font-weight: 700; font-size: 13px; text-align: center;
+  color: var(--accent); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); text-align: center;
 }
 .btn-primary {
   align-self: flex-end; height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700;

@@ -21,9 +21,20 @@ colors:
 typography:
   display:
     fontFamily: "Space Grotesk, Inter, system-ui, sans-serif"
+    fontSize: "42px"
+    fontWeight: 700
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
+  display-sm:
+    fontFamily: "Space Grotesk, Inter, system-ui, sans-serif"
     fontSize: "30px"
     fontWeight: 700
     lineHeight: 1.2
+  readout:
+    fontFamily: "Space Grotesk, Inter, system-ui, sans-serif"
+    fontSize: "24px"
+    fontWeight: 700
+    letterSpacing: "-0.02em"
   title:
     fontFamily: "Space Grotesk, Inter, system-ui, sans-serif"
     fontSize: "18px"
@@ -78,9 +89,9 @@ components:
     rounded: "{rounded.md}"
     height: "40px"
     padding: "0 14px"
-  button-outline-accent:
-    backgroundColor: "transparent"
-    textColor: "{colors.trail-yellow}"
+  button-secondary:
+    backgroundColor: "{colors.surface-2}"
+    textColor: "{colors.text}"
     rounded: "{rounded.lg}"
     height: "48px"
     padding: "0 16px"
@@ -142,7 +153,7 @@ The look is tonal and flat rather than glassy. Panels separate by small steps in
 A night palette of navy greys with three signal colours, each tied to a single meaning.
 
 ### Primary
-- **Trail Yellow** (`trail-yellow`): the light on the trail. Marks the active stage number, the selected card border, the main "Praticar" button, the Cadência badge, the card instruction and progress fill. It always means "you are here" or "do this next".
+- **Trail Yellow** (`trail-yellow`): the light on the trail. Marks the active stage number, the selected card border, the main "Praticar" button, the card instruction, the running timer and progress fill. Secondary actions ("Concluir etapa", "+ Marcar", "+ Adicionar mídia", "Salvar cadência"), the Cadência badge, the progress percentage and toggles like "Voz" are neutral. It always means "you are here" or "do this next".
 
 ### Secondary
 - **Done Green** (`done-green`): completion. Checked cards, a full progress bar, the "concluído" state of the complete button, in-tune pitch.
@@ -171,25 +182,29 @@ A night palette of navy greys with three signal colours, each tied to a single m
 **Character:** Space Grotesk's slightly mechanical figures make numbers (stage number, BPM, timer) feel like an instrument readout. Inter keeps the rest neutral and compact.
 
 ### Hierarchy
-- **Display** (700, 30px; 26px at ≤900px): stage title (`h1`).
-- **Title** (700, 18–20px, Space Grotesk): stage number badge, BPM value, timer ring.
+- **Display** (`--fs-display`, 700, 42px, -0.03em, 1.05; `--fs-display-sm` 30px at ≤900px): stage title (`h1`).
+- **Display small** (`--fs-display-sm`, 700, 30px): stage number badge, BPM value (24px at ≤640px).
+- **Readout** (`--fs-readout`, 700, 24px, -0.02em, tabular figures): timer inside the practice ring (20px at ≤640px).
+- **Title** (700, 16–18px, Space Grotesk): card name, repetition count, progress percentage.
 - **Body strong** (600, 14px, 1.3): card titles, button labels (700 for primary buttons).
 - **Body** (400, 14px, 1.4): notes, tooltips, pills.
 - **Label** (600, 13px, 0.08em tracking, uppercase): section headers such as the card list header, in `text-dim`.
-- **Caption** (400, 11–12px): metadata, repetition count, BPM unit, in `text-muted`/`text-dim`.
+- **Caption** (400, 11–12px): metadata, BPM unit, in `text-muted`/`text-dim`.
 
 ### Named Rules
-**The Readout Rule.** Any number you read mid-exercise (stage, BPM, timer, repetitions) is set in Space Grotesk, bold, and as large as its container allows. Distance legibility beats compactness.
+**The Readout Rule.** Any number you read mid-exercise (stage, BPM, timer, repetitions) is set in Space Grotesk, bold, with tabular figures, and as large as its container allows. Distance legibility beats compactness. New sizes join the ramp as `:root` tokens, never as one-off pixel values.
 
 ## Layout
 
-On desktop there are two columns: a collapsible trail map on the left (64px rail when collapsed), then the stage view. The stage view has a centred header grid (`1fr / ≤420px / 1fr`) with previous/next stage pills on the sides. Below it is a card list column (320–380px) and a main column with the sticky practice toolbar on top. Page padding is 24px 28px, and gaps are 18–20px between regions and 8–14px within them.
+On desktop there are two columns: a collapsible trail map on the left (64px rail when collapsed), then the stage view. The stage view has a centred header grid (`1fr / ≤600px / 1fr`) with previous/next stage pills on the sides; the progress bar runs up to 480px under the title. Below it is a card list column (320–380px) and a main column with the sticky practice toolbar on top. The "Dica do dia" lives at the foot of the card list column, never as a full-width band above the work. Page padding is 24px 28px 40px; gaps are 28px between the header and the work, 20px between columns and within the list column, and 8–14px inside components.
 
-At ≤900px everything stacks into one column. The stage pills hide, the map becomes a compact strip that opens a bottom sheet, and a fixed bottom bar holds the ‹ › arrows (52px targets, safe-area padded). The toolbar loses `sticky`. At ≤640px the toolbar tightens (gap 10px, 56px ring).
+The practice toolbar has two rows: a centred readout group (ring, Cadência, a hairline divider, BPM stepper) and an action row (Praticar fills the width, "Concluir etapa" beside it). Readouts that belong to the same moment stay grouped; never push them to opposite edges.
+
+At ≤900px everything stacks into one column. The stage pills hide, the map becomes a compact strip that opens a bottom sheet, and a fixed bottom bar holds the ‹ › arrows (52px targets, safe-area padded). The toolbar loses `sticky`, Praticar moves to the bottom bar, and the "Dica do dia" comes last. At ≤640px the toolbar tightens (gap 10px, 80px ring) and the BPM stepper drops to its own centred line under the ring.
 
 ## Elevation & Depth
 
-The system is flat with tonal layering. Depth comes from navy value steps and 1px borders, not shadows. Light is used in only two places, and both are meaning, not elevation: the yellow glow around the active stage number (`0 0 18px rgba(255,229,0,.35)`) and the beat pulse ring on the practice ring (`0 0 0 4px rgba(255,229,0,.35)`). Floating tooltips use a near-opaque night fill with an 8px backdrop blur.
+The system is flat with tonal layering. Depth comes from navy value steps and 1px borders, not shadows. Light is used in only two places, and both are meaning, not elevation: the yellow glow around the active stage number (`0 0 18px rgba(250,204,21,.35)`) and the practice ring while live: a soft glow while running (`0 0 0 1px rgba(250,204,21,.35), 0 6px 28px rgba(250,204,21,.22)`), with a 4px pulse ring added on each beat. All glows use Trail Yellow (`#FACC15`), never the legacy `#ffe500`. Floating tooltips use a near-opaque night fill with an 8px backdrop blur.
 
 ### Named Rules
 **The Glow-Is-Signal Rule.** A glow means "live" (the active stage, a beat). Never use a shadow or glow to lift a resting surface.
@@ -202,13 +217,14 @@ All corners are rounded, on a ladder: tags and thumbnails 6px, small tool button
 
 ### Buttons
 - **Primary** ("Praticar", "+ Novo"): Trail Yellow fill, `surface-0` text, 700 weight; 48px tall with 12px radius in the toolbar, or 40px with 10px radius in lists.
-- **Outline accent** ("Concluir"): transparent with a 2px yellow border and yellow text. When done it turns into a green border and green text.
+- **Secondary** ("Concluir etapa"): `surface-2` fill, 1px `#383E63` border, `text` label; the border lightens to `text-muted` on hover. When done it turns into a green border and green text.
+- **Press feedback:** primary and secondary buttons scale to 0.98 while pressed (off under reduced motion). Praticar/Pausar carry drawn SVG play/pause icons, never text glyphs.
 - **Tool** (reorder, edit, BPM ±): `surface-2` fill, `line-2` border, `text-soft` text, 8px radius, 36–40px. Destructive variant: wine fill with rose text.
 - **TAP**: inverted, with a `text` fill and `surface-0` text. This is the one light-on-dark button.
 
 ### Chips
 - **Instruction chip:** a pill on `surface-2` with a yellow border and yellow 700 text, holding the card's instruction for the current Cadência.
-- **Cadência badge:** an outline pill in yellow, 13px, with a tooltip on hover or focus.
+- **Cadência badge:** a neutral pill (`surface-2`, `line-2` border, `text-soft`), 13px, with an SVG info icon and a tooltip on hover or focus.
 
 ### Cards / Containers
 - **Exercise card:** `surface-1`, `line-3` border, 14px radius, 12px padding, containing a 64×40 thumbnail, a title and a meta line, plus a 36px round check. Selected: a warm near-black fill (`#1A180C`), a yellow border and white text. While dragging: 40% opacity. Drop target: a dashed yellow border.
@@ -217,11 +233,11 @@ All corners are rounded, on a ladder: tags and thumbnails 6px, small tool button
 
 ### Navigation
 - **Stage pills:** 48px pills on `surface-2`, with a hover border in yellow, max 220px and an ellipsis.
-- **Stage header:** a 44px yellow-ringed number with a glow, a Space Grotesk title and an 8px progress bar (yellow fill, green when full).
+- **Stage header:** a 56px yellow-ringed number with a glow (48px at ≤900px), a 42px Space Grotesk title on one line, and an 8px progress bar (yellow fill, green when full) with the percentage in neutral Space Grotesk.
 - **Mobile bottom bar:** a fixed `surface-0` bar with two 52px arrow buttons.
 
 ### Practice Ring (signature)
-A 64px circular readout (56px on mobile) showing the timer or repetition in Space Grotesk bold. Its text turns yellow while running and it pulses with a yellow ring on each beat.
+A 96px circular readout (80px at ≤640px) showing the timer in Space Grotesk bold at `--fs-readout`. Going live is the toolbar's one authored motion moment: the ring fades in its yellow glow (0.32s, `cubic-bezier(0.16, 1, 0.3, 1)`), its text turns yellow, and it pulses on each beat. The BPM value gives a 0.16s fade-and-scale on every change (fade only under reduced motion).
 
 ## Do's and Don'ts
 
@@ -230,10 +246,11 @@ A 64px circular readout (56px on mobile) showing the timer or repetition in Spac
 - **Do** separate surfaces with `surface-0/1/2` steps and `line`/`line-2`/`line-3` hairlines.
 - **Do** set every mid-exercise number in Space Grotesk bold (The Readout Rule).
 - **Do** keep touch targets at 40px or more (48–52px for primary and navigation), using pills for state and navigation.
-- **Do** respect `prefers-reduced-motion` for the beat pulse, map animations and celebration.
+- **Do** respect `prefers-reduced-motion` for the beat pulse, map animations and celebration; keep colour and opacity changes that confirm state.
+- **Do** draw icons as SVG in `currentColor`; no Unicode glyphs (▶, ❚❚, ⓘ) standing in for icons.
 
 ### Don't:
-- **Don't** use yellow for headings, icons or decoration.
+- **Don't** use yellow for headings, icons, decoration or secondary actions; outline-yellow buttons and badges dilute the one light.
 - **Don't** use shadows to lift resting surfaces; a glow means live.
 - **Don't** reuse green, purple or rose outside their single meaning.
 - **Don't** introduce UI frameworks or utility CSS; styles are native scoped CSS against the `:root` variables in `src/App.vue`.

@@ -413,14 +413,14 @@ onUnmounted(() => {
 }
 
 .pitch-title {
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   font-weight: 800;
   color: #0f172a;
   margin: 0;
 }
 
 .pitch-subtitle {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: #64748b;
   margin: 0;
@@ -432,7 +432,7 @@ onUnmounted(() => {
   border: 1px solid #0f172a;
   border-radius: 8px;
   padding: 6px 12px;
-  font-size: 0.76rem;
+  font-size: var(--fs-label);
   font-weight: 800;
   display: inline-flex;
   align-items: center;
@@ -470,7 +470,7 @@ onUnmounted(() => {
   color: #b91c1c;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
 }
 
@@ -500,7 +500,7 @@ onUnmounted(() => {
 }
 
 .target-label {
-  font-size: 0.65rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: #64748b;
   letter-spacing: 0.4px;
@@ -517,7 +517,7 @@ onUnmounted(() => {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   padding: 4px 7px;
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: #334155;
   cursor: pointer;
@@ -537,14 +537,14 @@ onUnmounted(() => {
   border: 1px solid #0f172a;
   border-radius: 6px;
   padding: 4px 8px;
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   font-weight: 800;
   color: #0f172a;
   cursor: pointer;
 }
 
 .register-tag {
-  font-size: 0.66rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
 }
@@ -560,7 +560,7 @@ onUnmounted(() => {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 6px 10px;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: #0f172a;
   cursor: pointer;
@@ -593,7 +593,7 @@ onUnmounted(() => {
 }
 
 .presets-label {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #64748b;
 }
@@ -609,7 +609,7 @@ onUnmounted(() => {
   border: 1px solid #cbd5e1;
   border-radius: 5px;
   padding: 2px 7px;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: #334155;
   cursor: pointer;
@@ -632,13 +632,13 @@ onUnmounted(() => {
 }
 
 .arp-title {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: #5b21b6;
 }
 
 .arp-step-pill {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 999px;
@@ -700,13 +700,13 @@ onUnmounted(() => {
 }
 
 .freq-card-label {
-  font-size: 0.6rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: #64748b;
 }
 
 .freq-card-main {
-  font-size: 1.25rem;
+  font-size: var(--fs-title-lg);
   font-weight: 900;
   color: #0f172a;
   line-height: 1.15;
@@ -714,7 +714,7 @@ onUnmounted(() => {
 
 .freq-card-hz {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
 }
@@ -732,7 +732,7 @@ onUnmounted(() => {
 }
 
 .direction-arrow {
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   font-weight: 900;
   letter-spacing: 0.3px;
 }
@@ -743,7 +743,7 @@ onUnmounted(() => {
 
 .cents-pill {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
 }
 
@@ -757,7 +757,7 @@ onUnmounted(() => {
 .cents-scale-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 0.64rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #64748b;
 }
@@ -835,7 +835,7 @@ onUnmounted(() => {
 }
 
 .status-text {
-  font-size: 0.76rem;
+  font-size: var(--fs-label);
   font-weight: 800;
   color: #0f172a;
 }
@@ -850,7 +850,7 @@ onUnmounted(() => {
 .mastery-header {
   display: flex;
   justify-content: space-between;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
 }
@@ -881,7 +881,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 8px;
   padding: 6px 10px;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   cursor: pointer;
 }
@@ -901,12 +901,12 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   color: #475569;
 }
 
 .gate-state-tag {
-  font-size: 0.65rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #64748b;
 }

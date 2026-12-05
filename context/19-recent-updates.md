@@ -148,3 +148,12 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - Com o painel de ajustes (⚙) aberto a barra deixa de ser sticky, para não tampar o conteúdo.
 - Durante a edição do card a instrução some da barra (o campo já está no `CardForm`); ao aparecer, entra com um fade curto.
 - No mobile o tooltip da Cadência ocupa a largura da barra (não passa da borda) e o `.stage` reserva `env(safe-area-inset-bottom)` além dos 96px da barra inferior.
+
+## Passe de design: bolder, layout, polish e animate (2026-12-05)
+- **Escala tipográfica por tokens** `--fs-*` aplicada em todos os componentes; novos tokens `--fs-display` (42px), `--fs-display-sm` (30px) e `--fs-readout` (24px), registrados no `DESIGN.md`.
+- **Leituras de prática maiores (Readout Rule):** anel do timer 96px (80px no mobile), BPM 30px, repetição em Space Grotesk; algarismos tabulares.
+- **One Light Rule aplicada:** "Concluir etapa", badge Cadência, "+ Marcar", "+ Adicionar mídia", "Salvar cadência", percentual de progresso e "Voz" ficaram neutros.
+- **Layout do `StageView`:** título da etapa em uma linha (coluna central até 600px); "Dica do dia" movida para o pé da coluna da lista (`.col-list` agora envolve `CardList` + `DailyAdvice`).
+- **`PracticeToolbar` em duas linhas:** grupo de leituras centralizado (anel, Cadência, divisor, BPM) e linha de ações (Praticar largo + Concluir etapa).
+- **Ícones SVG** no Praticar/Pausar e no badge Cadência (sem glifos Unicode); hover no Concluir; scrollbar temática.
+- **Movimento:** anel acende com brilho amarelo ao iniciar a prática, pulso de batida usa o amarelo atual, BPM reage a cada mudança, feedback de toque nos botões; caminho `prefers-reduced-motion`.

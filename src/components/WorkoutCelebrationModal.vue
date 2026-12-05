@@ -406,7 +406,7 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.15);
   color: #94a3b8;
-  font-size: 14px;
+  font-size: var(--fs-body);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -428,7 +428,7 @@ onUnmounted(() => {
   background: rgba(255, 229, 0, 0.12);
   border: 1px solid rgba(255, 229, 0, 0.3);
   color: #ffe500;
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   letter-spacing: 0.08em;
   padding: 6px 14px;
@@ -447,7 +447,7 @@ onUnmounted(() => {
 }
 
 .badge-icon {
-  font-size: 0.95rem;
+  font-size: var(--fs-lead);
 }
 
 /* Título principal solicitado */
@@ -462,7 +462,7 @@ onUnmounted(() => {
 
 .celebration-subtitle {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--fs-body);
   color: #cbd5e1;
   line-height: 1.5;
   max-width: 400px;
@@ -494,7 +494,7 @@ onUnmounted(() => {
 }
 
 .stat-value {
-  font-size: 1.25rem;
+  font-size: var(--fs-title-lg);
   font-weight: 800;
   color: #f8fafc;
 }
@@ -504,7 +504,7 @@ onUnmounted(() => {
 }
 
 .stat-label {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   color: #94a3b8;
   font-weight: 500;
   text-transform: uppercase;
@@ -526,13 +526,13 @@ onUnmounted(() => {
 }
 
 .encouragement-banner span {
-  font-size: 1.2rem;
+  font-size: var(--fs-title-lg);
   flex-shrink: 0;
 }
 
 .encouragement-banner p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   color: #e2e8f0;
   line-height: 1.4;
 }
@@ -555,7 +555,7 @@ onUnmounted(() => {
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #e2e8f0;
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   padding: 12px 14px;
   border-radius: 12px;
   cursor: pointer;
@@ -577,7 +577,7 @@ onUnmounted(() => {
   border: none;
   color: #080816;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--fs-lead);
   padding: 12px 20px;
   border-radius: 12px;
   cursor: pointer;
@@ -632,7 +632,7 @@ onUnmounted(() => {
   }
 
   .stat-value {
-    font-size: 1.1rem;
+    font-size: var(--fs-title);
   }
 
   .actions-row {

@@ -173,7 +173,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .collapse-btn {
   position: absolute; top: 10px; right: 10px; z-index: 2;
   width: 32px; height: 32px; border-radius: 999px; padding: 0;
-  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 18px;
+  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-title);
   display: flex; align-items: center; justify-content: center;
 }
 .collapse-btn:hover { border-color: var(--accent); }
@@ -187,7 +187,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .rail-line.done { background: var(--ok); }
 .rail-node {
   width: 34px; height: 34px; border-radius: 999px; padding: 0; border: 2px solid #383E63; background: #0D1024; color: var(--text-muted);
-  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; justify-content: center; font-size: var(--fs-label); font-weight: 600;
   transition: border-color .3s, color .3s, background-color .3s;
 }
 .rail-node.done { border-color: var(--ok); color: var(--ok); }
@@ -200,7 +200,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
   .collapse-btn, .map-path, .map-rail { display: none; }
   .map-strip { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
   .strip-arrow {
-    width: 44px; height: 44px; flex: none; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 20px;
+    width: 44px; height: 44px; flex: none; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-title-lg);
   }
   .strip-arrow:disabled { color: #4A5078; background: #10132A; }
   .strip-open { flex: 1; min-width: 0; min-height: 44px; background: transparent; border: 0; padding: 0; border-radius: 12px; }
@@ -210,7 +210,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
   .strip-line.done { background: var(--ok); }
   .strip-node {
     width: 32px; height: 32px; flex: none; border-radius: 999px; border: 2px solid #383E63; color: var(--text-muted);
-    display: flex; align-items: center; justify-content: center; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; font-size: var(--fs-label);
     transition: border-color .3s, color .3s;
   }
   .strip-node.done { border-color: var(--ok); color: var(--ok); }
@@ -228,7 +228,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .sheet-head { position: relative; display: flex; justify-content: flex-end; align-items: center; padding: 10px 12px 0; }
 .sheet-grip { position: absolute; left: 50%; top: 8px; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: var(--line-2); }
 .sheet-close {
-  min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 14px;
+  min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-body);
 }
 .sheet-body { overflow-y: auto; overflow-x: hidden; display: flex; justify-content: center; padding-bottom: 16px; }
 

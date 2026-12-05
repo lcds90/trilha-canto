@@ -545,14 +545,14 @@ onUnmounted(() => {
 }
 
 .module-title {
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   font-weight: 800;
   color: #0f172a;
   margin: 0;
 }
 
 .module-subtitle {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: #64748b;
   margin: 0;
@@ -563,7 +563,7 @@ onUnmounted(() => {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   padding: 4px 8px;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
   cursor: pointer;
@@ -617,7 +617,7 @@ onUnmounted(() => {
   border-radius: 50%;
   background: #e2e8f0;
   color: #475569;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -637,7 +637,7 @@ onUnmounted(() => {
 }
 
 .step-label {
-  font-size: 0.65rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
   text-align: center;
@@ -722,21 +722,21 @@ onUnmounted(() => {
 
 .circular-time {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.25rem;
+  font-size: var(--fs-title-lg);
   font-weight: 800;
   color: #0f172a;
   line-height: 1.1;
 }
 
 .circular-percent {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #64748b;
 }
 
 .staccato-cue {
   margin-top: 2px;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 900;
   color: #7c3aed;
   background: #ede9fe;
@@ -762,7 +762,7 @@ onUnmounted(() => {
   border: 1px solid #cbd5e1;
   border-radius: 5px;
   padding: 2px 6px;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #334155;
   cursor: pointer;
@@ -773,7 +773,7 @@ onUnmounted(() => {
 }
 
 .duration-tag {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: #0f172a;
   min-width: 28px;
@@ -797,7 +797,7 @@ onUnmounted(() => {
 }
 
 .phase-badge {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   border: 1px solid;
   background: #ffffff;
@@ -806,20 +806,20 @@ onUnmounted(() => {
 }
 
 .step-index-tag {
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #64748b;
 }
 
 .step-heading {
-  font-size: 0.95rem;
+  font-size: var(--fs-lead);
   font-weight: 800;
   color: #0f172a;
   margin: 0;
 }
 
 .step-subheading {
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: #475569;
   margin: 0;
@@ -834,7 +834,7 @@ onUnmounted(() => {
 }
 
 .staccato-label {
-  font-size: 0.7rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #475569;
 }
@@ -844,7 +844,7 @@ onUnmounted(() => {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   padding: 2px 8px;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: #334155;
   cursor: pointer;
@@ -857,7 +857,7 @@ onUnmounted(() => {
 }
 
 .step-instruction-box {
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   line-height: 1.45;
   color: #1e293b;
   background: #ffffff;
@@ -878,7 +878,7 @@ onUnmounted(() => {
   border: 1px solid #fde68a;
   border-radius: 6px;
   padding: 6px 8px;
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 600;
   color: #92400e;
 }
@@ -902,7 +902,7 @@ onUnmounted(() => {
 }
 
 .ref-section-label {
-  font-size: 0.72rem;
+  font-size: var(--fs-caption);
   font-weight: 800;
   color: #334155;
 }
@@ -913,13 +913,13 @@ onUnmounted(() => {
   border: none;
   border-radius: 6px;
   padding: 4px 8px;
-  font-size: 0.68rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   cursor: pointer;
 }
 
 .exercise-custom-notes {
-  font-size: 0.78rem;
+  font-size: var(--fs-label);
   color: #334155;
   line-height: 1.4;
 }
@@ -945,7 +945,7 @@ onUnmounted(() => {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 6px 10px;
-  font-size: 0.74rem;
+  font-size: var(--fs-caption);
   font-weight: 700;
   color: #334155;
   cursor: pointer;
@@ -984,7 +984,7 @@ onUnmounted(() => {
   color: #000000;
   border-radius: 8px;
   padding: 6px 12px;
-  font-size: 0.76rem;
+  font-size: var(--fs-label);
   font-weight: 800;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1001,7 +1001,7 @@ onUnmounted(() => {
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   padding: 6px 8px;
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   font-weight: 700;
   color: #475569;
   cursor: pointer;

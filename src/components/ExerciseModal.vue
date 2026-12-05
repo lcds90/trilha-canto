@@ -346,7 +346,7 @@ function onHide(): void {
 }
 
 .modal-title {
-  font-size: 1.25rem;
+  font-size: var(--fs-title-lg);
   font-weight: 800;
   color: #000;
   margin: 0;
@@ -373,14 +373,14 @@ function onHide(): void {
 }
 
 .modal-time {
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   color: #475569;
   font-weight: 600;
   margin-bottom: 4px;
 }
 
 .modal-progress {
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   color: #16a34a;
   font-weight: 800;
   margin-bottom: 20px;
@@ -439,7 +439,7 @@ function onHide(): void {
 
 .exercise-name {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--fs-lead);
   color: #000;
 }
 
@@ -451,7 +451,7 @@ function onHide(): void {
 
 .exercise-link {
   color: #2563eb;
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
   font-weight: 600;
   text-decoration: none;
 }
@@ -461,7 +461,7 @@ function onHide(): void {
 }
 
 .exercise-duration {
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   color: #475569;
   font-weight: 600;
 }
@@ -470,7 +470,7 @@ function onHide(): void {
   background: none;
   border: none;
   color: #ef4444;
-  font-size: 1.2rem;
+  font-size: var(--fs-title-lg);
   font-weight: bold;
   cursor: pointer;
   opacity: 0.6;
@@ -482,7 +482,7 @@ function onHide(): void {
 
 .duration-total {
   margin-top: 16px;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   color: #0f172a;
   font-weight: 700;
   background: #f8fafc;
@@ -499,7 +499,7 @@ function onHide(): void {
 }
 
 .add-section h3 {
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
   font-weight: 800;
   margin: 0 0 16px 0;
   color: #000;
@@ -517,7 +517,7 @@ function onHide(): void {
   color: #000;
   padding: 10px 12px;
   border-radius: 8px;
-  font-size: 0.95rem;
+  font-size: var(--fs-lead);
   font-weight: 600;
   outline: none;
   font-family: inherit;
@@ -547,7 +547,7 @@ function onHide(): void {
   padding: 12px 16px;
   border-radius: 8px;
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: var(--fs-lead);
   cursor: pointer;
   font-family: inherit;
   transition: transform 0.1s, background 0.2s;
@@ -589,7 +589,7 @@ function onHide(): void {
 }
 
 .ai-usage {
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   color: #64748b;
   margin-top: 8px;
   text-align: center;
@@ -602,7 +602,7 @@ function onHide(): void {
 .ai-error {
   color: #ef4444;
   margin-top: 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   text-align: center;
   font-weight: bold;
 }
@@ -619,13 +619,13 @@ function onHide(): void {
 .ai-result h4 {
   color: #7e22ce;
   margin: 0 0 12px 0;
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
   font-weight: 800;
 }
 
 .ai-result p {
   margin: 0 0 12px 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-lead);
   line-height: 1.5;
   color: #1e1b4b;
   font-weight: 500;
@@ -639,7 +639,7 @@ function onHide(): void {
 
 .ai-result li {
   margin-bottom: 6px;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 500;
 }
 
@@ -662,7 +662,7 @@ function onHide(): void {
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 1.1rem;
+  font-size: var(--fs-title);
   opacity: 0.7;
   padding: 4px;
 }
@@ -670,7 +670,7 @@ function onHide(): void {
   opacity: 1;
 }
 .icon-btn.reorder-btn {
-  font-size: 0.75rem;
+  font-size: var(--fs-caption);
   padding: 2px 6px;
   border: 1px solid #cbd5e1;
   border-radius: 4px;
@@ -685,7 +685,7 @@ function onHide(): void {
   padding: 8px 12px;
   background: #f8fafc;
   border-left: 3px solid #cbd5e1;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   color: #334155;
   border-radius: 0 4px 4px 0;
 }
@@ -731,7 +731,7 @@ function onHide(): void {
   color: #000;
   padding: 10px;
   border-radius: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -762,7 +762,7 @@ function onHide(): void {
 }
 .small {
   padding: 6px 12px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
 }
 .outline {
   background: transparent;
@@ -777,7 +777,7 @@ function onHide(): void {
 }
 .notes-input label, .edit-notes label {
   display: block;
-  font-size: 0.9rem;
+  font-size: var(--fs-body);
   font-weight: bold;
   color: #475569;
   margin-bottom: 4px;

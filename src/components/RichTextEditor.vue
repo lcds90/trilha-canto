@@ -101,14 +101,14 @@ onBeforeUnmount(() => {
 .rich-text-editor { border-radius: 10px; background: var(--surface-0); border: 1px solid var(--line-2); overflow: hidden; }
 .toolbar { display: flex; gap: 4px; padding: 8px; background: var(--surface-1); border-bottom: 1px solid var(--line-2); flex-wrap: wrap; }
 .toolbar button {
-  min-width: 36px; height: 34px; padding: 0 10px; border-radius: 8px; cursor: pointer; font-size: 14px;
+  min-width: 36px; height: 34px; padding: 0 10px; border-radius: 8px; cursor: pointer; font-size: var(--fs-body);
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text);
 }
 .toolbar button:hover { border-color: var(--accent); }
 .toolbar button.is-active { background: var(--accent); border-color: var(--accent); color: var(--surface-0); }
 .divider { color: var(--line-2); margin: 0 4px; align-self: center; }
 .editor-content { padding: 10px 12px; min-height: 120px; max-height: 300px; overflow-y: auto; color: var(--text); display: flex; flex-direction: column; }
-:deep(.ProseMirror) { outline: none; font-family: inherit; font-size: 14px; line-height: 1.5; color: var(--text); flex: 1; min-height: 100px; }
+:deep(.ProseMirror) { outline: none; font-family: inherit; font-size: var(--fs-body); line-height: 1.5; color: var(--text); flex: 1; min-height: 100px; }
 :deep(.ProseMirror p) { margin: 0 0 0.5em; }
 :deep(.ProseMirror p:last-child) { margin-bottom: 0; }
 :deep(.ProseMirror ul) { list-style: disc; padding-left: 20px; margin: 0 0 0.5em; }

@@ -153,11 +153,11 @@ function onDrop(i: number) {
 <style scoped>
 .card-list { display: flex; flex-direction: column; gap: 10px; }
 .head { display: flex; align-items: center; justify-content: space-between; }
-h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
+h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
 .head-actions { display: flex; gap: 8px; }
-.btn-edit { height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: 14px; }
+.btn-edit { height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
 .btn-edit[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
-.btn-new { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700; font-size: 14px; }
+.btn-new { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700; font-size: var(--fs-body); }
 ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .card {
   padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-soft);
@@ -167,7 +167,7 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .card.dragging { opacity: .4; }
 .card.over { border-style: dashed; border-color: var(--accent); }
 .row { display: flex; align-items: center; gap: 10px; }
-.grip { cursor: grab; color: var(--text-dim); font-size: 16px; letter-spacing: -2px; }
+.grip { cursor: grab; color: var(--text-dim); font-size: var(--fs-lead); letter-spacing: -2px; }
 .pick {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; background: transparent; border: 0; color: inherit; text-align: left;
 }
@@ -177,20 +177,20 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 }
 .yt { width: 22px; height: 16px; border-radius: 4px; background: #E11D48; display: flex; align-items: center; justify-content: center; }
 .txt { min-width: 0; }
-.title { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
-.meta { display: block; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+.title { display: block; font-size: var(--fs-body); font-weight: 600; line-height: 1.3; }
+.meta { display: block; font-size: var(--fs-caption); color: var(--text-dim); margin-top: 2px; }
 .check {
-  width: 44px; height: 44px; flex: none; border-radius: 999px; font-weight: 700; font-size: 18px; background: transparent; border: 2px solid var(--text-dim); color: var(--text-dim);
+  width: 44px; height: 44px; flex: none; border-radius: 999px; font-weight: 700; font-size: var(--fs-title); background: transparent; border: 2px solid var(--text-dim); color: var(--text-dim);
   transition: transform .15s;
 }
 .check:active { transform: scale(.9); }
 .check.on { background: var(--ok); border-color: var(--ok); color: var(--surface-0); }
 .tools { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #2E2A12; }
 .tools button {
-  width: 40px; height: 36px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: 13px;
+  width: 40px; height: 36px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label);
 }
 .tools button:disabled { opacity: .4; }
 .tools .grow { flex: 1; width: auto; color: var(--text); }
 .tools .del { width: auto; padding: 0 12px; margin-left: 12px; background: #2A1018; border-color: #5B1E2E; color: var(--danger); }
-.empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: 14px; }
+.empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
 </style>

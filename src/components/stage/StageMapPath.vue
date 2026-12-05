@@ -221,7 +221,7 @@ const STARS = [
   50% { transform: translateY(-3px); }
 }
 .map-title {
-  position: absolute; left: 0; top: 18px; width: 240px; text-align: center; font-size: 12px;
+  position: absolute; left: 0; top: 18px; width: 240px; text-align: center; font-size: var(--fs-caption);
   letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim);
 }
 .node {
@@ -231,14 +231,14 @@ const STARS = [
 .node.right { translate: -50% 0; align-items: center; }
 .bubble {
   width: 58px; height: 58px; border-radius: 999px; border: 2px solid #2A2F50; background: #0D1024;
-  display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: 20px;
+  display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-title-lg);
   transition: transform .2s;
 }
 .node:hover .bubble { transform: scale(1.06); }
 .node:focus, .node:focus-visible { outline: none; }
 .node:focus-visible .bubble { outline: 2px solid var(--accent); outline-offset: 3px; }
 .label {
-  padding: 4px 8px; border-radius: 8px; background: #10132A; border: 1px solid #22263F; font-size: 12px; white-space: nowrap;
+  padding: 4px 8px; border-radius: 8px; background: #10132A; border: 1px solid #22263F; font-size: var(--fs-caption); white-space: nowrap;
   max-width: 200px; overflow: hidden; text-overflow: ellipsis;
 }
 .node.right .label { max-width: 160px; }
@@ -249,7 +249,7 @@ const STARS = [
   width: 68px; height: 68px; border: 3px solid var(--accent); background: #17160C; font-weight: 700; font-size: 24px;
   animation: glow 2.4s ease-in-out infinite;
 }
-.node.active .label { padding: 5px 10px; background: #12142A; border-color: var(--accent); font-size: 13px; font-weight: 600; }
+.node.active .label { padding: 5px 10px; background: #12142A; border-color: var(--accent); font-size: var(--fs-label); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   .flow, .star, .node.active .bubble, .floating-check { animation: none; }

@@ -142,10 +142,12 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Sem Cloud Storage (vídeos por URL externa)
 
 ## Design e Estilização
-- Tema escuro (#080816) com glassmorphism
-- Amarelo (#ffe500) para nós ativos e acentos
-- Verde (#22c55e) para completados e streak
-- Roxo (#8b5cf6) para IA
+- Fonte da verdade visual: `DESIGN.md` (tokens em `:root` de `src/App.vue`)
+- Tema escuro tonal (#080A16, superfícies surface-0/1/2), sem glassmorphism
+- Amarelo (#FACC15) só para o "agora" e a ação principal (One Light Rule); ações secundárias são neutras
+- Verde (#22C55E) para completados e streak
+- Roxo (#8B5CF6) para IA
+- Escala tipográfica por tokens `--fs-*` (inclui `--fs-display`, `--fs-display-sm`, `--fs-readout` para leituras de prática)
 - Native HTML/CSS customizado
 - Responsivo (mobile-first)
 

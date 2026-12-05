@@ -89,6 +89,16 @@ onMounted(() => {
   --purple-soft: #C4B5FD;
   --danger: #FDA4AF;
   --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
+  /* Escala tipográfica por papel. Piso de 12px: a prática é lida a distância. */
+  --fs-caption: 12px;
+  --fs-label: 13px;
+  --fs-body: 14px;
+  --fs-lead: 16px;
+  --fs-title: 18px;
+  --fs-title-lg: 20px;
+  --fs-readout: 24px;
+  --fs-display-sm: 30px;
+  --fs-display: 42px;
   color-scheme: dark;
 }
 
@@ -108,6 +118,8 @@ body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background-color: var(--bg);
   color: var(--text);
+  /* Texto claro sobre fundo escuro pede entrelinha um pouco mais aberta */
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -115,7 +127,11 @@ body {
 button { font-family: inherit; cursor: pointer; }
 button:disabled { cursor: default; }
 input, textarea, select { font-family: inherit; }
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+::selection { background: rgba(250, 204, 21, .28); color: var(--text); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+html { scrollbar-color: var(--line-2) var(--bg); }
 
 @keyframes tw { 0%, 100% { opacity: .15 } 50% { opacity: 1 } }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 14px rgba(250, 204, 21, .35) } 50% { box-shadow: 0 0 34px rgba(250, 204, 21, .75) } }
@@ -169,7 +185,7 @@ input, textarea, select { font-family: inherit; }
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 0.85rem;
+  font-size: var(--fs-body);
   font-weight: 700;
   max-width: calc(100vw - 24px);
   flex-wrap: wrap;
@@ -185,7 +201,7 @@ input, textarea, select { font-family: inherit; }
   border-radius: 8px;
   padding: 6px 10px;
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: var(--fs-label);
 }
 
 .pwa-toast-btn.primary {
