@@ -128,6 +128,7 @@ const photoFailed = ref(false)
 
 const firstName = computed(() => authStore.user?.displayName?.split(' ')[0] ?? '')
 const initial = computed(() => (firstName.value || authStore.user?.email || '?').charAt(0).toUpperCase())
+const greeting = computed(() => (firstName.value ? `Olá, ${firstName.value}` : 'Trilha de Canto'))
 
 const SHORTCUTS: Array<[string, string]> = [
   ['Espaço', 'Tocar / pausar o vídeo'],
@@ -146,7 +147,7 @@ const SHORTCUTS: Array<[string, string]> = [
   <header class="app-header">
     <div class="brand" @mouseenter="brandHover = true" @mouseleave="brandHover = false">
       <AppLogo :play="brandHover" :done="playerStore.activeNode?.completed" />
-      <span class="greet">{{ firstName ? `Olá, ${firstName}` : 'Trilha de Canto' }}</span>
+      <span class="greet" :title="greeting">{{ greeting }}</span>
     </div>
 
     <div class="actions">
@@ -161,7 +162,7 @@ const SHORTCUTS: Array<[string, string]> = [
       >
         <svg class="flame" :class="{ on: flameLit }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-7 0-3-1.6-5.4-3.3-7.2-.4 1.6-1.3 2.7-2.7 3.2.3-3.3-1-6.4-3.5-9-.1 3-1.4 5-3.1 6.9C4.9 10.4 5 12.4 5 15c0 4.3 3 7 7 7Z" /></svg>
         <strong>{{ streakText }}</strong>
-        <span class="today">hoje <b class="done-n" :class="{ some: stagesDone > 0 }">{{ stagesDone }}</b>/{{ stagesTotal }}</span>
+        <span class="today"><span class="hide-sm">hoje </span><b class="done-n" :class="{ some: stagesDone > 0 }">{{ stagesDone }}</b>/{{ stagesTotal }}</span>
         <span class="pill-tip" role="tooltip">{{ streakTip }}</span>
       </button>
 
@@ -260,9 +261,11 @@ const SHORTCUTS: Array<[string, string]> = [
 <style scoped>
 .new-dot { width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: #ffe500; }
 .app-header {
-  position: relative;
+  /* Fixo no topo ao rolar (no mobile a página inteira rola) */
+  position: sticky;
+  top: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -271,9 +274,10 @@ const SHORTCUTS: Array<[string, string]> = [
   background: var(--surface-0);
   z-index: 30;
 }
-.brand { display: flex; align-items: center; gap: 12px; }
-.greet { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-title); }
-.actions { display: flex; align-items: center; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand > :first-child { flex: none; }
+.greet { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-title); }
+.actions { display: flex; align-items: center; gap: 10px; flex: none; margin-left: auto; }
 .streak-pill {
   display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 999px;
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-body);
@@ -372,9 +376,16 @@ kbd {
 .btn-primary {
   align-self: flex-end; height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700;
 }
+/* Telas bem estreitas: a saudação cede espaço às ações (o logo fica) */
+@media (max-width: 380px) { .greet { display: none; } }
 @media (max-width: 640px) {
-  .app-header { padding: 10px 14px; }
+  .app-header { padding: 10px 14px; gap: 10px; }
   .hide-sm { display: none; }
+  .actions { gap: 8px; }
+  .greet { font-size: var(--fs-body); }
+  .streak-pill { gap: 6px; padding: 0 12px; }
+  .streak-pill .today { padding-left: 6px; }
+  .icon-btn { padding: 0 10px; }
   /* Mobile: menu e ofensiva viram a mesma folha, ancorada no cabeçalho e
      alinhada às margens dele — nada de caixas soltas em alturas diferentes. */
   .account { position: static; }

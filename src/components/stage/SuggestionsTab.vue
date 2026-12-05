@@ -96,7 +96,7 @@ function add(v: SuggestedVideo) {
 </template>
 
 <style scoped>
-.sugg-count { margin: 0; padding: 0 4px; font-size: var(--fs-label); color: var(--text-muted); }
+.sugg-count { margin-bottom: 8px; padding: 0 4px; font-size: var(--fs-label); color: var(--text-muted); text-align: center; }
 .sugg-count strong { color: #a78bfa; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sugg { display: flex; flex-direction: column; gap: 10px; }
 .channels { border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); }
