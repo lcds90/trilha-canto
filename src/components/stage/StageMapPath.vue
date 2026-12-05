@@ -178,7 +178,7 @@ const STARS = [
       :style="{ left: s[0] + 'px', top: s[1] + 'px', width: s[2] + 'px', height: s[2] + 'px', animationDuration: s[3] + 's', animationDelay: s[4] + 's' }"
     ></span>
     <svg :width="W" :height="height" :viewBox="`0 0 ${W} ${height}`" fill="none" aria-hidden="true" class="path-svg">
-      <path :d="fullPath" stroke="#2A2F50" stroke-width="3" />
+      <path :d="fullPath" style="stroke: var(--path-base)" stroke-width="3" />
       <path v-if="donePath" :d="donePath" stroke="#22C55E" stroke-opacity=".6" stroke-width="3" />
       <path v-if="flowPath" :d="flowPath" stroke="#FACC15" stroke-opacity=".55" stroke-width="3" stroke-dasharray="6 14" class="flow" />
     </svg>
@@ -209,7 +209,7 @@ const STARS = [
 .map-col { position: relative; width: 240px; min-height: 100%; flex: none; }
 .path-svg { position: absolute; left: 0; top: 0; }
 .flow { animation: flow 1.6s linear infinite; }
-.star { position: absolute; border-radius: 9px; background: #fff; opacity: .4; animation: twinkle 3s linear infinite alternate; }
+.star { position: absolute; border-radius: 9px; background: var(--star); opacity: .4; animation: twinkle 3s linear infinite alternate; }
 @keyframes twinkle {
   0% { opacity: .1; transform: scale(.8); }
   100% { opacity: .8; transform: scale(1.2); }
@@ -230,7 +230,7 @@ const STARS = [
 /* Nós da direita: centralizados no x do caminho via `translate` (independe do transform da animação drift). */
 .node.right { translate: -50% 0; align-items: center; }
 .bubble {
-  width: 58px; height: 58px; border-radius: 999px; border: 2px solid #2A2F50; background: #0D1024;
+  width: 58px; height: 58px; border-radius: 999px; border: 2px solid var(--path-base); background: var(--surface-node);
   display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-title-lg);
   transition: transform .2s;
 }
@@ -238,18 +238,18 @@ const STARS = [
 .node:focus, .node:focus-visible { outline: none; }
 .node:focus-visible .bubble { outline: 2px solid var(--accent); outline-offset: 3px; }
 .label {
-  padding: 4px 8px; border-radius: 8px; background: #10132A; border: 1px solid #22263F; font-size: var(--fs-caption); white-space: nowrap;
+  padding: 4px 8px; border-radius: 8px; background: var(--surface-1); border: 1px solid var(--line-2); font-size: var(--fs-caption); white-space: nowrap;
   max-width: 200px; overflow: hidden; text-overflow: ellipsis;
 }
 .node.right .label { max-width: 160px; }
-.node.done { color: var(--ok); }
-.node.done .bubble { border-color: var(--ok); background: #0B1F14; }
-.node.active { color: var(--accent); }
+.node.done { color: var(--ok-ink); }
+.node.done .bubble { border-color: var(--ok); background: var(--ok-tint); }
+.node.active { color: var(--accent-ink); }
 .node.active .bubble {
-  width: 68px; height: 68px; border: 3px solid var(--accent); background: #17160C; font-weight: 700; font-size: 24px;
+  width: 68px; height: 68px; border: 3px solid var(--accent); background: var(--accent-tint); font-weight: 700; font-size: 24px;
   animation: glow 2.4s ease-in-out infinite;
 }
-.node.active .label { padding: 5px 10px; background: #12142A; border-color: var(--accent); font-size: var(--fs-label); font-weight: 600; }
+.node.active .label { padding: 5px 10px; background: var(--surface-1); border-color: var(--accent); font-size: var(--fs-label); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
   .flow, .star, .node.active .bubble, .floating-check { animation: none; }

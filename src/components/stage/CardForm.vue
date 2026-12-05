@@ -175,10 +175,10 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
 
 <style scoped>
 .card-form { padding: 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--accent); display: flex; flex-direction: column; gap: 14px; }
-h2 { font-family: var(--font-display); font-size: var(--fs-title-lg); color: #fff; }
+h2 { font-family: var(--font-display); font-size: var(--fs-title-lg); color: var(--text-strong); }
 .seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-0); border: 1px solid var(--line-2); }
 .seg button { min-height: 40px; border-radius: 9px; font-size: var(--fs-body); font-weight: 600; border: 0; background: transparent; color: var(--text-soft); }
-.seg button.on { background: var(--accent); color: var(--surface-0); }
+.seg button.on { background: var(--accent); color: var(--on-accent); }
 .group { display: flex; flex-direction: column; gap: 10px; }
 label, .field { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-label); color: var(--text-muted); }
 .lbl { font-size: var(--fs-label); }
@@ -188,12 +188,12 @@ input, select {
 }
 input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ts-row, .media-row { display: flex; gap: 8px; }
-.ts-row .t { width: 80px; color: var(--accent); font-family: var(--font-display); }
+.ts-row .t { width: 80px; color: var(--accent-ink); font-family: var(--font-display); }
 .media-row select { width: 100px; }
 .media-row .name { width: 140px; }
 .grow { flex: 1; min-width: 0; }
-.x { width: 44px; height: 44px; flex: none; border-radius: 8px; background: transparent; border: 1px solid #383E63; color: #FDA4AF; font-size: var(--fs-title); }
-.dashed { align-self: flex-start; height: 36px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px dashed #383E63; color: var(--text-soft); font-size: var(--fs-label); }
+.x { width: 44px; height: 44px; flex: none; border-radius: 8px; background: transparent; border: 1px solid var(--line-strong); color: #FDA4AF; font-size: var(--fs-title); }
+.dashed { align-self: flex-start; height: 36px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px dashed var(--line-strong); color: var(--text-soft); font-size: var(--fs-label); }
 .preview { max-height: 160px; max-width: 100%; align-self: flex-start; border-radius: 10px; border: 1px solid var(--line-2); }
 .two { display: flex; gap: 12px; }
 .dur { width: 110px; }
@@ -201,12 +201,12 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1p
 .check input { width: 18px; height: 18px; }
 .cadence-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .cadence-row .num { width: 110px; }
-.info { position: relative; color: var(--accent); cursor: help; }
-.info .tip-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: rgba(8, 8, 22, 0.95); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-label); line-height: 1.4; }
+.info { position: relative; color: var(--accent-ink); cursor: help; }
+.info .tip-pop { display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: var(--surface-1); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-label); line-height: 1.4; }
 .info:hover .tip-pop, .info:focus .tip-pop { display: block; }
 .foot { display: flex; justify-content: flex-end; gap: 8px; }
-.ghost { height: 44px; padding: 0 16px; border-radius: 10px; background: transparent; border: 1px solid #383E63; color: var(--text-soft); font-size: var(--fs-body); }
-.primary { height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700; font-size: var(--fs-body); }
+.ghost { height: 44px; padding: 0 16px; border-radius: 10px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); font-size: var(--fs-body); }
+.primary { height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
 @media (max-width: 640px) {
   .media-row { flex-wrap: wrap; }
   .media-row .grow { flex-basis: 100%; order: 3; }

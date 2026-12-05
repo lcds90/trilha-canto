@@ -158,3 +158,10 @@ Estes logs registram a migração do fluxo original para uma experiência de SPA
 - **`PracticeToolbar` em duas linhas:** grupo de leituras centralizado (anel, Cadência, divisor, BPM) e linha de ações (Praticar largo + Concluir etapa).
 - **Ícones SVG** no Praticar/Pausar e no badge Cadência (sem glifos Unicode); hover no Concluir; scrollbar temática.
 - **Movimento:** anel acende com brilho amarelo ao iniciar a prática, pulso de batida usa o amarelo atual, BPM reage a cada mudança, feedback de toque nos botões; caminho `prefers-reduced-motion`.
+
+## Tema claro e escuro (2026-12-05)
+
+- **Seletor de tema** no menu da conta: Sistema (padrão, segue `prefers-color-scheme`), Claro, Escuro. Composable `src/composables/useTheme.ts`; preferência em `localStorage` (`trilha-theme`); script inline no `index.html` aplica `data-theme` antes do primeiro paint (sem flash no F5) e ajusta `theme-color`.
+- **Tokens de papel** novos em `src/App.vue` e bloco `:root[data-theme='light']`; cores fixas de 14 componentes migradas para tokens.
+- Metrônomo (ajustes), afinador e calendário da ofensiva, antes brancos mesmo no escuro, agora seguem o tema.
+- Texto amarelo/verde usa `--accent-ink`/`--ok-ink` para manter contraste no claro. Modal de celebração permanece escuro.

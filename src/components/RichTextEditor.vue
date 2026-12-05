@@ -105,7 +105,7 @@ onBeforeUnmount(() => {
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text);
 }
 .toolbar button:hover { border-color: var(--accent); }
-.toolbar button.is-active { background: var(--accent); border-color: var(--accent); color: var(--surface-0); }
+.toolbar button.is-active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .divider { color: var(--line-2); margin: 0 4px; align-self: center; }
 .editor-content { padding: 10px 12px; min-height: 120px; max-height: 300px; overflow-y: auto; color: var(--text); display: flex; flex-direction: column; }
 :deep(.ProseMirror) { outline: none; font-family: inherit; font-size: var(--fs-body); line-height: 1.5; color: var(--text); flex: 1; min-height: 100px; }

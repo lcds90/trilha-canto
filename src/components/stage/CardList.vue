@@ -120,7 +120,7 @@ function onDrop(i: number) {
           <button type="button" class="pick" @click="playerStore.selectCard(i)">
             <span class="thumb" :style="thumb(c) ? { backgroundImage: `url(${thumb(c)})` } : undefined">
               <span v-if="(c.kind ?? 'video') === 'video'" class="yt"><svg width="9" height="9" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></span>
-              <svg v-else-if="!thumb(c)" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7DD3FC" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="M21 15l-5-5L5 21" /></svg>
+              <svg v-else-if="!thumb(c)" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color: var(--info)" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="2" /><path d="M21 15l-5-5L5 21" /></svg>
             </span>
             <span class="txt">
               <span class="title">{{ c.name }}</span>
@@ -156,14 +156,14 @@ function onDrop(i: number) {
 h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
 .head-actions { display: flex; gap: 8px; }
 .btn-edit { height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
-.btn-edit[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
-.btn-new { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700; font-size: var(--fs-body); }
+.btn-edit[aria-pressed='true'] { border-color: var(--accent); color: var(--accent-ink); }
+.btn-new { height: 40px; padding: 0 14px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
 ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .card {
   padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-soft);
   transition: border-color .15s, background .15s, opacity .15s;
 }
-.card.selected { background: #1A180C; border-color: var(--accent); color: #fff; }
+.card.selected { background: var(--accent-tint); border-color: var(--accent); color: var(--text-strong); }
 .card.dragging { opacity: .4; }
 .card.over { border-style: dashed; border-color: var(--accent); }
 .row { display: flex; align-items: center; gap: 10px; }
@@ -172,7 +172,7 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; background: transparent; border: 0; color: inherit; text-align: left;
 }
 .thumb {
-  width: 64px; height: 40px; flex: none; border-radius: 6px; background: linear-gradient(135deg, #252B52, #11142C) center / cover;
+  width: 64px; height: 40px; flex: none; border-radius: 6px; background: linear-gradient(135deg, var(--thumb-a), var(--thumb-b)) center / cover;
   display: flex; align-items: center; justify-content: center;
 }
 .yt { width: 22px; height: 16px; border-radius: 4px; background: #E11D48; display: flex; align-items: center; justify-content: center; }
@@ -184,13 +184,13 @@ ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
   transition: transform .15s;
 }
 .check:active { transform: scale(.9); }
-.check.on { background: var(--ok); border-color: var(--ok); color: var(--surface-0); }
-.tools { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #2E2A12; }
+.check.on { background: var(--ok); border-color: var(--ok); color: var(--on-accent); }
+.tools { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--accent-line); }
 .tools button {
   width: 40px; height: 36px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label);
 }
 .tools button:disabled { opacity: .4; }
 .tools .grow { flex: 1; width: auto; color: var(--text); }
-.tools .del { width: auto; padding: 0 12px; margin-left: 12px; background: #2A1018; border-color: #5B1E2E; color: var(--danger); }
+.tools .del { width: auto; padding: 0 12px; margin-left: 12px; background: var(--danger-tint); border-color: var(--danger-line); color: var(--danger); }
 .empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
 </style>

@@ -144,6 +144,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ## Design e Estilização
 - Fonte da verdade visual: `DESIGN.md` (tokens em `:root` de `src/App.vue`)
 - Tema escuro tonal (#080A16, superfícies surface-0/1/2), sem glassmorphism
+- Tema claro opcional: seletor Sistema/Claro/Escuro no menu da conta (`composables/useTheme.ts`, `localStorage` `trilha-theme`, `data-theme` no `<html>` aplicado no `index.html` antes do paint); overrides em `:root[data-theme='light']`. Componentes usam tokens de papel (`--accent-ink`, `--on-accent`, `--inverse-bg` etc.), nunca hex fixo
 - Amarelo (#FACC15) só para o "agora" e a ação principal (One Light Rule); ações secundárias são neutras
 - Verde (#22C55E) para completados e streak
 - Roxo (#8B5CF6) para IA
@@ -161,7 +162,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
     ├── lib/firebase.ts, ai.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts
     ├── types/index.ts
     ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-    ├── composables/usePwa.ts, useMapCollapsed.ts, useVoiceCoach.ts, useAudioSynthesizer.ts, usePitchTracker.ts
+    ├── composables/usePwa.ts, useMapCollapsed.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts
     ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
     ├── App.vue, main.ts, router/index.ts
 ```

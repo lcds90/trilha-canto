@@ -162,7 +162,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
   position: relative;
   flex: 0 0 240px;
   border-right: 1px solid var(--line);
-  background: #070914;
+  background: var(--map-bg);
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-width: thin;
@@ -186,44 +186,44 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .rail-line { width: 2px; height: 18px; background: var(--line-2); transition: background-color .3s; }
 .rail-line.done { background: var(--ok); }
 .rail-node {
-  width: 34px; height: 34px; border-radius: 999px; padding: 0; border: 2px solid #383E63; background: #0D1024; color: var(--text-muted);
+  width: 34px; height: 34px; border-radius: 999px; padding: 0; border: 2px solid var(--line-strong); background: var(--surface-node); color: var(--text-muted);
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-label); font-weight: 600;
   transition: border-color .3s, color .3s, background-color .3s;
 }
-.rail-node.done { border-color: var(--ok); color: var(--ok); }
-.rail-node.active { width: 40px; height: 40px; border: 3px solid var(--accent); color: var(--accent); background: #17160C; font-weight: 700; }
+.rail-node.done { border-color: var(--ok); color: var(--ok-ink); }
+.rail-node.active { width: 40px; height: 40px; border: 3px solid var(--accent); color: var(--accent-ink); background: var(--accent-tint); font-weight: 700; }
 
 .map-strip { display: none; }
 
 @media (max-width: 900px) {
-  .stage-map, .stage-map.collapsed { flex: none; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; background: radial-gradient(circle at 20% 50%, #141838 0, var(--bg) 75%); }
+  .stage-map, .stage-map.collapsed { flex: none; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; background: radial-gradient(circle at 20% 50%, var(--map-glow) 0, var(--bg) 75%); }
   .collapse-btn, .map-path, .map-rail { display: none; }
   .map-strip { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
   .strip-arrow {
     width: 44px; height: 44px; flex: none; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-title-lg);
   }
-  .strip-arrow:disabled { color: #4A5078; background: #10132A; }
+  .strip-arrow:disabled { color: var(--text-dim); background: var(--surface-1); }
   .strip-open { flex: 1; min-width: 0; min-height: 44px; background: transparent; border: 0; padding: 0; border-radius: 12px; }
   .strip-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .strip-nodes { display: flex; align-items: center; justify-content: center; gap: 6px; }
   .strip-line { width: 14px; height: 2px; background: var(--line-2); transition: background-color .3s; }
   .strip-line.done { background: var(--ok); }
   .strip-node {
-    width: 32px; height: 32px; flex: none; border-radius: 999px; border: 2px solid #383E63; color: var(--text-muted);
+    width: 32px; height: 32px; flex: none; border-radius: 999px; border: 2px solid var(--line-strong); color: var(--text-muted);
     display: flex; align-items: center; justify-content: center; font-size: var(--fs-label);
     transition: border-color .3s, color .3s;
   }
-  .strip-node.done { border-color: var(--ok); color: var(--ok); }
-  .strip-node.active { width: 38px; height: 38px; border: 3px solid var(--accent); color: var(--accent); font-weight: 700; }
+  .strip-node.done { border-color: var(--ok); color: var(--ok-ink); }
+  .strip-node.active { width: 38px; height: 38px; border: 3px solid var(--accent); color: var(--accent-ink); font-weight: 700; }
 }
 
 .sheet-backdrop {
-  position: fixed; inset: 0; z-index: 50; background: rgba(4, 5, 14, .65);
+  position: fixed; inset: 0; z-index: 50; background: var(--scrim);
   display: flex; align-items: flex-end; justify-content: center;
 }
 .sheet {
   width: 100%; max-height: 85vh; display: flex; flex-direction: column;
-  background: #070914; border: 1px solid var(--line-2); border-bottom: 0; border-radius: 20px 20px 0 0;
+  background: var(--map-bg); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 20px 20px 0 0;
 }
 .sheet-head { position: relative; display: flex; justify-content: flex-end; align-items: center; padding: 10px 12px 0; }
 .sheet-grip { position: absolute; left: 50%; top: 8px; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: var(--line-2); }

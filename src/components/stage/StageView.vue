@@ -299,11 +299,11 @@ onUnmounted(() => {
 .head-center { min-width: 0; text-align: center; display: flex; flex-direction: column; align-items: center; }
 .stage-title { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }
 .stage-num {
-  width: 56px; height: 56px; flex: none; border-radius: 999px; border: 3px solid var(--accent); background: #17160C; color: var(--accent);
+  width: 56px; height: 56px; flex: none; border-radius: 999px; border: 3px solid var(--accent); background: var(--accent-tint); color: var(--accent-ink);
   display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display-sm);
   box-shadow: 0 0 18px rgba(255, 229, 0, .35);
 }
-h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: #fff; text-wrap: balance; }
+h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--text-strong); text-wrap: balance; }
 .progress { width: 100%; max-width: 480px; margin-top: 14px; }
 .progress-txt { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-label); color: var(--text-muted); margin-bottom: 6px; }
 .progress-txt strong { font-family: var(--font-display); font-size: var(--fs-lead); color: var(--text); font-variant-numeric: tabular-nums; }
@@ -311,7 +311,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .fill { height: 8px; border-radius: 99px; background: var(--accent); transition: width .4s; }
 .fill.full { background: var(--ok); }
 .step-pill {
-  height: 48px; min-width: 0; max-width: 220px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid #383E63;
+  height: 48px; min-width: 0; max-width: 220px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-strong);
   color: var(--text); display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); font-weight: 500;
 }
 .step-pill:hover { border-color: var(--accent); }
@@ -341,9 +341,9 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   .mb-arrow { width: 52px; height: 64px; flex: none; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 24px; }
   .mb-play {
     flex: 1; min-width: 0; height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 14px; border: 0;
-    background: var(--accent); color: var(--surface-0); text-align: left;
+    background: var(--accent); color: var(--on-accent); text-align: left;
   }
-  .mb-play.on { background: var(--surface-2); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .mb-play.on { background: var(--surface-2); color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--accent); }
   .mb-time { font-family: var(--font-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; flex: none; }
   .mb-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
   .mb-txt strong { font-size: var(--fs-title); }

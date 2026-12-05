@@ -71,17 +71,17 @@ const todayISO = computed(() => getLocalDayISO())
 .streak-count {
   font-size: 1.8rem;
   font-weight: 800;
-  color: #000;
+  color: var(--on-accent);
   line-height: 1;
 }
 
 .streak-count.inactive {
-  color: #94a3b8;
+  color: var(--text-dim);
 }
 
 .streak-label {
   font-size: var(--fs-label);
-  color: #64748b;
+  color: var(--text-muted);
   align-self: flex-end;
   margin-bottom: 2px;
 }
@@ -89,7 +89,7 @@ const todayISO = computed(() => getLocalDayISO())
 /* Stats */
 .streak-stats {
   font-size: var(--fs-caption);
-  color: #64748b;
+  color: var(--text-muted);
   font-weight: 600;
 }
 
@@ -104,18 +104,18 @@ const todayISO = computed(() => getLocalDayISO())
   width: 14px;
   height: 14px;
   border-radius: 3px;
-  background: #f1f5f9;    /* Dia não praticado */
-  border: 1px solid #cbd5e1;
+  background: var(--surface-2);    /* Dia não praticado */
+  border: 1px solid var(--line-2);
   transition: background 0.2s;
 }
 
 .calendar-day.practiced {
   background: var(--ok);                       /* Dia praticado - verde */
-  border-color: #16a34a;
+  border-color: var(--ok-ink);
 }
 
 .calendar-day.today {
-  outline: 2px solid #000;                /* Hoje - borda preta */
+  outline: 2px solid var(--text);                /* Hoje - borda preta */
   outline-offset: 1px;
 }
 

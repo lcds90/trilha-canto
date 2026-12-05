@@ -384,8 +384,8 @@ onUnmounted(() => {
 
 <style scoped>
 .vocalize-pitch-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 14px;
   display: flex;
@@ -415,21 +415,21 @@ onUnmounted(() => {
 .pitch-title {
   font-size: var(--fs-body);
   font-weight: 800;
-  color: #0f172a;
+  color: var(--text);
   margin: 0;
 }
 
 .pitch-subtitle {
   font-size: var(--fs-caption);
   font-weight: 600;
-  color: #64748b;
+  color: var(--text-muted);
   margin: 0;
 }
 
 .mic-toggle-btn {
-  background: #0f172a;
-  color: #ffffff;
-  border: 1px solid #0f172a;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  border: 1px solid var(--inverse-bg);
   border-radius: 8px;
   padding: 6px 12px;
   font-size: var(--fs-label);
@@ -442,7 +442,7 @@ onUnmounted(() => {
 }
 
 .mic-toggle-btn:hover {
-  background: #334155;
+  background: var(--text-soft);
 }
 
 .mic-toggle-btn.listening {
@@ -455,7 +455,7 @@ onUnmounted(() => {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--surface-1);
   animation: micPulse 1s infinite;
 }
 
@@ -465,9 +465,9 @@ onUnmounted(() => {
 }
 
 .mic-error-banner {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #b91c1c;
+  background: var(--danger-tint);
+  border: 1px solid var(--danger-line);
+  color: var(--danger);
   padding: 8px 10px;
   border-radius: 8px;
   font-size: var(--fs-caption);
@@ -476,8 +476,8 @@ onUnmounted(() => {
 
 /* ============ Painel do Sintetizador (Tone.js) ============ */
 .synthesizer-panel {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 12px;
   display: flex;
@@ -502,7 +502,7 @@ onUnmounted(() => {
 .target-label {
   font-size: var(--fs-caption);
   font-weight: 800;
-  color: #64748b;
+  color: var(--text-muted);
   letter-spacing: 0.4px;
 }
 
@@ -513,18 +513,18 @@ onUnmounted(() => {
 }
 
 .semitone-btn {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
   border-radius: 6px;
   padding: 4px 7px;
   font-size: var(--fs-caption);
   font-weight: 800;
-  color: #334155;
+  color: var(--text-soft);
   cursor: pointer;
 }
 
 .semitone-btn:hover:not(:disabled) {
-  background: #f1f5f9;
+  background: var(--surface-2);
 }
 
 .semitone-btn:disabled {
@@ -533,20 +533,20 @@ onUnmounted(() => {
 }
 
 .note-select {
-  background: #ffffff;
-  border: 1px solid #0f172a;
+  background: var(--surface-1);
+  border: 1px solid var(--inverse-bg);
   border-radius: 6px;
   padding: 4px 8px;
   font-size: var(--fs-label);
   font-weight: 800;
-  color: #0f172a;
+  color: var(--text);
   cursor: pointer;
 }
 
 .register-tag {
   font-size: var(--fs-caption);
   font-weight: 700;
-  color: #475569;
+  color: var(--text-soft);
 }
 
 .tone-actions-group {
@@ -556,31 +556,31 @@ onUnmounted(() => {
 }
 
 .tone-btn {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
   border-radius: 8px;
   padding: 6px 10px;
   font-size: var(--fs-caption);
   font-weight: 800;
-  color: #0f172a;
+  color: var(--text);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .tone-btn:hover {
-  background: #f1f5f9;
+  background: var(--surface-2);
 }
 
 .tone-btn.primary-tone {
-  background: #ffe500;
-  border-color: #d4b300;
-  color: #000000;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .tone-btn.playing {
   background: var(--purple);
-  border-color: #7c3aed;
-  color: #ffffff;
+  border-color: var(--purple);
+  color: var(--text-strong);
 }
 
 .presets-bar {
@@ -588,14 +588,14 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  border-top: 1px dashed #e2e8f0;
+  border-top: 1px dashed var(--line);
   padding-top: 8px;
 }
 
 .presets-label {
   font-size: var(--fs-caption);
   font-weight: 700;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .preset-chips-wrap {
@@ -605,20 +605,20 @@ onUnmounted(() => {
 }
 
 .note-preset-chip {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
   border-radius: 5px;
   padding: 2px 7px;
   font-size: var(--fs-caption);
   font-weight: 800;
-  color: #334155;
+  color: var(--text-soft);
   cursor: pointer;
 }
 
 .note-preset-chip.active {
-  background: #0f172a;
-  border-color: #0f172a;
-  color: #ffe500;
+  background: var(--inverse-bg);
+  border-color: var(--inverse-bg);
+  color: var(--inverse-fg);
 }
 
 .arpeggio-steps-bar {
@@ -626,7 +626,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  background: #ede9fe;
+  background: var(--purple-tint);
   border-radius: 6px;
   padding: 5px 8px;
 }
@@ -634,7 +634,7 @@ onUnmounted(() => {
 .arp-title {
   font-size: var(--fs-caption);
   font-weight: 800;
-  color: #5b21b6;
+  color: var(--purple-soft);
 }
 
 .arp-step-pill {
@@ -642,22 +642,22 @@ onUnmounted(() => {
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 999px;
-  background: #ffffff;
-  color: #4c1d95;
+  background: var(--surface-1);
+  color: var(--purple-soft);
   border: 1px solid var(--purple-soft);
 }
 
 .arp-step-pill.current {
   background: #7c3aed;
   color: #ffffff;
-  border-color: #5b21b6;
+  border-color: var(--purple);
   transform: scale(1.08);
 }
 
 /* ============ Painel de Feedback de Afinação ============ */
 .pitch-feedback-panel {
-  background: #f8fafc;
-  border: 2px solid #e2e8f0;
+  background: var(--surface-0);
+  border: 2px solid var(--line);
   border-radius: 10px;
   padding: 12px;
   display: flex;
@@ -668,17 +668,17 @@ onUnmounted(() => {
 
 .pitch-feedback-panel.status-in-tune {
   border-color: var(--ok);
-  background: #f0fdf4;
+  background: var(--ok-tint);
 }
 
 .pitch-feedback-panel.status-near {
   border-color: #eab308;
-  background: #fefce8;
+  background: var(--accent-tint);
 }
 
 .pitch-feedback-panel.status-out {
   border-color: #ef4444;
-  background: #fef2f2;
+  background: var(--danger-tint);
 }
 
 .frequency-comparison-grid {
@@ -689,8 +689,8 @@ onUnmounted(() => {
 }
 
 .freq-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px;
   display: flex;
@@ -702,13 +702,13 @@ onUnmounted(() => {
 .freq-card-label {
   font-size: var(--fs-caption);
   font-weight: 800;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .freq-card-main {
   font-size: var(--fs-title-lg);
   font-weight: 900;
-  color: #0f172a;
+  color: var(--text);
   line-height: 1.15;
 }
 
@@ -716,12 +716,12 @@ onUnmounted(() => {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--fs-caption);
   font-weight: 700;
-  color: #475569;
+  color: var(--text-soft);
 }
 
 .direction-indicator-box {
-  background: #ffffff;
-  border: 2px solid #cbd5e1;
+  background: var(--surface-1);
+  border: 2px solid var(--line-2);
   border-radius: 10px;
   padding: 6px 10px;
   display: flex;
@@ -738,7 +738,7 @@ onUnmounted(() => {
 }
 
 .direction-arrow.muted {
-  color: #94a3b8;
+  color: var(--text-dim);
 }
 
 .cents-pill {
@@ -759,11 +759,11 @@ onUnmounted(() => {
   justify-content: space-between;
   font-size: var(--fs-caption);
   font-weight: 700;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .in-tune-zone-label {
-  color: #15803d;
+  color: var(--ok-ink);
   font-weight: 800;
 }
 
@@ -779,7 +779,7 @@ onUnmounted(() => {
     rgba(234, 179, 8, 0.28) 75%,
     rgba(239, 68, 68, 0.25) 100%
   );
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--line-2);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -792,8 +792,8 @@ onUnmounted(() => {
   top: 0;
   bottom: 0;
   background: rgba(34, 197, 94, 0.35);
-  border-left: 1.5px dashed #16a34a;
-  border-right: 1.5px dashed #16a34a;
+  border-left: 1.5px dashed var(--ok-ink);
+  border-right: 1.5px dashed var(--ok-ink);
 }
 
 .cents-center-line {
@@ -802,7 +802,7 @@ onUnmounted(() => {
   top: 0;
   bottom: 0;
   width: 2px;
-  background: #0f172a;
+  background: var(--inverse-bg);
   transform: translateX(-50%);
 }
 
@@ -812,7 +812,7 @@ onUnmounted(() => {
   bottom: 1px;
   width: 12px;
   border-radius: 999px;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--surface-1);
   transform: translateX(-50%);
   transition: left 0.06s linear, background-color 0.15s ease;
 }
@@ -821,8 +821,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  background: var(--surface-1);
+  border: 1px solid var(--line-2);
   border-radius: 8px;
   padding: 7px 10px;
 }
@@ -837,7 +837,7 @@ onUnmounted(() => {
 .status-text {
   font-size: var(--fs-label);
   font-weight: 800;
-  color: #0f172a;
+  color: var(--text);
 }
 
 /* ============ Estabilidade / Domínio ============ */
@@ -852,18 +852,18 @@ onUnmounted(() => {
   justify-content: space-between;
   font-size: var(--fs-caption);
   font-weight: 700;
-  color: #475569;
+  color: var(--text-soft);
 }
 
 .mastery-val {
-  color: #15803d;
+  color: var(--ok-ink);
   font-weight: 800;
 }
 
 .mastery-track {
   width: 100%;
   height: 6px;
-  background: #e2e8f0;
+  background: var(--line-2);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -888,8 +888,8 @@ onUnmounted(() => {
 
 /* ============ Noise Gate Footer ============ */
 .noise-gate-footer {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 8px 10px;
   display: flex;
@@ -902,30 +902,30 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: center;
   font-size: var(--fs-caption);
-  color: #475569;
+  color: var(--text-soft);
 }
 
 .gate-state-tag {
   font-size: var(--fs-caption);
   font-weight: 700;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .gate-state-tag.active {
-  color: #15803d;
+  color: var(--ok-ink);
 }
 
 .rms-meter-bar {
   position: relative;
   height: 6px;
-  background: #e2e8f0;
+  background: var(--line-2);
   border-radius: 999px;
   overflow: hidden;
 }
 
 .rms-meter-fill {
   height: 100%;
-  background: #94a3b8;
+  background: var(--text-dim);
   transition: width 0.06s linear;
 }
 
@@ -944,7 +944,7 @@ onUnmounted(() => {
 .threshold-slider {
   width: 100%;
   height: 4px;
-  accent-color: #0f172a;
+  accent-color: var(--text);
   cursor: pointer;
 }
 </style>

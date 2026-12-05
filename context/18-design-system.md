@@ -2,7 +2,7 @@
 
 > Referência de design visual para estilizar todos os componentes do app. Use ao implementar CSS em qualquer componente.
 
-> ⚠️ **Defasado:** a paleta abaixo (`#080816`, `#ffe500`, glassmorphism) é histórica. A especificação ativa é o `DESIGN.md` na raiz, com os tokens em `:root` de `src/App.vue` (amarelo `#FACC15`, fundo `#080A16`, escala `--fs-*`).
+> ⚠️ **Defasado:** a paleta abaixo (`#080816`, `#ffe500`, glassmorphism) é histórica. A especificação ativa é o `DESIGN.md` na raiz, com os tokens em `:root` de `src/App.vue` (amarelo `#FACC15`, fundo `#080A16`, escala `--fs-*`). Há também tema claro (`:root[data-theme='light']`, escolhido em Sistema/Claro/Escuro via `useTheme`); veja a seção *Light Theme* do `DESIGN.md`.
 
 ## Paleta de Cores
 

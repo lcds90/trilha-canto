@@ -145,7 +145,7 @@ function completeStage() {
   flex: 1; border-radius: 999px; background: var(--surface-0); color: var(--text); display: flex; align-items: center; justify-content: center;
   font-family: var(--font-display); font-weight: 700; font-size: var(--fs-readout); letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
 }
-.ring.running span { color: var(--accent); }
+.ring.running span { color: var(--accent-ink); }
 .bpm { display: flex; align-items: center; gap: 6px; padding-left: 16px; margin-left: 4px; border-left: 1px solid var(--line-3); }
 .row-break { flex-basis: 100%; height: 0; }
 /* Leituras (timer + Cadência + BPM) centralizadas como um grupo */
@@ -156,23 +156,23 @@ function completeStage() {
 .bpm-val strong { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display-sm); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .bpm-val small { font-size: var(--fs-caption); color: var(--text-muted); }
 .bpm-val.on { border-color: var(--accent); }
-.bpm-val.on strong { color: var(--accent); }
-.bpm .tap { width: auto; padding: 0 12px; background: var(--text); border: 0; color: var(--surface-0); font-weight: 700; }
+.bpm-val.on strong { color: var(--accent-ink); }
+.bpm .tap { width: auto; padding: 0 12px; background: var(--inverse-bg); border: 0; color: var(--inverse-fg); font-weight: 700; }
 .bpm .cfg { color: var(--text-soft); display: flex; align-items: center; justify-content: center; }
-.practice { flex: 1; min-width: 160px; height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--surface-0); font-weight: 700; font-size: var(--fs-lead); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.practice { flex: 1; min-width: 160px; height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: var(--fs-lead); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .practice:hover { filter: brightness(1.06); }
 .complete:hover:not(:disabled) { border-color: var(--text-muted); }
-.complete { height: 48px; padding: 0 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid #383E63; color: var(--text); font-weight: 700; font-size: var(--fs-body); }
-.complete:disabled { border-color: var(--ok); color: var(--ok); cursor: default; }
+.complete { height: 48px; padding: 0 16px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-strong); color: var(--text); font-weight: 700; font-size: var(--fs-body); }
+.complete:disabled { border-color: var(--ok); color: var(--ok-ink); cursor: default; }
 .settings { flex-basis: 100%; }
 /* No mobile, Praticar vive na barra fixa inferior do StageView */
 @media (max-width: 900px) { .practice { display: none; } .complete { flex: 1; } }
 /* Cabeçalho do card (mobile-first) */
 .card-head { flex-basis: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .card-head-text { min-width: 0; }
-.card-head h2 { margin: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: var(--fs-lead); line-height: 1.25; color: #fff; }
-.card-head .btn-ghost { flex: none; height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px solid #383E63; color: var(--text-soft); font-size: var(--fs-label); }
-.instruction { margin: 4px 0 0; overflow-wrap: anywhere; font-family: var(--font-display); color: var(--accent); font-weight: 700; font-size: var(--fs-title); line-height: 1.3; animation: instr-in .18s ease-out; }
+.card-head h2 { margin: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: var(--fs-lead); line-height: 1.25; color: var(--text-strong); }
+.card-head .btn-ghost { flex: none; height: 40px; padding: 0 12px; border-radius: 8px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); font-size: var(--fs-label); }
+.instruction { margin: 4px 0 0; overflow-wrap: anywhere; font-family: var(--font-display); color: var(--accent-ink); font-weight: 700; font-size: var(--fs-title); line-height: 1.3; animation: instr-in .18s ease-out; }
 .instruction .ins-label { display: block; margin-bottom: 2px; font-size: var(--fs-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
 @keyframes instr-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (min-width: 641px) {
@@ -200,10 +200,10 @@ function completeStage() {
 }
 .cadence { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .cadence .badge { position: relative; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text-soft); font-weight: 700; font-size: var(--fs-label); cursor: help; display: inline-flex; align-items: center; gap: 5px; }
-.cadence .tip-pop { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: rgba(8, 8, 22, 0.95); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-weight: 400; font-size: var(--fs-label); line-height: 1.4; }
+.cadence .tip-pop { display: none; position: absolute; top: calc(100% + 8px); left: 0; z-index: 20; width: 260px; padding: 10px 12px; border-radius: 10px; background: var(--surface-1); backdrop-filter: blur(8px); border: 1px solid var(--line-2); color: var(--text); font-weight: 400; font-size: var(--fs-label); line-height: 1.4; }
 .cadence .badge:hover .tip-pop, .cadence .badge:focus .tip-pop { display: block; }
 .cadence .rep { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lead); color: var(--text); font-variant-numeric: tabular-nums; }
-.save-cadence { height: 40px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px dashed #383E63; color: var(--text-soft); font-size: var(--fs-label); }
+.save-cadence { height: 40px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px dashed var(--line-strong); color: var(--text-soft); font-size: var(--fs-label); }
 @media (max-width: 640px) {
   .toolbar { gap: 10px; padding: 12px; }
   .ring { width: 80px; height: 80px; }

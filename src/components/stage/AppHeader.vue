@@ -6,6 +6,7 @@ import { useStreakStore } from '@/stores/streak'
 import { useRoutineStore } from '@/stores/routine'
 import { usePwa } from '@/composables/usePwa'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
+import { useTheme, type ThemePreference } from '@/composables/useTheme'
 import StreakPanel from '@/components/StreakPanel.vue'
 
 defineProps<{ showShortcuts: boolean }>()
@@ -27,6 +28,13 @@ const streakText = computed(() => {
 })
 const { canInstall, isInstalled, promptInstall } = usePwa()
 const { isVoiceEnabled, toggleVoice } = useVoiceCoach()
+
+const { preference: themePref, setTheme } = useTheme()
+const THEMES: Array<{ value: ThemePreference; label: string }> = [
+  { value: 'system', label: 'Sistema' },
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Escuro' },
+]
 
 const menuOpen = ref(false)
 const streakOpen = ref(false)
@@ -114,6 +122,25 @@ const SHORTCUTS: Array<[string, string]> = [
 
         <div v-if="menuOpen && authStore.user" class="menu" role="menu">
           <div class="menu-email">{{ authStore.user.email }}</div>
+          <div class="theme-field" role="radiogroup" aria-labelledby="theme-label">
+            <span id="theme-label" class="theme-label">Tema</span>
+            <div class="theme-seg">
+              <button
+                v-for="t in THEMES"
+                :key="t.value"
+                type="button"
+                role="radio"
+                :aria-checked="themePref === t.value"
+                :class="{ on: themePref === t.value }"
+                @click="setTheme(t.value)"
+              >
+                <svg v-if="t.value === 'system'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+                <svg v-else-if="t.value === 'light'" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+                <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+                {{ t.label }}
+              </button>
+            </div>
+          </div>
           <button v-if="canInstall && !isInstalled" type="button" role="menuitem" @click="promptInstall(); menuOpen = false">Instalar app</button>
           <button type="button" role="menuitem" class="danger" @click="authStore.logout(); menuOpen = false">Sair</button>
         </div>
@@ -161,9 +188,9 @@ const SHORTCUTS: Array<[string, string]> = [
 }
 .streak-pill { white-space: nowrap; }
 .streak-pill svg { color: var(--text-dim); flex: none; }
-.streak-pill.lit svg { color: var(--accent); }
+.streak-pill.lit svg { color: var(--accent-ink); }
 .streak-pill .today { padding-left: 8px; border-left: 1px solid var(--line-2); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.streak-pill.lit .today { color: var(--ok); }
+.streak-pill.lit .today { color: var(--ok-ink); }
 /* Atalhos só fazem sentido com teclado */
 @media (pointer: coarse), (max-width: 640px) { .icon-btn.shortcuts-btn { display: none; } }
 .icon-btn {
@@ -174,7 +201,7 @@ const SHORTCUTS: Array<[string, string]> = [
 .account { position: relative; }
 .avatar {
   width: 44px; height: 44px; border-radius: 999px; background: var(--line-2); border: 2px solid var(--accent);
-  color: var(--accent); font-weight: 700; overflow: hidden; padding: 0;
+  color: var(--accent-ink); font-weight: 700; overflow: hidden; padding: 0;
 }
 .avatar { position: relative; display: grid; place-items: center; }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }
@@ -187,7 +214,7 @@ const SHORTCUTS: Array<[string, string]> = [
 }
 .menu {
   position: absolute; right: 0; top: 52px; min-width: 220px; padding: 8px; border-radius: 12px;
-  background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0,0,0,.5);
+  background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop);
   display: flex; flex-direction: column; gap: 4px;
 }
 .menu-email { padding: 8px 10px; font-size: var(--fs-label); color: var(--text-muted); word-break: break-all; }
@@ -196,15 +223,26 @@ const SHORTCUTS: Array<[string, string]> = [
 }
 .menu button:hover { background: var(--surface-2); }
 .menu .danger { color: var(--danger); }
+.theme-field { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.theme-label { font-size: var(--fs-caption); color: var(--text-muted); }
+.theme-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line-2); }
+.menu .theme-seg button {
+  height: 40px; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  text-align: center; border-radius: 7px; color: var(--text-muted); font-size: var(--fs-caption); font-weight: 600;
+  transition: background-color .15s ease-out, color .15s ease-out;
+}
+.menu .theme-seg button:hover { background: var(--surface-1); color: var(--text); }
+.menu .theme-seg button.on { background: var(--surface-1); color: var(--text-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+@media (prefers-reduced-motion: reduce) { .menu .theme-seg button { transition: none; } }
 .popover {
   position: absolute; right: 24px; top: 64px; width: min(360px, calc(100vw - 32px)); padding: 14px; border-radius: 14px;
-  background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: 0 16px 40px rgba(0,0,0,.5);
+  background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop);
 }
-.streak-pop :deep(.streak-count) { color: #fff; }
+.streak-pop :deep(.streak-count) { color: var(--text-strong); }
 .streak-pop :deep(.calendar-day:not(.practiced)) { background: var(--surface-2); }
 .streak-pop :deep(.streak-label), .streak-pop :deep(.streak-stats) { color: var(--text-muted); }
 .dialog-backdrop {
-  position: fixed; inset: 0; background: rgba(4, 5, 12, .7); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px;
 }
 .dialog {
   width: min(420px, 100%); padding: 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-2);
@@ -214,10 +252,10 @@ const SHORTCUTS: Array<[string, string]> = [
 .dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; font-size: var(--fs-body); color: var(--text-soft); }
 kbd {
   display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-2);
-  color: var(--accent); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); text-align: center;
+  color: var(--accent-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); text-align: center;
 }
 .btn-primary {
-  align-self: flex-end; height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--surface-0); font-weight: 700;
+  align-self: flex-end; height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700;
 }
 @media (max-width: 640px) {
   .app-header { padding: 10px 14px; }

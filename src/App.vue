@@ -5,12 +5,16 @@ import { useRoutineStore } from '@/stores/routine'
 import { useStreakStore } from '@/stores/streak'
 import { useAuthStore } from '@/stores/auth'
 import { usePwa } from '@/composables/usePwa'
+import { useTheme } from '@/composables/useTheme'
 import AppSplash from '@/components/AppSplash.vue'
 import LoginScreen from '@/components/LoginScreen.vue'
 import AppHeader from '@/components/stage/AppHeader.vue'
 import StageMap from '@/components/stage/StageMap.vue'
 import StageView from '@/components/stage/StageView.vue'
 import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
+
+// Liga o tema cedo (inclusive na tela de login) e acompanha o sistema
+useTheme()
 
 const routineStore = useRoutineStore()
 const streakStore = useStreakStore()
@@ -94,6 +98,34 @@ onMounted(() => {
   --purple: #8B5CF6;
   --purple-soft: #C4B5FD;
   --danger: #FDA4AF;
+  /* Papéis derivados: cada cor de significado ganha tinta (texto), fundo e linha */
+  --text-strong: #FFFFFF;
+  --line-strong: #383E63;
+  --on-accent: #0B0E1E;
+  --accent-ink: #FACC15;
+  --accent-ink-soft: #FDE68A;
+  --accent-tint: #17160C;
+  --accent-line: #4A400F;
+  --ok-ink: #22C55E;
+  --ok-tint: #0B1F14;
+  --purple-tint: #1C1533;
+  --danger-tint: #2A1018;
+  --danger-line: #5B1E2E;
+  --info: #7DD3FC;
+  --info-tint: #0C2A3A;
+  --warm: #FDBA74;
+  --warm-tint: #2A1F0A;
+  --inverse-bg: #E8EAF4;
+  --inverse-fg: #0B0E1E;
+  --map-bg: #070914;
+  --map-glow: #141838;
+  --surface-node: #0D1024;
+  --path-base: #2A2F50;
+  --thumb-a: #252B52;
+  --thumb-b: #11142C;
+  --star: #FFFFFF;
+  --scrim: rgba(4, 5, 12, .72);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, .5);
   --font-display: 'Space Grotesk', Inter, system-ui, sans-serif;
   /* Escala tipográfica por papel. Piso de 12px: a prática é lida a distância. */
   --fs-caption: 12px;
@@ -106,6 +138,56 @@ onMounted(() => {
   --fs-display-sm: 30px;
   --fs-display: 42px;
   color-scheme: dark;
+}
+
+/* Tema claro: a mesma trilha à luz do dia. Mesmo matiz índigo nas neutras;
+   o amarelo segue como preenchimento, e o texto "agora" vira âmbar escuro
+   para manter contraste sobre o branco. */
+:root[data-theme='light'] {
+  --bg: #F3F4F9;
+  --surface-0: #FFFFFF;
+  --surface-1: #FFFFFF;
+  --surface-2: #ECEEF6;
+  --line: #E1E4EF;
+  --line-2: #D2D6E5;
+  --line-3: #E6E8F2;
+  --line-strong: #B9BFD6;
+  --text: #151831;
+  --text-strong: #080A16;
+  --text-soft: #343A5E;
+  --text-muted: #565C82;
+  --text-dim: #636A90;
+  --accent: #FACC15;
+  --on-accent: #1A1400;
+  --accent-ink: #8A5300;
+  --accent-ink-soft: #6B4400;
+  --accent-tint: #FEF7D6;
+  --accent-line: #F2DD86;
+  --ok: #22C55E;
+  --ok-ink: #15803D;
+  --ok-tint: #E3F8EA;
+  --purple: #7C3AED;
+  --purple-soft: #6D28D9;
+  --purple-tint: #F1EBFE;
+  --danger: #BE123C;
+  --danger-tint: #FFE8EC;
+  --danger-line: #FBC2CD;
+  --info: #0369A1;
+  --info-tint: #E2F2FB;
+  --warm: #9A4A06;
+  --warm-tint: #FDEFE0;
+  --inverse-bg: #151831;
+  --inverse-fg: #FFFFFF;
+  --map-bg: #EBEDF6;
+  --map-glow: #FFFFFF;
+  --surface-node: #FFFFFF;
+  --path-base: #C3C8DD;
+  --thumb-a: #DCE0EE;
+  --thumb-b: #C9CEE2;
+  --star: #9AA0C3;
+  --scrim: rgba(21, 24, 49, .38);
+  --shadow-pop: 0 16px 40px rgba(21, 24, 49, .16), 0 2px 6px rgba(21, 24, 49, .06);
+  color-scheme: light;
 }
 
 * {
@@ -194,7 +276,7 @@ html { scrollbar-color: var(--line-2) var(--bg); }
   background: var(--surface-1);
   color: var(--text);
   border: 1px solid rgba(250, 204, 21, 0.5);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-pop);
   border-radius: 12px;
   padding: 10px 14px;
   display: flex;
@@ -221,7 +303,7 @@ html { scrollbar-color: var(--line-2) var(--bg); }
 
 .pwa-toast-btn.primary {
   background: var(--accent);
-  color: #000;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 

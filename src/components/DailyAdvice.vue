@@ -58,7 +58,7 @@ watch(() => playerStore.activeNodeIndex, () => {
 }
 
 .advice-title {
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .advice-body {

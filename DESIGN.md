@@ -168,6 +168,12 @@ A night palette of navy greys with three signal colours, each tied to a single m
 - **Text ladder** (`text` → `text-soft` → `text-muted` → `text-dim`): primary copy, card titles, metadata, section labels.
 - **Danger Rose** (`danger-rose`): delete actions and errors, on a deep wine fill (`#2A1018`, border `#5B1E2E`).
 
+### Light Theme
+The user picks Sistema (default, follows `prefers-color-scheme`), Claro or Escuro in the account menu (`useTheme`, stored as `trilha-theme`, applied as `data-theme` on `<html>` before first paint). The light theme is the same trail in daylight: indigo-tinted neutrals (`bg #F3F4F9`, surfaces white, `surface-2 #ECEEF6`, text `#151831`), overridden in `:root[data-theme='light']` in `src/App.vue`.
+- Components use role tokens, never raw hex: `text-strong`, `line-strong`, `on-accent`, `accent-ink` / `accent-tint` / `accent-line`, `ok-ink` / `ok-tint`, `purple-tint`, `danger-tint` / `danger-line`, `info` / `info-tint`, `warm` / `warm-tint`, `inverse-bg` / `inverse-fg`, `map-bg`, `surface-node`, `path-base`, `thumb-a/b`, `star`, `scrim`, `shadow-pop`.
+- Yellow stays a fill in both themes. Yellow **text** uses `accent-ink` (dark amber in light) and green text uses `ok-ink`, so they keep contrast on white.
+- The workout celebration modal stays dark in both themes (a scene on its own scrim); the logo is theme-independent.
+
 ### Named Rules
 **The One Light Rule.** Trail Yellow is only for "now" and the primary action: the active stage, the selected card, the main button, and live practice state. Never use it on headings, icons or decoration. If two yellow things compete on a screen, one of them is wrong.
 
@@ -220,7 +226,7 @@ All corners are rounded, on a ladder: tags and thumbnails 6px, small tool button
 - **Secondary** ("Concluir etapa"): `surface-2` fill, 1px `#383E63` border, `text` label; the border lightens to `text-muted` on hover. When done it turns into a green border and green text.
 - **Press feedback:** primary and secondary buttons scale to 0.98 while pressed (off under reduced motion). Praticar/Pausar carry drawn SVG play/pause icons, never text glyphs.
 - **Tool** (reorder, edit, BPM ±): `surface-2` fill, `line-2` border, `text-soft` text, 8px radius, 36–40px. Destructive variant: wine fill with rose text.
-- **TAP**: inverted, with a `text` fill and `surface-0` text. This is the one light-on-dark button.
+- **TAP**: inverted, with an `inverse-bg` fill and `inverse-fg` text. This is the one light-on-dark button.
 
 ### Chips
 - **Instruction chip:** a pill on `surface-2` with a yellow border and yellow 700 text, holding the card's instruction for the current Cadência.
