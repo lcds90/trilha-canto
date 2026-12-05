@@ -19,6 +19,12 @@ function presetLabel(sec: number): string {
   if (sec === 0) return 'Livre'
   return sec < 60 ? `${sec}s` : `${sec / 60}m`
 }
+/** Sem botão próprio de timer: Tocar/Pausar também liga e pausa o timer (mesmo sem sincronia ativada). */
+function togglePlay() {
+  metronome.toggle()
+  if (metronome.syncWithMetronome || metronome.timerDuration === 0) return
+  if (metronome.isPlaying !== metronome.isTimerRunning) metronome.toggleTimer()
+}
 function pickSound(v: MetronomeSoundType) {
   metronome.setSoundType(v)
   metronome.previewSound(v)
@@ -51,13 +57,20 @@ function pickSound(v: MetronomeSoundType) {
         <div class="bpm">
           <strong :key="metronome.bpm" class="bpm-num">{{ metronome.bpm }}</strong>
           <small>BPM · {{ metronome.tempoMarking }}</small>
+          <div class="timer-chip" :class="{ running: metronome.isTimerRunning }">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M10 2h4" /></svg>
+            <span class="timer-read" :aria-label="`Tempo restante ${metronome.timerRemainingFormatted}`">{{ metronome.timerDuration === 0 ? '∞' : metronome.timerRemainingFormatted }}</span>
+            <button type="button" class="timer-reset" aria-label="Reiniciar timer" title="Reiniciar timer" @click="metronome.resetTimer()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+            </button>
+          </div>
         </div>
         <button type="button" class="step" aria-label="Aumentar BPM" @click="metronome.incrementBpm(1)">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         </button>
       </div>
       <div class="main-actions">
-        <button type="button" class="play" :aria-pressed="metronome.isPlaying" @click="metronome.toggle()">
+        <button type="button" class="play" :aria-pressed="metronome.isPlaying" @click="togglePlay()">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path v-if="metronome.isPlaying" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
             <path v-else d="M8 5v14l11-7z" />
@@ -66,6 +79,12 @@ function pickSound(v: MetronomeSoundType) {
         </button>
         <button type="button" class="tap" @click="metronome.tapTempo()">TAP</button>
       </div>
+      <!-- Volume vertical na lateral do palco -->
+      <label class="vol">
+        <b>{{ metronome.volume }}%</b>
+        <input type="range" min="0" max="100" :value="metronome.volume" aria-label="Volume do metrônomo" aria-orientation="vertical" @input="e => metronome.setVolume(Number((e.target as HTMLInputElement).value))" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" /><path v-if="metronome.volume > 0" d="M16.5 8.5a5 5 0 0 1 0 7" /></svg>
+      </label>
     </section>
 
     <!-- Ajustes no mesmo idioma visual da tela: seleção neutra, amarelo só no que está vivo -->
@@ -76,27 +95,16 @@ function pickSound(v: MetronomeSoundType) {
           <button v-for="m in METERS" :key="m" type="button" role="radio" :aria-checked="metronome.beatsPerMeasure === m" :class="{ on: metronome.beatsPerMeasure === m }" @click="metronome.setBeatsPerMeasure(m)">{{ m }}/4</button>
         </div>
       </div>
-      <label class="field">
-        <span class="flabel">Volume <b>{{ metronome.volume }}%</b></span>
-        <input type="range" min="0" max="100" :value="metronome.volume" aria-label="Volume do metrônomo" @input="e => metronome.setVolume(Number((e.target as HTMLInputElement).value))" />
-      </label>
+      <div class="field">
+        <span class="flabel">Temporizador</span>
+        <div class="seg" role="radiogroup" aria-label="Duração do timer">
+          <button v-for="p in metronome.timerPresets" :key="p" type="button" role="radio" :aria-checked="metronome.timerDuration === p" :class="{ on: metronome.timerDuration === p }" @click="metronome.setTimerDuration(p)">{{ presetLabel(p) }}</button>
+        </div>
+      </div>
       <div class="field full">
         <span class="flabel">Som</span>
         <div class="seg wrap" role="radiogroup" aria-label="Som do clique">
           <button v-for="o in SOUNDS" :key="o.value" type="button" role="radio" :aria-checked="metronome.soundType === o.value" :class="{ on: metronome.soundType === o.value }" @click="pickSound(o.value)">{{ o.label }}</button>
-        </div>
-      </div>
-      <div class="field timer full">
-        <span class="flabel">Temporizador</span>
-        <div class="timer-row">
-          <strong class="timer-read" :class="{ running: metronome.isTimerRunning }">{{ metronome.timerDuration === 0 ? '∞' : metronome.timerRemainingFormatted }}</strong>
-          <button type="button" class="ghost" :aria-pressed="metronome.isTimerRunning" @click="metronome.toggleTimer()">{{ metronome.isTimerRunning ? 'Pausar timer' : 'Iniciar timer' }}</button>
-          <button type="button" class="ghost" aria-label="Reiniciar timer" @click="metronome.resetTimer()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
-          </button>
-        </div>
-        <div class="seg wrap" role="radiogroup" aria-label="Duração do timer">
-          <button v-for="p in metronome.timerPresets" :key="p" type="button" role="radio" :aria-checked="metronome.timerDuration === p" :class="{ on: metronome.timerDuration === p }" @click="metronome.setTimerDuration(p)">{{ presetLabel(p) }}</button>
         </div>
       </div>
     </section>
@@ -147,15 +155,36 @@ function pickSound(v: MetronomeSoundType) {
 .seg button:hover { color: var(--text); }
 .seg button.on { background: var(--surface-2); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--line-strong); }
 input[type=range] { width: 100%; accent-color: var(--text-soft); min-height: 32px; }
-.timer-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.timer-read { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display-sm); font-variant-numeric: tabular-nums; color: var(--text-strong); min-width: 4ch; transition: color .32s; }
-/* Timer correndo = estado vivo */
-.timer-read.running { color: var(--accent); }
-.ghost { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); font: inherit; cursor: pointer; transition: background .15s, transform .1s; }
-.ghost:hover { background: var(--surface-2); }
-.seg button:active, .ghost:active { transform: scale(.98); }
-/* Compasso + Volume dividem a primeira linha; Som e Temporizador ocupam a largura toda */
-@media (min-width: 720px) { .settings { grid-template-columns: 1fr 1fr; align-items: start; } .full { grid-column: 1 / -1; } }
+/* Timer junto do BPM: corre com o Tocar; amarelo só enquanto vivo */
+.timer-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 0 2px 0 10px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text-muted); transition: color .32s, border-color .32s; }
+.timer-chip.running { color: var(--accent-ink, var(--accent)); border-color: var(--line-strong); }
+.timer-read { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-title, 20px); font-variant-numeric: tabular-nums; color: var(--text-strong); min-width: 4ch; text-align: center; transition: color .32s; }
+.timer-chip.running .timer-read { color: var(--accent); }
+.timer-reset { width: 40px; height: 40px; border-radius: 999px; border: 0; background: transparent; color: var(--text-muted); display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s; }
+.timer-reset:hover { background: var(--surface-2); color: var(--text); }
+
+/* Volume vertical */
+.hero { position: relative; }
+.vol { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text-muted); }
+.vol b { font-family: var(--font-display); font-size: var(--fs-caption); color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.vol input[type=range] { writing-mode: vertical-lr; direction: rtl; width: 32px; height: 150px; min-height: 0; margin: 0; cursor: pointer; }
+/* Celular: abre espaço para o volume vertical sem encostar no "+" */
+@media (max-width: 719px) {
+  .hero { padding-inline: 52px; }
+  .bpm-row { gap: 10px; }
+  .bpm { min-width: 108px; }
+  .step { width: 48px; height: 48px; }
+  .seg button { padding: 0 11px; }
+}
+.seg button:active, .timer-reset:active { transform: scale(.98); }
+/* Compasso + Temporizador dividem a primeira linha; Som e Temporizador ocupam a largura toda */
+@media (min-width: 720px) {
+  .settings { grid-template-columns: 1fr 1fr; align-items: start; }
+  .full { grid-column: 1 / -1; }
+  /* Segmentos preenchem a coluna: sem sobra vazia à direita */
+  .seg { align-self: stretch; display: flex; }
+  .seg button { flex: 1; }
+}
 
 @media (min-width: 720px) {
   .metro-fs { padding: 20px 24px 32px; }
@@ -170,6 +199,6 @@ input[type=range] { width: 100%; accent-color: var(--text-soft); min-height: 32p
   .dot.on { animation: none; }
   .bpm-num { animation-name: bpm-fade; }
   @keyframes bpm-fade { from { opacity: .5; } }
-  .back:active, .step:active, .play:active, .tap:active, .seg button:active, .ghost:active { transform: none; }
+  .back:active, .step:active, .play:active, .tap:active, .seg button:active, .timer-reset:active { transform: none; }
 }
 </style>
