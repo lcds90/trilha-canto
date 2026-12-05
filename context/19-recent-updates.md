@@ -2,6 +2,14 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Release notes no app — "Novidades" (2026-12-05)
+Item **Novidades** no menu da conta (antes de "Sair") abre `ReleaseNotesModal.vue` (tela cheia, mesmo padrão do `CuratorPanel`), listando `RELEASE_NOTES` de `src/data/releaseNotes.ts` com a versão atual (`__APP_VERSION__`) destacada. Após uma atualização, se houver nota para a nova versão, o modal abre sozinho uma vez e o item mostra um ponto amarelo até ser visto (`localStorage` `trilha-canto-seen-version`); na primeira instalação não abre.
+
+- **Após atualizar:** o modal abre uma única vez em modo `latestOnly` (só a versão mais recente, título "O que há de novo"); ao fechar grava a versão vista e não abre mais. Pelo menu, mostra o histórico completo.
+- **Tela de atualização (`ForceUpdateScreen`):** o plugin `appVersionManifest` (`vite.config.ts`) inclui `notes` (itens da versão publicada) em `/version.json`; `useForceUpdate` expõe `latestNotes` e a tela mostra "O que há de novo" antes do botão Atualizar. Pré-visualização em dev: `/?nova-versao`.
+
+**Regra:** todo commit `feat:`/`fix:` na `main` que incrementa a versão deve adicionar uma entrada em `src/data/releaseNotes.ts` (mais recente primeiro) com a mesma versão do `package.json` e texto voltado ao usuário; `src/data/releaseNotes.spec.ts` garante isso.
+
 ## YouTube: metadados, saúde, capítulos e sugestões curadas (2026-12-05)
 Orçamento compartilhado de cota (`ytQuota`, teto 9.000), cache `ytVideos` + fallback oEmbed/iframe, auto-preenchimento e capítulos no CardForm, selo de vídeo indisponível, contexto de vídeo na IA, atualizar playlist importada, guias Rotina | Sugestões com sugestões diárias (`ytDaily`) a partir de canais curados e painel "Curadoria de canais" (CRUD só admin). Regras em `firestore.rules`. Spec: `docs/superpowers/specs/2026-12-05-youtube-curadoria-design.md`.
 

@@ -1,0 +1,90 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { RELEASE_NOTES } from '@/data/releaseNotes'
+
+/** Novidades: notas de versão (src/data/releaseNotes.ts), da mais recente para a mais antiga. */
+
+// latestOnly: só a atualização mais recente (aberto sozinho após atualizar)
+const props = defineProps<{ latestOnly?: boolean }>()
+const emit = defineEmits<{ (e: 'close'): void }>()
+const current = __APP_VERSION__
+const dialogEl = ref<HTMLElement | null>(null)
+let prevOverflow = ''
+const notes = computed(() => (props.latestOnly ? RELEASE_NOTES.slice(0, 1) : RELEASE_NOTES))
+
+function fmtDate(iso: string) {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y!, m! - 1, d!).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+// Esc fecha e nenhuma tecla chega aos atalhos globais da prática
+function onKeydown(e: KeyboardEvent) {
+  e.stopPropagation()
+  if (e.key === 'Escape') { e.preventDefault(); emit('close') }
+}
+onMounted(async () => {
+  window.addEventListener('keydown', onKeydown, true)
+  prevOverflow = document.body.style.overflow
+  document.body.style.overflow = 'hidden'
+  await nextTick()
+  dialogEl.value?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown, true)
+  document.body.style.overflow = prevOverflow
+})
+</script>
+
+<template>
+  <Teleport to="body">
+    <div ref="dialogEl" class="sheet" role="dialog" aria-modal="true" aria-labelledby="notes-title">
+      <div class="notes">
+        <header class="head">
+          <button type="button" class="close" aria-label="Fechar novidades" @click="emit('close')">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+          </button>
+          <div class="head-text">
+            <h2 id="notes-title">{{ latestOnly ? 'O que há de novo' : 'Novidades' }}</h2>
+            <small>{{ latestOnly ? `A Trilha foi atualizada para a versão ${current}` : `Você está na versão ${current}` }}</small>
+          </div>
+        </header>
+        <div class="body">
+          <section v-for="n in notes" :key="n.version" class="box" :class="{ now: n.version === current }">
+            <h3>
+              <span>v{{ n.version }}</span>
+              <span v-if="n.version === current" class="tag">Atual</span>
+              <time :datetime="n.date">{{ fmtDate(n.date) }}</time>
+            </h3>
+            <ul>
+              <li v-for="(it, i) in n.items" :key="i">{{ it }}</li>
+            </ul>
+          </section>
+        </div>
+        <footer class="foot">
+          <button type="button" class="btn-primary" @click="emit('close')">Voltar</button>
+        </footer>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<style scoped>
+.sheet { position: fixed; inset: 0; z-index: 200; background: var(--bg, #080816); display: flex; justify-content: center; animation: sheet-in .22s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+.notes { width: 100%; max-width: 760px; height: 100%; display: flex; flex-direction: column; }
+.head { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 20px 14px; border-bottom: 1px solid var(--line-2); }
+.head-text { min-width: 0; display: flex; flex-direction: column; }
+.head-text small { font-size: var(--fs-label); color: var(--text-muted); }
+h2 { font-family: var(--font-display); font-size: var(--fs-title-lg); color: var(--text-strong); }
+h3 { display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); color: var(--text-strong); }
+h3 time { margin-left: auto; font-size: var(--fs-label); font-weight: 400; color: var(--text-muted); }
+.tag { padding: 2px 8px; border-radius: 999px; font-size: var(--fs-label); background: #ffe50022; color: #ffe500; }
+.close { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); }
+.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.box { padding: 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); display: flex; flex-direction: column; gap: 8px; }
+.box.now { border-color: #ffe50066; }
+.foot { flex: none; display: flex; justify-content: flex-end; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); background: var(--surface-0); }
+.btn-primary { height: 44px; padding: 0 24px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
+@media (max-width: 600px) { .btn-primary { flex: 1; } }
+ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--text-soft); font-size: var(--fs-body); }
+</style>

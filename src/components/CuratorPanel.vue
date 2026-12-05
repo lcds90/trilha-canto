@@ -277,6 +277,10 @@ function sendSuggestion() {
         </form>
       </template>
     </div>
+
+    <footer class="foot">
+      <button type="button" class="btn-back" @click="emit('close')">Voltar</button>
+    </footer>
   </div>
   </div>
   </Teleport>
@@ -293,7 +297,10 @@ function sendSuggestion() {
 h2 { font-family: var(--font-display); font-size: var(--fs-title-lg); color: var(--text-strong); }
 h3 { font-size: var(--fs-body); color: var(--text-strong); margin-bottom: 8px; }
 .close { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); }
-.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.foot { flex: none; display: flex; justify-content: flex-end; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); background: var(--surface-0); }
+.btn-back { height: 44px; padding: 0 24px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
+@media (max-width: 600px) { .btn-back { flex: 1; } }
+.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 .box { padding: 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); display: flex; flex-direction: column; gap: 8px; }
 .quota { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
 .quota > div { display: flex; flex-direction: column; flex: 1; min-width: 180px; font-size: var(--fs-label); color: var(--text-soft); }

@@ -7,7 +7,7 @@ import AppLogo from '@/components/AppLogo.vue'
 // Mesma composição da tela de login, com a "trilha" de versões no lugar das seções.
 // mode 'required': abaixo da versão mínima; 'available': nova versão publicada (service worker)
 const props = withDefaults(defineProps<{ mode?: 'required' | 'available' }>(), { mode: 'required' })
-const { currentVersion, requiredVersion, latestVersion, updating, updateError, applyForcedUpdate } = useForceUpdate()
+const { currentVersion, requiredVersion, latestVersion, latestNotes, updating, updateError, applyForcedUpdate } = useForceUpdate()
 
 const isAvailable = computed(() => props.mode === 'available')
 const targetVersion = computed(() => (isAvailable.value ? latestVersion.value : requiredVersion.value))
@@ -58,6 +58,13 @@ onMounted(() => {
         </li>
       </ol>
 
+      <section v-if="latestNotes.length" class="update-notes" aria-labelledby="update-notes-title">
+        <h2 id="update-notes-title">O que há de novo</h2>
+        <ul>
+          <li v-for="(n, i) in latestNotes" :key="i">{{ n }}</li>
+        </ul>
+      </section>
+
       <p class="update-safe">
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="M6 15h8.5a3.5 3.5 0 0 0 .4-6.98A5 5 0 0 0 5.2 9.1 3 3 0 0 0 6 15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
@@ -93,6 +100,9 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.update-notes { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); text-align: left; }
+.update-notes h2 { font-size: var(--fs-body); color: var(--text-strong); margin-bottom: 8px; }
+.update-notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--text-soft); font-size: var(--fs-body); }
 /* Mobile-first: coluna única, ação no alcance do polegar; cresce com min-width */
 .update {
   min-height: 100dvh;

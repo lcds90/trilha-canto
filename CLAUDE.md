@@ -61,7 +61,8 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 | **Firebase & IA** | `context/04-firebase.md` | Inicialização Firebase App, Auth, Firestore e env `VITE_` | Ao mexer em `src/lib/firebase.ts` ou regras de conexão |
 | **Firebase & IA** | `context/05-firebase-ai.md` | Integração Firebase AI Logic + Gemini 3.5 Flash-Lite | Ao mexer em `src/lib/ai.ts` ou prompts de análise |
 | **PWA & Mobile** | `context/23-pwa-e-responsividade.md` | Manifest, Workbox, `usePwa.ts`, Bottom Sheet e touch UX | Ao mexer em `vite.config.ts` (PWA), `usePwa.ts` ou responsividade mobile |
-| **Histórico & Governança** | `context/19-recent-updates.md` | Changelog detalhado das evoluções recentes de UI/UX | Para entender o racional por trás das últimas mudanças |
+| **Versão & Release Notes** | `context/19-recent-updates.md` (seção *Release notes no app*) + `src/data/releaseNotes.ts` | Notas de versão no app ("Novidades", modal pós-atualização, `notes` no `/version.json` da tela de atualização) | Ao incrementar a versão, mexer em `ReleaseNotesModal.vue`, `ForceUpdateScreen.vue`, `useForceUpdate.ts` ou no plugin `appVersionManifest` |
+| **Histórico & Governança** | `context/19-recent-updates.md` | Changelog técnico (para devs) das evoluções recentes de UI/UX | Para entender o racional por trás das últimas mudanças |
 | **Histórico & Governança** | `context/21-agent-workflow.md` | Política multi-agente de contexto e regras pré-commit | Antes de commitar ou atualizar a documentação |
 
 > **Registros Históricos / Legados (NÃO seguir como especificação ativa):**
@@ -90,4 +91,8 @@ Sempre antes de executar `git commit`, `git push` ou abrir Pull Request:
    - `BREAKING CHANGE` ou `feat!:`/`fix!:` → **major** (`1.2.3` → `2.0.0`)
    - Demais tipos (`docs`, `chore`, `refactor`, `style`, `test`, `ci`) → não alteram a versão.
    - A versão exibida no app (`__APP_VERSION__` em `vite.config.ts`) vem direto desse campo. Só alterar `minAppVersion` quando a mudança exigir bloquear versões antigas.
-4. Atualizar este `CLAUDE.md` caso haja novos arquivos em `context/`, novos domínios, mudança nos comandos de build/test/lint ou novos invariantes arquiteturais.
+4. **Release notes (obrigatório junto com o passo 3):** adicionar no topo de `RELEASE_NOTES` em `src/data/releaseNotes.ts` uma entrada com **exatamente a mesma `version` do `package.json`**, a data (`YYYY-MM-DD`) e itens em linguagem de usuário (o que mudou para ele, sem jargão técnico). Vários commits até a próxima versão podem somar itens na mesma entrada.
+   - O teste `src/data/releaseNotes.spec.ts` falha se a primeira entrada não for a versão do `package.json` ou se a ordem não for decrescente.
+   - Sem entrada para a versão, o modal pós-atualização não abre e a tela de atualização não lista novidades.
+   - `context/19-recent-updates.md` continua sendo o changelog técnico (para devs); `releaseNotes.ts` é o que o usuário vê.
+5. Atualizar este `CLAUDE.md` caso haja novos arquivos em `context/`, novos domínios, mudança nos comandos de build/test/lint ou novos invariantes arquiteturais.

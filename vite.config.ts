@@ -6,6 +6,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { Plugin } from 'vite'
 import pkg from './package.json' with { type: 'json' }
+import { RELEASE_NOTES } from './src/data/releaseNotes'
 
 // Versão exibida: semver do package.json. É incrementada a cada commit
 // fix/feat na main (ver regra de versionamento no CLAUDE.md).
@@ -22,7 +23,12 @@ function appVersionManifest(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'version.json',
-        source: JSON.stringify({ version: appVersion, minVersion: pkg.minAppVersion }),
+        // notes: novidades da versão publicada, mostradas na tela de atualização
+        source: JSON.stringify({
+          version: appVersion,
+          minVersion: pkg.minAppVersion,
+          notes: RELEASE_NOTES.find(n => n.version === appVersion)?.items ?? [],
+        }),
       })
     },
   }

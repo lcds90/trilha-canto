@@ -1,0 +1,83 @@
+/**
+ * Notas de versão exibidas em "Novidades" (menu da conta).
+ * Mais recente primeiro. A cada commit feat/fix na main que incrementa a
+ * versão do package.json, adicione uma entrada aqui com a mesma versão
+ * (ver regra de versionamento no CLAUDE.md e context/19-recent-updates.md).
+ * Texto voltado ao usuário: o que mudou para ele, não detalhes técnicos.
+ */
+export interface ReleaseNote {
+  version: string
+  date: string // YYYY-MM-DD
+  items: string[]
+}
+
+export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '1.19.0',
+    date: '2026-12-05',
+    items: [
+      'Novidades no menu da conta: veja o que mudou em cada versão.',
+      'Depois de atualizar, o app mostra uma vez o que há de novo.',
+      'A tela de atualização já lista as novidades da versão que vai chegar.',
+    ],
+  },
+  {
+    version: '1.18.0',
+    date: '2026-12-05',
+    items: [
+      'Nova guia Sugestões em cada etapa: vídeos do dia vindos de canais selecionados.',
+      'Curadoria de canais no menu da conta: veja os canais de cada etapa e sugira novos.',
+      'Ao colar um vídeo no card, título, duração e capítulos são preenchidos sozinhos.',
+      'Vídeos indisponíveis ganham um aviso no card.',
+      'Dá para atualizar uma playlist já importada trazendo só os vídeos novos.',
+    ],
+  },
+  {
+    version: '1.17.0',
+    date: '2026-12-05',
+    items: ['Importar playlist do YouTube: a IA distribui os vídeos pelas etapas e você revisa antes de adicionar.'],
+  },
+  {
+    version: '1.16.1',
+    date: '2026-12-05',
+    items: ['Botão de prática da barra inferior no celular centralizado e responsivo.'],
+  },
+  {
+    version: '1.16.0',
+    date: '2026-12-05',
+    items: ['Modo de edição da rotina com tela própria e formulário do card em tela cheia.'],
+  },
+  {
+    version: '1.15.3',
+    date: '2026-12-05',
+    items: [
+      'Etapas e cards redesenhados, com desfazer e avisos na tela.',
+      'Letras maiores e leitura mais confortável na tela de prática.',
+      'Tela de login com logo animado e estados de carregamento mais suaves.',
+      'Tema claro e escuro, com opção de seguir o sistema.',
+      'Trilha das etapas segmentada, também no desktop, e lista recolhível no celular.',
+      'Afinador e vocalizes adaptados ao celular.',
+      'Etapa conta como concluída com pelo menos 1 card feito, e fica verde com a opção Praticar novamente.',
+      'Ofensiva conta a partir de 1 etapa concluída e é mesclada com a nuvem ao entrar.',
+      'Duração aparece no card da lista e a Cadência fica sempre visível no formulário.',
+      'Tela de atualização, e o aviso de nova versão só bloqueia o app depois que o player e o metrônomo param.',
+      'Correções de layout no cabeçalho, no calendário da ofensiva e na barra de prática.',
+    ],
+  },
+  {
+    // Antes do versionamento SemVer: o package.json ainda estava em 0.0.0
+    version: '0.0.0',
+    date: '2026-12-04',
+    items: [
+      'Nova tela de palco: cards com mídias, anotações e instrução.',
+      'Editor de anotações adaptado ao tema escuro.',
+      'Cadência substitui o timer de respiração: os cards de respiração foram migrados.',
+      'Metrônomo com repetições, Cadência aplicada pelo card e modo só visual.',
+      'Repetições anunciadas por voz; trocar de card cancela o avanço automático e preserva o timer livre.',
+      'Trilha das etapas recolhível no desktop e completa em um painel no celular.',
+      'Atalhos para a etapa anterior e a próxima, com título centralizado.',
+      'Instrução do card na barra de prática, que fica no topo; a barra do celular fica só com a navegação.',
+      'Correções na trilha (nós cortados, foco e teclado no painel) e na barra de prática.',
+    ],
+  },
+]

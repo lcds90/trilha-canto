@@ -137,6 +137,12 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - **Curadoria de canais** (`CuratorPanel.vue`, item abaixo de "Importar playlist"): admin (`ADMIN_UID` em `src/lib/ytCuration.ts`) faz CRUD de `ytChannels`, modera `ytChannelSuggestions`, define sugestões por etapa, vê a cota e regera as sugestões; a guia Sugestões mostra os canais da etapa (recolhível, com link); demais usuários veem canais por etapa e sugerem canais.
   - **Regras** versionadas em `firestore.rules` + `firebase.json` (publicar via console/CLI).
 
+### Versão e Novidades (Release Notes)
+- **Fonte única:** `src/data/releaseNotes.ts` (`RELEASE_NOTES`, mais recente primeiro). A primeira entrada é sempre a versão do `package.json` (garantido por `src/data/releaseNotes.spec.ts`). Texto voltado ao usuário.
+- **Menu da conta › Novidades** (`ReleaseNotesModal.vue`, antes de "Sair"): histórico completo, versão atual destacada com a tag "Atual".
+- **Após atualizar:** na primeira abertura da nova versão o modal abre sozinho em modo `latestOnly` ("O que há de novo", só a versão mais recente). Ao fechar, grava `trilha-canto-seen-version` no `localStorage` e não abre mais. Não abre na primeira instalação; o item do menu mostra um ponto amarelo até ser visto.
+- **Tela de atualização** (`ForceUpdateScreen.vue`): o plugin `appVersionManifest` (`vite.config.ts`) publica em `/version.json` os `notes` da versão nova; `useForceUpdate` expõe `latestNotes` e a tela mostra "O que há de novo" antes do botão Atualizar. Pré-visualização em dev: `/?nova-versao`.
+
 ### Streak (Ofensiva)
 - Dias consecutivos de prática (current + recorde)
 - Calendário visual dos últimos 30 dias (grid 7x~5)
@@ -155,7 +161,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Projeto: `app-trilha-de-canto`
 - Limites Spark: 1500 req/dia Gemini Flash, 10 req/min
 - Auth: Google Authentication — obrigatória: sem login o app mostra só a `LoginScreen` (logo animado `AppLogo`, compartilhado com o cabeçalho); no F5 o `AppSplash` cobre a sessão e o sync da nuvem (`authStore.ready`), o avatar carrega com fade e o `YouTubePlayer` mostra capa + carregamento/erro
-- Atualização obrigatória: `/version.json` (gerado na build a partir de `minAppVersion` do `package.json`; a versão exibida é o `version` do `package.json`, incrementado em SemVer a cada commit `fix`/`feat` na main) bloqueia versões antigas com a `ForceUpdateScreen`, no mesmo visual da tela de login (`mode="required"`; o modo `available` atende ao aviso de nova versão do service worker)
+- Atualização obrigatória: `/version.json` (gerado na build a partir de `minAppVersion` do `package.json`; a versão exibida é o `version` do `package.json`, incrementado em SemVer a cada commit `fix`/`feat` na main) bloqueia versões antigas com a `ForceUpdateScreen` (que também lista as novidades da nova versão), no mesmo visual da tela de login (`mode="required"`; o modo `available` atende ao aviso de nova versão do service worker)
 - DB: Firestore para sincronização de rotina e streak entre dispositivos. Estrutura:
   - Coleção `users` -> documento `{uid}` contendo os campos `{ routine, streak }`
 - Sem Cloud Storage (vídeos por URL externa)
@@ -181,6 +187,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 └── src/
     ├── lib/firebase.ts, ai.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts
     ├── types/index.ts
+    ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades)
     ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
     ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts
     ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakPanel.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
@@ -209,3 +216,4 @@ Para atender múltiplos agentes de IA (Gemini/Antigravity e Claude Code) sem inf
 
 ## Regras de Workflow do Agente (CRITICAL)
 - **ATENÇÃO ANTES DE COMMITAR:** Sempre antes de realizar qualquer `git commit` ou criar pull requests, o agente DEVE revisar e atualizar a documentação presente na pasta `/context`, o arquivo `GEMINI.md` e o arquivo `CLAUDE.md`. É responsabilidade do agente garantir que a documentação de arquitetura, estados (stores), componentes, rotas de contexto e regras esteja sempre sincronizada com o código atual antes de persistir as mudanças no repositório.
+- **Versão + Release Notes:** em todo commit `feat`/`fix` na main, incrementar a versão (`npm version <patch|minor|major> --no-git-tag-version`) e adicionar a entrada correspondente no topo de `src/data/releaseNotes.ts` com a mesma versão do `package.json` (ver seção "Versão e Novidades").
