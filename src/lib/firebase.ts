@@ -1,4 +1,4 @@
-import { getFirestore } from 'firebase/firestore'
+import { initializeFirestore } from 'firebase/firestore'
 import { initializeApp } from 'firebase/app'
 import { getAuth } from 'firebase/auth'
 import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider } from 'firebase/app-check'
@@ -65,5 +65,5 @@ if (typeof window !== 'undefined') {
 
 export default firebaseApp
 
-export const db = getFirestore(firebaseApp)
+export const db = initializeFirestore(firebaseApp, { ignoreUndefinedProperties: true })
 export const auth = getAuth(firebaseApp)
