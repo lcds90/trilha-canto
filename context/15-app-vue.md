@@ -2,6 +2,9 @@
 
 Este documento documenta o componente raiz `src/App.vue`, responsável pelo gerenciamento de layout (Desktop e Mobile/Bottom Sheet), redimensionamento dinâmico e integração com o PWA.
 
+## Portão de autenticação
+O layout só é montado com usuário logado; sem sessão o `App.vue` renderiza `LoginScreen` (ver `20-store-auth.md`).
+
 ## Arquitetura de Layout
 
 - **Desktop (telas > 768px):**

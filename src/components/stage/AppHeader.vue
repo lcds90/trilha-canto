@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppLogo from '@/components/AppLogo.vue'
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useStreakStore } from '@/stores/streak'
@@ -11,6 +12,7 @@ defineProps<{ showShortcuts: boolean }>()
 const emit = defineEmits<{ (e: 'update:showShortcuts', v: boolean): void }>()
 
 const authStore = useAuthStore()
+const brandHover = ref(false)
 const streakStore = useStreakStore()
 const routineStore = useRoutineStore()
 
@@ -47,8 +49,8 @@ const SHORTCUTS: Array<[string, string]> = [
 
 <template>
   <header class="app-header">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">V</div>
+    <div class="brand" @mouseenter="brandHover = true" @mouseleave="brandHover = false">
+      <AppLogo :play="brandHover" />
       <span class="greet">{{ firstName ? `Olá, ${firstName}` : 'Trilha de Canto' }}</span>
     </div>
 
@@ -139,10 +141,6 @@ const SHORTCUTS: Array<[string, string]> = [
   z-index: 30;
 }
 .brand { display: flex; align-items: center; gap: 12px; }
-.logo {
-  width: 32px; height: 32px; border-radius: 8px; background: var(--accent); color: var(--surface-0);
-  display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700;
-}
 .greet { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-title); }
 .actions { display: flex; align-items: center; gap: 10px; }
 .streak-pill {

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
 
 test('mostra a etapa atual com mapa, cards e barra de prática', async ({ page }) => {
   await page.goto('/')
@@ -142,4 +142,14 @@ test('mobile reserva espaço da safe-area atrás da barra inferior', async ({ pa
   const pb = await page.locator('.stage').evaluate(el => getComputedStyle(el).paddingBottom)
   const bar = await page.locator('.mobile-bar').evaluate(el => el.getBoundingClientRect().height)
   expect(parseFloat(pb)).toBeGreaterThanOrEqual(bar)
+})
+
+test.describe('sem login', () => {
+  test('mostra a tela de entrada em vez dos exercícios', async ({ browser }) => {
+    const page = await browser.newPage()
+    await page.goto('/')
+    await expect(page.getByRole('button', { name: 'Entrar com Google' })).toBeVisible()
+    await expect(page.locator('.card-list')).toHaveCount(0)
+    await page.close()
+  })
 })

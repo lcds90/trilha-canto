@@ -5,6 +5,7 @@ import { useRoutineStore } from '@/stores/routine'
 import { useStreakStore } from '@/stores/streak'
 import { useAuthStore } from '@/stores/auth'
 import { usePwa } from '@/composables/usePwa'
+import LoginScreen from '@/components/LoginScreen.vue'
 import AppHeader from '@/components/stage/AppHeader.vue'
 import StageMap from '@/components/stage/StageMap.vue'
 import StageView from '@/components/stage/StageView.vue'
@@ -12,7 +13,7 @@ import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
 
 const routineStore = useRoutineStore()
 const streakStore = useStreakStore()
-useAuthStore() // inicia o listener de autenticação (sync com Firestore ao logar)
+const authStore = useAuthStore() // inicia o listener de autenticação (sync com Firestore ao logar)
 
 const showShortcuts = ref(false)
 
@@ -37,7 +38,9 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="app-layout">
+  <div v-if="authStore.loading" class="auth-splash" role="status" aria-label="Carregando"></div>
+  <LoginScreen v-else-if="!authStore.user" />
+  <div v-else class="app-layout">
     <AppHeader v-model:show-shortcuts="showShortcuts" />
     <div class="app-body">
       <StageMap />
@@ -132,6 +135,8 @@ p, li { text-wrap: pretty; }
 ::selection { background: rgba(250, 204, 21, .28); color: var(--text); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 html { scrollbar-color: var(--line-2) var(--bg); }
+
+.auth-splash { min-height: 100dvh; background: var(--bg); }
 
 @keyframes tw { 0%, 100% { opacity: .15 } 50% { opacity: 1 } }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 14px rgba(250, 204, 21, .35) } 50% { box-shadow: 0 0 34px rgba(250, 204, 21, .75) } }
