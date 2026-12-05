@@ -76,17 +76,17 @@ function pickSound(v: MetronomeSoundType) {
           <button v-for="m in METERS" :key="m" type="button" role="radio" :aria-checked="metronome.beatsPerMeasure === m" :class="{ on: metronome.beatsPerMeasure === m }" @click="metronome.setBeatsPerMeasure(m)">{{ m }}/4</button>
         </div>
       </div>
-      <div class="field">
+      <label class="field">
+        <span class="flabel">Volume <b>{{ metronome.volume }}%</b></span>
+        <input type="range" min="0" max="100" :value="metronome.volume" aria-label="Volume do metrônomo" @input="e => metronome.setVolume(Number((e.target as HTMLInputElement).value))" />
+      </label>
+      <div class="field full">
         <span class="flabel">Som</span>
         <div class="seg wrap" role="radiogroup" aria-label="Som do clique">
           <button v-for="o in SOUNDS" :key="o.value" type="button" role="radio" :aria-checked="metronome.soundType === o.value" :class="{ on: metronome.soundType === o.value }" @click="pickSound(o.value)">{{ o.label }}</button>
         </div>
       </div>
-      <label class="field">
-        <span class="flabel">Volume <b>{{ metronome.volume }}%</b></span>
-        <input type="range" min="0" max="100" :value="metronome.volume" aria-label="Volume do metrônomo" @input="e => metronome.setVolume(Number((e.target as HTMLInputElement).value))" />
-      </label>
-      <div class="field timer">
+      <div class="field timer full">
         <span class="flabel">Temporizador</span>
         <div class="timer-row">
           <strong class="timer-read" :class="{ running: metronome.isTimerRunning }">{{ metronome.timerDuration === 0 ? '∞' : metronome.timerRemainingFormatted }}</strong>
@@ -154,7 +154,8 @@ input[type=range] { width: 100%; accent-color: var(--text-soft); min-height: 32p
 .ghost { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); font: inherit; cursor: pointer; transition: background .15s, transform .1s; }
 .ghost:hover { background: var(--surface-2); }
 .seg button:active, .ghost:active { transform: scale(.98); }
-@media (min-width: 720px) { .settings { grid-template-columns: 1fr 1fr; } .timer { grid-column: 1 / -1; } }
+/* Compasso + Volume dividem a primeira linha; Som e Temporizador ocupam a largura toda */
+@media (min-width: 720px) { .settings { grid-template-columns: 1fr 1fr; align-items: start; } .full { grid-column: 1 / -1; } }
 
 @media (min-width: 720px) {
   .metro-fs { padding: 20px 24px 32px; }
