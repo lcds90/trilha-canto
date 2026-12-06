@@ -9,9 +9,13 @@ import { existingVideoIds } from '@/lib/playlistImport'
 import { formatTime } from '@/lib/media'
 import { isAdmin } from '@/lib/ytCuration'
 import YouTubePlayer from '@/components/YouTubePlayer.vue'
+import SuggestionsTab from './SuggestionsTab.vue'
 import type { LibraryVideo } from '@/lib/libraryPure'
 
-/** Guia "Biblioteca" da etapa: todos os vídeos já sugeridos/aprovados, com busca sem acento e favoritos. */
+/**
+ * Guia "Sugestões" da etapa. Chip "Hoje" (padrão) mostra as sugestões do dia (`SuggestionsTab`);
+ * buscar ou filtrar favoritos troca para a biblioteca acumulada, com busca sem acento.
+ */
 
 const playerStore = usePlayerStore()
 const routineStore = useRoutineStore()
@@ -29,6 +33,11 @@ watch(input, v => { clearTimeout(t); t = setTimeout(() => (query.value = v), 150
 const onlyStage = ref(true)
 const onlyFav = ref(false)
 const watching = ref<string | null>(null)
+const today = ref(true)
+// Buscar ou filtrar favoritos sai do "Hoje" e vai para a biblioteca
+watch(input, v => { if (v.trim()) today.value = false })
+watch(onlyFav, v => { if (v) today.value = false })
+function showToday() { today.value = true; input.value = ''; query.value = ''; onlyFav.value = false }
 
 const results = computed(() => searchLibrary(lib.value, {
   query: query.value,
@@ -59,15 +68,17 @@ function add(v: LibraryVideo) {
       <div class="filters">
         <input v-model="input" type="search" class="search" placeholder="Buscar por título, canal ou etapa" aria-label="Buscar na biblioteca" />
         <div class="chips">
-          <button type="button" class="chip" :class="{ on: onlyStage }" :aria-pressed="onlyStage" @click="onlyStage = !onlyStage">
+          <button type="button" class="chip" :class="{ on: today }" :aria-pressed="today" @click="today ? (today = false) : showToday()">Hoje</button>
+          <button v-if="!today" type="button" class="chip" :class="{ on: onlyStage }" :aria-pressed="onlyStage" @click="onlyStage = !onlyStage">
             {{ onlyStage ? 'Esta etapa' : 'Todas as etapas' }}
           </button>
           <button type="button" class="chip" :class="{ on: onlyFav }" :aria-pressed="onlyFav" @click="onlyFav = !onlyFav">★ Favoritos</button>
-          <span class="count">{{ results.length }} {{ results.length === 1 ? 'vídeo' : 'vídeos' }}</span>
+          <span v-if="!today" class="count">{{ results.length }} {{ results.length === 1 ? 'vídeo' : 'vídeos' }}</span>
         </div>
       </div>
     </Teleport>
-    <ul v-if="shown.length">
+    <SuggestionsTab v-if="today" />
+    <ul v-else-if="shown.length">
       <li v-for="v in shown" :key="v.videoId" class="item">
         <div v-if="watching === v.videoId" class="player"><YouTubePlayer :video-id="v.videoId" autoplay /></div>
         <button v-else type="button" class="thumb" :aria-label="`Assistir ${v.title}`" @click="watching = v.videoId">
@@ -90,12 +101,12 @@ function add(v: LibraryVideo) {
         </div>
       </li>
     </ul>
-    <div v-else class="empty">
+    <div v-else-if="!today" class="empty">
       <template v-if="!ready">Carregando a biblioteca…</template>
       <template v-else-if="query || onlyFav">Nada encontrado. Tente outras palavras ou "Todas as etapas".</template>
       <template v-else>Nenhum vídeo ainda — as sugestões diárias vão enchendo a biblioteca.</template>
     </div>
-    <p v-if="results.length > shown.length" class="more">Mostrando {{ shown.length }} de {{ results.length }} · refine a busca</p>
+    <p v-if="!today && results.length > shown.length" class="more">Mostrando {{ shown.length }} de {{ results.length }} · refine a busca</p>
     <p v-if="added" class="toast" role="status">{{ added }}</p>
   </section>
 </template>
