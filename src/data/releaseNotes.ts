@@ -16,8 +16,8 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     version: '2.1.0',
     date: '2026-12-06',
     items: [
-      'Biblioteca na aba Sugestões: além das de hoje, todos os vídeos já sugeridos ficam guardados. Desmarque "Hoje" ou busque para ver tudo.',
-      'Busca nas Sugestões por título, canal ou etapa, com ou sem acento ("respiracao" encontra "Respiração").',
+      'A aba Sugestões agora se chama Acervo: além das sugestões de hoje, todos os vídeos já sugeridos ficam guardados. Desmarque "Hoje" ou busque para ver tudo.',
+      'Busca no Acervo por título, canal ou etapa, com ou sem acento ("respiracao" encontra "Respiração").',
       'Favorite vídeos com a estrela ★ e filtre só os seus favoritos.',
       'As sugestões do dia agora evitam repetir vídeos recentes ou que você já tem na rotina.',
     ],

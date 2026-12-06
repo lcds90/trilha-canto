@@ -356,7 +356,7 @@ const TUNER_STAGES = ['vocalizes', 'pratica']
         <div v-if="!playerStore.routineEditing" class="stage-tabs" role="tablist" aria-label="Conteúdo da etapa">
           <button id="tab-routine" type="button" role="tab" :aria-selected="!showSuggestions" aria-controls="panel-stage" @click="stageTab = 'routine'">Rotina</button>
           <button id="tab-sugg" type="button" role="tab" :aria-selected="showSuggestions" aria-controls="panel-stage" @click="stageTab = 'suggestions'">
-            Sugestões
+            Acervo
           </button>
         </div>
         <div id="list-sticky-head"></div>
