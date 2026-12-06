@@ -128,7 +128,7 @@ function add(v: LibraryVideo) {
 
 <style scoped>
 .lib { display: flex; flex-direction: column; gap: 10px; }
-.filters { display: flex; flex-direction: column; gap: 10px; padding: 0 2px 10px; }
+.filters { display: flex; flex-direction: column; gap: 10px; padding: 0 2px 10px; container-type: inline-size; }
 /* Mobile: busca em cima, seletor segmentado na largura toda com rótulos por extenso */
 .bar { display: flex; flex-direction: column; gap: 8px; }
 .search { min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-strong); font-size: var(--fs-body); }
@@ -147,8 +147,10 @@ function add(v: LibraryVideo) {
 .mode:focus-visible { outline: 2px solid var(--text-dim); outline-offset: -2px; }
 .mode .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mode svg { flex: none; }
-/* Desktop: busca e seletor na mesma linha; só ícones, rótulo vira tooltip ancorado à direita (não corta na borda) */
+/* Desktop com lista larga: busca e seletor na mesma linha; só ícones, rótulo vira tooltip ancorado
+   à direita (não corta na borda). Com a lista estreita, fica empilhado com rótulos para a busca caber. */
 @media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+@container (min-width: 440px) {
   .bar { flex-direction: row; align-items: stretch; }
   .search { flex: 1; }
   .seg { flex: none; }
@@ -161,6 +163,7 @@ function add(v: LibraryVideo) {
     transition: opacity .12s, transform .12s;
   }
   .mode:hover::after, .mode:focus-visible::after { opacity: 1; transform: translateY(0); transition-delay: .25s; }
+}
 }
 @media (prefers-reduced-motion: reduce) { .mode, .mode::after { transition: none; } }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
