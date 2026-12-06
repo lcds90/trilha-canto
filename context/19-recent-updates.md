@@ -3,7 +3,7 @@
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
 ## Biblioteca de vídeos por etapa (2026-12-06)
-- Nova coleção `ytLibrary/{videoId}` (o videoId é a chave, então não há duplicatas), biblioteca dentro da guia Acervo (antiga Sugestões) (chips Hoje / Esta etapa / ★ Favoritos) com busca sem acento e favoritos, moderação de vídeos da comunidade no `CuratorPanel` e filtro anti-repetição de 30 dias na geração diária. Ver contexto 25.
+- Nova coleção `ytLibrary/{videoId}` (o videoId é a chave, então não há duplicatas), biblioteca dentro da guia Acervo (antiga Sugestões) (seletor Sugestões | ★ Favoritos | Biblioteca + switch "Todas as etapas") com busca sem acento e favoritos, moderação de vídeos da comunidade no `CuratorPanel` e filtro anti-repetição de 30 dias na geração diária. Ver contexto 25.
 
 ## Anotações editáveis no painel com salvamento automático (2026-12-05)
 - `CardDetail.vue`: o painel `notes` usa `RichTextEditor variant="inline"` com rascunho local; `useDebouncedSave` (`src/composables/useDebouncedSave.ts`, 1,2s) grava via `routineStore.updateExercise` uma vez quando a digitação para, e faz `flush` em `focusout`, troca de card, `visibilitychange` (hidden), `pagehide` e `onUnmounted`. Texto igual ao salvo não grava.

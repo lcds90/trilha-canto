@@ -31,13 +31,17 @@ const query = ref('')
 let t: ReturnType<typeof setTimeout> | undefined
 watch(input, v => { clearTimeout(t); t = setTimeout(() => (query.value = v), 150) })
 const onlyStage = ref(true)
-const onlyFav = ref(false)
+type Mode = 'today' | 'favorites' | 'library'
+const MODES: { id: Mode; label: string }[] = [
+  { id: 'today', label: 'Sugestões' }, { id: 'favorites', label: 'Favoritos' }, { id: 'library', label: 'Biblioteca' },
+]
+const mode = ref<Mode>('today')
+const today = computed(() => mode.value === 'today')
+const onlyFav = computed(() => mode.value === 'favorites')
 const watching = ref<string | null>(null)
-const today = ref(true)
-// Buscar ou filtrar favoritos sai do "Hoje" e vai para a biblioteca
-watch(input, v => { if (v.trim()) today.value = false })
-watch(onlyFav, v => { if (v) today.value = false })
-function showToday() { today.value = true; input.value = ''; query.value = ''; onlyFav.value = false }
+// Buscar a partir de "Sugestões" vai para a Biblioteca; voltar para "Sugestões" limpa a busca
+watch(input, v => { if (v.trim() && mode.value === 'today') mode.value = 'library' })
+watch(mode, m => { if (m === 'today') { input.value = ''; query.value = '' } })
 
 const results = computed(() => searchLibrary(lib.value, {
   query: query.value,
@@ -67,13 +71,19 @@ function add(v: LibraryVideo) {
     <Teleport defer to="#list-sticky-head">
       <div class="filters">
         <input v-model="input" type="search" class="search" placeholder="Buscar por título, canal ou etapa" aria-label="Buscar na biblioteca" />
-        <div class="chips">
-          <button type="button" class="chip" :class="{ on: today }" :aria-pressed="today" @click="today ? (today = false) : showToday()">Hoje</button>
-          <button v-if="!today" type="button" class="chip" :class="{ on: onlyStage }" :aria-pressed="onlyStage" @click="onlyStage = !onlyStage">
-            {{ onlyStage ? 'Esta etapa' : 'Todas as etapas' }}
-          </button>
-          <button type="button" class="chip" :class="{ on: onlyFav }" :aria-pressed="onlyFav" @click="onlyFav = !onlyFav">★ Favoritos</button>
-          <span v-if="!today" class="count">{{ results.length }} {{ results.length === 1 ? 'vídeo' : 'vídeos' }}</span>
+        <div class="chips" role="radiogroup" aria-label="O que mostrar">
+          <button
+            v-for="m in MODES" :key="m.id" type="button" role="radio" class="chip" :class="{ on: mode === m.id }"
+            :aria-checked="mode === m.id" @click="mode = m.id"
+          ><template v-if="m.id === 'favorites'">★ </template>{{ m.label }}</button>
+        </div>
+        <div v-if="!today" class="sub">
+          <label class="switch">
+            <input v-model="onlyStage" type="checkbox" role="switch" :true-value="false" :false-value="true" />
+            <span class="track" aria-hidden="true"><span class="knob" /></span>
+            Todas as etapas
+          </label>
+          <span class="count">{{ results.length }} {{ results.length === 1 ? 'vídeo' : 'vídeos' }}</span>
         </div>
       </div>
     </Teleport>
@@ -103,7 +113,7 @@ function add(v: LibraryVideo) {
     </ul>
     <div v-else-if="!today" class="empty">
       <template v-if="!ready">Carregando a biblioteca…</template>
-      <template v-else-if="query || onlyFav">Nada encontrado. Tente outras palavras ou "Todas as etapas".</template>
+      <template v-else-if="query || onlyFav">{{ onlyFav && !query ? 'Nenhum favorito ainda. Toque na ★ de um vídeo para guardar aqui.' : 'Nada encontrado. Tente outras palavras ou ligue "Todas as etapas".' }}</template>
       <template v-else>Nenhum vídeo ainda — as sugestões diárias vão enchendo a biblioteca.</template>
     </div>
     <p v-if="!today && results.length > shown.length" class="more">Mostrando {{ shown.length }} de {{ results.length }} · refine a busca</p>
@@ -119,7 +129,16 @@ function add(v: LibraryVideo) {
 .chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .chip { min-height: 36px; padding: 0 12px; border-radius: 999px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .chip.on { border-color: var(--accent); color: var(--accent); }
-.count { margin-left: auto; font-size: var(--fs-caption); color: var(--text-muted); }
+.sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.track { position: relative; width: 38px; height: 22px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); transition: background .2s, border-color .2s; }
+.knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-dim); transition: transform .2s, background .2s; }
+.switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
+.switch input:checked + .track .knob { transform: translateX(16px); background: var(--on-accent); }
+.switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .track, .knob { transition: none; } }
+.count { font-size: var(--fs-caption); color: var(--text-muted); }
 ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; align-items: start; }
 .item { padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); display: flex; flex-direction: column; gap: 10px; }
 .thumb { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 16/9; background: var(--surface-2); }
