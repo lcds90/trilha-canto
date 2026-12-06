@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
+import FullscreenNav from '@/components/FullscreenNav.vue'
 import { useMetronomeStore } from '@/stores/metronome'
 import type { MetronomeSoundType } from '@/types'
 
-const router = useRouter()
 // Store global: o metrônomo continua tocando ao entrar/sair desta tela
 const metronome = useMetronomeStore()
 
@@ -33,12 +32,7 @@ function pickSound(v: MetronomeSoundType) {
 
 <template>
   <main class="metro-fs" :class="{ live: metronome.isPlaying }">
-    <header class="top">
-      <button type="button" class="back" aria-label="Voltar às lições" @click="router.push('/')">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-      </button>
-      <h1>Metrônomo</h1>
-    </header>
+    <FullscreenNav title="Metrônomo" />
 
     <!-- Momento autoral: cada batida acende o pulso do compasso e dá um toque no número -->
     <section class="hero">
@@ -117,10 +111,6 @@ function pickSound(v: MetronomeSoundType) {
   animation: view-in .32s cubic-bezier(.16, 1, .3, 1);
 }
 @keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
-.top { display: flex; align-items: center; gap: 10px; }
-.top h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 700; color: var(--text-strong); }
-.back { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); display: grid; place-items: center; cursor: pointer; transition: background .15s, transform .1s; }
-.back:hover { background: var(--surface-2); }
 
 .hero { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 24px 14px; border-radius: 16px; background: var(--surface-0); border: 1px solid var(--line-3); transition: border-color .32s; }
 .live .hero { border-color: var(--line-strong); }
@@ -144,7 +134,7 @@ function pickSound(v: MetronomeSoundType) {
 /* TAP: o único botão invertido do sistema */
 .tap { min-height: 52px; padding: 0 22px; border-radius: 14px; border: 0; background: var(--inverse-bg); color: var(--inverse-fg); font-family: var(--font-display); font-weight: 700; letter-spacing: .04em; cursor: pointer; transition: opacity .15s, transform .1s; }
 .tap:hover { opacity: .9; }
-.back:active, .step:active, .play:active, .tap:active { transform: scale(.98); }
+.step:active, .play:active, .tap:active { transform: scale(.98); }
 .settings { display: grid; gap: 16px; padding: 16px; border-radius: 16px; background: var(--surface-0); border: 1px solid var(--line-3); }
 .field { display: flex; flex-direction: column; gap: 8px; }
 .flabel { font-size: var(--fs-caption); color: var(--text-muted); display: flex; justify-content: space-between; }
@@ -199,6 +189,10 @@ input[type=range] { width: 100%; accent-color: var(--text-soft); min-height: 32p
   .dot.on { animation: none; }
   .bpm-num { animation-name: bpm-fade; }
   @keyframes bpm-fade { from { opacity: .5; } }
-  .back:active, .step:active, .play:active, .tap:active, .seg button:active, .timer-reset:active { transform: none; }
+  .step:active, .play:active, .tap:active, .seg button:active, .timer-reset:active { transform: none; }
+}
+/* Rodapé fixo (FullscreenNav) no mobile: o fim do conteúdo não fica escondido atrás dele */
+@media (max-width: 900px) {
+  .metro-fs { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
 }
 </style>
