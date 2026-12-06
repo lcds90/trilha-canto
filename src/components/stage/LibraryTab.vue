@@ -108,7 +108,7 @@ function add(v: LibraryVideo) {
           <button
             type="button" class="btn-ghost fav" :class="{ on: favorites.has(v.videoId) }" :aria-pressed="favorites.has(v.videoId)"
             :aria-label="favorites.has(v.videoId) ? 'Remover dos favoritos' : 'Favoritar'" @click="toggleFavorite(v.videoId, !favorites.has(v.videoId))"
-          >★</button>
+          ><svg width="18" height="18" viewBox="0 0 24 24" :fill="favorites.has(v.videoId) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg></button>
           <button v-if="inRoutine.has(v.videoId)" type="button" class="btn-ghost" disabled>Já na rotina</button>
           <button v-else type="button" class="btn-add" @click="add(v)">Adicionar à etapa</button>
         </div>
@@ -116,7 +116,7 @@ function add(v: LibraryVideo) {
     </ul>
     <div v-else-if="!today" class="empty">
       <template v-if="!ready">Carregando a biblioteca…</template>
-      <template v-else-if="query || onlyFav">{{ onlyFav && !query ? 'Nenhum favorito ainda. Toque na ★ de um vídeo para guardar aqui.' : 'Nada encontrado. Tente outras palavras ou ligue "Todas as etapas".' }}</template>
+      <template v-else-if="query || onlyFav">{{ onlyFav && !query ? 'Nenhum favorito ainda. Toque na estrela de um vídeo para guardar aqui.' : 'Nada encontrado. Tente outras palavras ou ligue "Todas as etapas".' }}</template>
       <template v-else>Nenhum vídeo ainda — as sugestões diárias vão enchendo a biblioteca.</template>
     </div>
     <p v-if="!today && results.length > shown.length" class="more">Mostrando {{ shown.length }} de {{ results.length }} · refine a busca</p>
@@ -128,7 +128,8 @@ function add(v: LibraryVideo) {
 .lib { display: flex; flex-direction: column; gap: 10px; }
 .filters { display: flex; flex-direction: column; gap: 8px; padding: 0 2px 8px; }
 .search { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-strong); font-size: var(--fs-body); }
-.search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.search:focus-visible { outline: 2px solid var(--text-dim); outline-offset: 1px; }
+.search::placeholder { color: var(--text-muted); }
 .chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .chip { min-height: 36px; padding: 0 12px; border-radius: 999px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .chip { display: inline-flex; align-items: center; gap: 6px; }
@@ -150,15 +151,17 @@ function add(v: LibraryVideo) {
   .mode:hover::after, .mode:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .25s; }
 }
 @media (prefers-reduced-motion: reduce) { .mode::after { transition: none; } }
-.chip.on { border-color: var(--accent); color: var(--accent); }
+/* Seleção neutra: amarelo fica para a etapa ativa e a ação principal (One Light Rule) */
+.chip.on { background: var(--surface-2); border-color: var(--text-dim); color: var(--text-strong); }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .track { position: relative; width: 38px; height: 22px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); transition: background .2s, border-color .2s; }
 .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-dim); transition: transform .2s, background .2s; }
-.switch input:checked + .track { background: var(--accent); border-color: var(--accent); }
-.switch input:checked + .track .knob { transform: translateX(16px); background: var(--on-accent); }
-.switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+.switch input:checked + .track { background: var(--text-strong); border-color: var(--text-strong); }
+.switch input:checked + .track .knob { transform: translateX(16px); background: var(--surface-2); }
+.switch:has(input:checked) { color: var(--text-strong); }
+.switch input:focus-visible + .track { outline: 2px solid var(--text-dim); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .track, .knob { transition: none; } }
 .count { font-size: var(--fs-caption); color: var(--text-muted); }
 ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; align-items: start; }
@@ -173,10 +176,10 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 .pending { width: fit-content; margin-top: 4px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text-muted); font-size: var(--fs-caption); }
 .actions { display: flex; gap: 6px; }
 .actions button { flex: 1; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: var(--fs-label); }
-.actions .fav { flex: 0 0 44px; font-size: 18px; }
+.actions .fav { flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; }
 .btn-ghost { background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); }
 .btn-ghost:disabled { opacity: .6; }
-.fav.on { color: #ffe500; border-color: #ffe500; }
+.fav.on { color: var(--text-strong); border-color: var(--text-dim); background: var(--surface-2); }
 .btn-add { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
 .empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
 .more { text-align: center; font-size: var(--fs-caption); color: var(--text-muted); }

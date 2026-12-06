@@ -91,7 +91,7 @@ function add(v: SuggestedVideo) {
           <button
             type="button" class="btn-ghost fav" :class="{ on: favorites.has(v.videoId) }" :aria-pressed="favorites.has(v.videoId)"
             :aria-label="favorites.has(v.videoId) ? 'Remover dos favoritos' : 'Favoritar'" @click="toggleFavorite(v.videoId, !favorites.has(v.videoId))"
-          >★</button>
+          ><svg width="18" height="18" viewBox="0 0 24 24" :fill="favorites.has(v.videoId) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg></button>
           <button v-if="inRoutine.has(v.videoId)" type="button" class="btn-ghost" disabled>Já na rotina</button>
           <button v-else type="button" class="btn-add" @click="add(v)">Adicionar à etapa</button>
         </div>
@@ -137,8 +137,8 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 .actions button { flex: 1; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: var(--fs-label); }
 .btn-ghost { background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); }
 .btn-ghost:disabled { opacity: .6; }
-.actions .fav { flex: 0 0 44px; font-size: 18px; }
-.fav.on { color: #ffe500; border-color: #ffe500; }
+.actions .fav { flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; }
+.fav.on { color: var(--text-strong); border-color: var(--text-dim); background: var(--surface-2); }
 .btn-add { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
 .empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
 .toast { font-size: var(--fs-label); color: var(--ok); }
