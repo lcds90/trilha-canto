@@ -12,6 +12,8 @@ Spec: `docs/superpowers/specs/2026-12-06-biblioteca-videos-design.md` · Plano: 
 - **Moderação:** aba "Vídeos" do `CuratorPanel` (admin) para aprovar, rejeitar ou mudar as etapas (`moderateVideo`) e "Importar histórico" (`backfillFromDaily`, que também roda sozinho uma vez na primeira sessão do admin com a biblioteca vazia).
 - **UI:** guia **Acervo** (antiga "Sugestões") do `StageView` renderiza `LibraryTab.vue`: seletor **Sugestões** (padrão, as do dia via `SuggestionsTab` embutido) | **★ Favoritos** | **Biblioteca** (acervo acumulado); em Favoritos/Biblioteca, switch "Todas as etapas" abaixo (desligado = só a etapa atual). Buscar a partir de Sugestões vai para Biblioteca. Botões com ícone SVG; cada item tem assistir, adicionar à rotina, e até 60 resultados por vez. ★ também aparece no `SuggestionsTab`.
 
+- **Layout do cabeçalho** (container query em `.filters`): o seletor é segmentado. Com a lista a partir de 440px num dispositivo com mouse, fica na mesma linha da busca, só com ícones e tooltip ancorado à direita. Mais estreito, fica empilhado com rótulos, e abaixo de 360px só o selecionado mostra o rótulo. O switch "Todas as etapas" tem um tooltip que cita a etapa atual e muda conforme o estado. "Adicionar à rotina" é neutro (One Light Rule).
+
 ## Busca (`src/lib/librarySearch.ts`)
 `norm()`: NFD sem diacríticos, minúsculas, pontuação vira espaço. Todos os termos precisam casar, em qualquer ordem, como **prefixo de palavra** do título (peso 3), do canal (2) ou do nome da etapa (1). Desempate: favorito, depois `timesSuggested`. Com a consulta vazia, ordena por `updatedAt` desc. `pending` só aparece para o admin; `rejected` nunca aparece.
 
