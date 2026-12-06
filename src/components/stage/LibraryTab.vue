@@ -73,12 +73,14 @@ function add(v: LibraryVideo) {
   <section class="lib" aria-label="Biblioteca de vídeos">
     <Teleport defer to="#list-sticky-head">
       <div class="filters">
+        <div class="bar">
         <input v-model="input" type="search" class="search" placeholder="Buscar por título, canal ou etapa" aria-label="Buscar na biblioteca" />
-        <div class="chips" role="radiogroup" aria-label="O que mostrar">
+        <div class="seg" role="radiogroup" aria-label="O que mostrar">
           <button
-            v-for="m in MODES" :key="m.id" type="button" role="radio" class="chip mode" :class="{ on: mode === m.id }"
+            v-for="m in MODES" :key="m.id" type="button" role="radio" class="mode" :class="{ on: mode === m.id }"
             :aria-checked="mode === m.id" :aria-label="m.label" :data-tip="m.label" @click="mode = m.id"
           ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path :d="m.icon" /></svg><span class="lbl">{{ m.label }}</span></button>
+        </div>
         </div>
         <div v-if="!today" class="sub">
           <label class="switch">
@@ -126,33 +128,41 @@ function add(v: LibraryVideo) {
 
 <style scoped>
 .lib { display: flex; flex-direction: column; gap: 10px; }
-.filters { display: flex; flex-direction: column; gap: 8px; padding: 0 2px 8px; }
-.search { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-strong); font-size: var(--fs-body); }
+.filters { display: flex; flex-direction: column; gap: 10px; padding: 0 2px 10px; }
+/* Mobile: busca em cima, seletor segmentado na largura toda com rótulos por extenso */
+.bar { display: flex; flex-direction: column; gap: 8px; }
+.search { min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-strong); font-size: var(--fs-body); }
 .search:focus-visible { outline: 2px solid var(--text-dim); outline-offset: 1px; }
 .search::placeholder { color: var(--text-muted); }
-.chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.chip { min-height: 36px; padding: 0 12px; border-radius: 999px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
-.chip { display: inline-flex; align-items: center; gap: 6px; }
-/* Mobile: rótulo por extenso, os três dividem a largura do box */
-.mode { position: relative; flex: 1 1 0; min-width: 0; justify-content: center; }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); }
+.mode {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 10px; border: 0; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: transparent; color: var(--text-dim); font-size: var(--fs-label); font-weight: 600;
+  transition: background .15s, color .15s;
+}
+.mode:hover { color: var(--text-strong); }
+/* Seleção neutra: amarelo fica para a etapa ativa e a ação principal (One Light Rule) */
+.mode.on { background: var(--surface-2); color: var(--text-strong); }
+.mode:focus-visible { outline: 2px solid var(--text-dim); outline-offset: -2px; }
 .mode .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mode svg { flex: none; }
-/* Desktop: só o ícone, rótulo vira tooltip (mesmo padrão do CardList) */
+/* Desktop: busca e seletor na mesma linha; só ícones, rótulo vira tooltip ancorado à direita (não corta na borda) */
 @media (hover: hover) and (pointer: fine) and (min-width: 641px) {
-  .mode { flex: 0 0 auto; width: 40px; height: 36px; padding: 0; }
+  .bar { flex-direction: row; align-items: stretch; }
+  .search { flex: 1; }
+  .seg { flex: none; }
+  .mode { flex: 0 0 auto; width: 40px; padding: 0; }
   .mode .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .mode:not(.on):hover { border-color: var(--text-dim); color: var(--text-strong); }
   .mode::after {
-    content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translate(-50%, -4px);
+    content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: -3px; transform: translateY(-4px);
     padding: 5px 8px; border-radius: 6px; background: #0F0F24; border: 1px solid var(--line-2); color: var(--text-strong);
     font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 20;
     transition: opacity .12s, transform .12s;
   }
-  .mode:hover::after, .mode:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .25s; }
+  .mode:hover::after, .mode:focus-visible::after { opacity: 1; transform: translateY(0); transition-delay: .25s; }
 }
-@media (prefers-reduced-motion: reduce) { .mode::after { transition: none; } }
-/* Seleção neutra: amarelo fica para a etapa ativa e a ação principal (One Light Rule) */
-.chip.on { background: var(--surface-2); border-color: var(--text-dim); color: var(--text-strong); }
+@media (prefers-reduced-motion: reduce) { .mode, .mode::after { transition: none; } }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
