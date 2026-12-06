@@ -32,8 +32,11 @@ let t: ReturnType<typeof setTimeout> | undefined
 watch(input, v => { clearTimeout(t); t = setTimeout(() => (query.value = v), 150) })
 const onlyStage = ref(true)
 type Mode = 'today' | 'favorites' | 'library'
-const MODES: { id: Mode; label: string }[] = [
-  { id: 'today', label: 'Sugestões' }, { id: 'favorites', label: 'Favoritos' }, { id: 'library', label: 'Biblioteca' },
+// Ícones em path SVG (24×24, traço): brilho, estrela, livros
+const MODES: { id: Mode; label: string; icon: string }[] = [
+  { id: 'today', label: 'Sugestões', icon: 'M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z' },
+  { id: 'favorites', label: 'Favoritos', icon: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z' },
+  { id: 'library', label: 'Biblioteca', icon: 'M4 4h4v16H4zM10 4h4v16h-4zM15.5 5.2l3.9-1 3.6 14.6-3.9 1z' },
 ]
 const mode = ref<Mode>('today')
 const today = computed(() => mode.value === 'today')
@@ -75,7 +78,7 @@ function add(v: LibraryVideo) {
           <button
             v-for="m in MODES" :key="m.id" type="button" role="radio" class="chip" :class="{ on: mode === m.id }"
             :aria-checked="mode === m.id" @click="mode = m.id"
-          ><template v-if="m.id === 'favorites'">★ </template>{{ m.label }}</button>
+          ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path :d="m.icon" /></svg>{{ m.label }}</button>
         </div>
         <div v-if="!today" class="sub">
           <label class="switch">
@@ -128,6 +131,7 @@ function add(v: LibraryVideo) {
 .search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .chip { min-height: 36px; padding: 0 12px; border-radius: 999px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
+.chip { display: inline-flex; align-items: center; gap: 6px; }
 .chip.on { border-color: var(--accent); color: var(--accent); }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
