@@ -7,6 +7,8 @@ import { useStreakStore } from '@/stores/streak'
 import { ARPEGGIO_PATTERNS, CUSTOM_MAX_NOTES, CUSTOM_PATTERN_ID, buildArpeggio } from '@/lib/arpeggios'
 import { VOICE_PARTS, voiceNoteInfos, type VoicePart } from '@/lib/notes'
 import { loadTunerPrefs, saveTunerPrefs } from '@/lib/tunerPrefs'
+import { useMicDevices } from '@/composables/useMicDevices'
+import MicSelect from '@/components/tuner/MicSelect.vue'
 import StreakTrackedNote from '@/components/tuner/StreakTrackedNote.vue'
 
 // Naipe: o mesmo do afinador em tela cheia (preferência compartilhada)
@@ -55,6 +57,7 @@ function setHold(v: number): void {
 }
 
 // 2. Rastreador de Afinação Web Audio API + Pitchfinder (YIN)
+const mic = useMicDevices()
 const {
   isListening,
   permissionError,
@@ -77,7 +80,10 @@ const {
   targetFrequency,
   initialVolumeThreshold: 0.015,
   holdSeconds,
+  deviceId: mic.selectedId,
 })
+// Com a permissão concedida, os nomes reais dos microfones ficam disponíveis
+watch(isListening, on => { if (on) void mic.refresh() })
 
 // Presets rápidos da tessitura de Barítono (G2 a E4)
 /** Oitava da nota atual (G2–E4 → 2, 3 ou 4) e as notas naturais dela dentro da tessitura. */
@@ -338,6 +344,7 @@ onUnmounted(() => {
         <li><strong>Barra de progresso:</strong> em "Ouvir a nota" e "Nota contínua" enche enquanto você sustenta a nota afinada; no "Arpejo" conta as notas da sequência cantadas na ordem. Ao chegar a 100% ela comemora e recomeça. É só um apoio para o vídeo: concluir o card continua sendo pelo exercício.</li>
       </ul>
       <h4 class="help-title">Ajustes do microfone</h4>
+      <MicSelect v-model="mic.selectedId.value" :options="mic.options.value" class="mic-pick" />
       <div class="noise-gate-footer">
       <p class="settings-hint">Se o afinador reage a barulho do ambiente, mova para a direita. Se não percebe sua voz, mova para a esquerda: a voz precisa passar da linha branca.</p>
       <div class="noise-gate-top">
@@ -630,6 +637,7 @@ onUnmounted(() => {
 
 /* ============ Topo: ajuda + atalho do microfone ============ */
 .tuner-top { position: relative; }
+.mic-pick { margin-bottom: 10px; }
 .tuner-help > summary { padding-right: 116px; }
 .mic-quick {
   position: absolute; top: 6px; right: 6px; height: 32px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px;

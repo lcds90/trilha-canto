@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePitchTracker } from '@/composables/usePitchTracker'
+import { useMicDevices } from '@/composables/useMicDevices'
+import MicSelect from '@/components/tuner/MicSelect.vue'
 import { useInstrument, type InstrumentKind } from '@/composables/useInstrument'
 import { useMidiInput } from '@/composables/useMidiInput'
 import { useTunerTarget } from '@/composables/useTunerTarget'
@@ -89,10 +91,13 @@ const midiLabel = computed(() => {
 })
 
 // ============ AFINADOR ============
+const mic = useMicDevices()
 const {
   isListening, permissionError, detectedFrequency, detectedNoteName, centsOff, clampedCents,
   isAboveNoiseGate, accuracyStatus, feedbackColor, inTuneStreakPercent, toggleListening, stopListening,
-} = usePitchTracker({ targetFrequency })
+} = usePitchTracker({ targetFrequency, deviceId: mic.selectedId })
+// Com a permissão concedida, os nomes reais dos microfones ficam disponíveis
+watch(isListening, on => { if (on) void mic.refresh() })
 // Ponteiro em transform (0–100% da régua), sem animar propriedade de layout
 const pointer = computed(() => clampedCents.value + 50)
 const inTune = computed(() => isListening.value && accuracyStatus.value === 'in-tune')
@@ -150,6 +155,7 @@ onUnmounted(() => {
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /><path v-if="isListening" d="M3 3l18 18" /></svg>
           {{ isListening ? 'Parar microfone' : 'Ativar microfone' }}
         </button>
+        <MicSelect v-model="mic.selectedId.value" :options="mic.options.value" />
         <span class="hint">Use fone de ouvido para o afinador ouvir só a sua voz</span>
       </div>
       <p v-if="permissionError" class="err">{{ permissionError }}</p>
