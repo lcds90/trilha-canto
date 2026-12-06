@@ -76,9 +76,9 @@ function add(v: LibraryVideo) {
         <input v-model="input" type="search" class="search" placeholder="Buscar por título, canal ou etapa" aria-label="Buscar na biblioteca" />
         <div class="chips" role="radiogroup" aria-label="O que mostrar">
           <button
-            v-for="m in MODES" :key="m.id" type="button" role="radio" class="chip" :class="{ on: mode === m.id }"
-            :aria-checked="mode === m.id" @click="mode = m.id"
-          ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path :d="m.icon" /></svg>{{ m.label }}</button>
+            v-for="m in MODES" :key="m.id" type="button" role="radio" class="chip mode" :class="{ on: mode === m.id }"
+            :aria-checked="mode === m.id" :aria-label="m.label" :data-tip="m.label" @click="mode = m.id"
+          ><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path :d="m.icon" /></svg><span class="lbl">{{ m.label }}</span></button>
         </div>
         <div v-if="!today" class="sub">
           <label class="switch">
@@ -132,6 +132,24 @@ function add(v: LibraryVideo) {
 .chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .chip { min-height: 36px; padding: 0 12px; border-radius: 999px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .chip { display: inline-flex; align-items: center; gap: 6px; }
+/* Mobile: rótulo por extenso, os três dividem a largura do box */
+.mode { position: relative; flex: 1 1 0; min-width: 0; justify-content: center; }
+.mode .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mode svg { flex: none; }
+/* Desktop: só o ícone, rótulo vira tooltip (mesmo padrão do CardList) */
+@media (hover: hover) and (pointer: fine) and (min-width: 641px) {
+  .mode { flex: 0 0 auto; width: 40px; height: 36px; padding: 0; }
+  .mode .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mode:not(.on):hover { border-color: var(--text-dim); color: var(--text-strong); }
+  .mode::after {
+    content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translate(-50%, -4px);
+    padding: 5px 8px; border-radius: 6px; background: #0F0F24; border: 1px solid var(--line-2); color: var(--text-strong);
+    font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 20;
+    transition: opacity .12s, transform .12s;
+  }
+  .mode:hover::after, .mode:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .25s; }
+}
+@media (prefers-reduced-motion: reduce) { .mode::after { transition: none; } }
 .chip.on { border-color: var(--accent); color: var(--accent); }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
