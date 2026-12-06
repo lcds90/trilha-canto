@@ -46,7 +46,7 @@ function add(v: SuggestedVideo) {
     name: v.title,
     media: [{ id: `media-${Date.now()}-v`, type: 'video', url: `https://www.youtube.com/watch?v=${v.videoId}`, duration: v.duration || undefined }],
   })
-  added.value = `"${v.title}" adicionado à etapa`
+  added.value = `"${v.title}" adicionado à rotina`
   setTimeout(() => (added.value = ''), 3000)
 }
 </script>
@@ -93,7 +93,7 @@ function add(v: SuggestedVideo) {
             :aria-label="favorites.has(v.videoId) ? 'Remover dos favoritos' : 'Favoritar'" @click="toggleFavorite(v.videoId, !favorites.has(v.videoId))"
           ><svg width="18" height="18" viewBox="0 0 24 24" :fill="favorites.has(v.videoId) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg></button>
           <button v-if="inRoutine.has(v.videoId)" type="button" class="btn-ghost" disabled>Já na rotina</button>
-          <button v-else type="button" class="btn-add" @click="add(v)">Adicionar à etapa</button>
+          <button v-else type="button" class="btn-add" @click="add(v)">Adicionar à rotina</button>
         </div>
       </li>
     </ul>
