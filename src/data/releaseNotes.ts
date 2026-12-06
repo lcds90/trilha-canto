@@ -13,6 +13,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.2.0',
+    date: '2026-12-06',
+    items: [
+      'No celular, ao tocar em Praticar a tela vai direto para o vídeo do exercício.',
+      'No celular, Afinador e Metrônomo ganharam uma barra fixa embaixo com o nome da tela e o botão "Lições" para voltar.',
+      'Escolha qual microfone o afinador usa (por exemplo, um microfone USB ou do fone). A escolha fica salva no aparelho e, se o microfone for desconectado, volta ao padrão.',
+    ],
+  },
+  {
     version: '2.1.0',
     date: '2026-12-06',
     items: [
