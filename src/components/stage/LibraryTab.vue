@@ -46,6 +46,10 @@ const watching = ref<string | null>(null)
 watch(input, v => { if (v.trim() && mode.value === 'today') mode.value = 'library' })
 watch(mode, m => { if (m === 'today') { input.value = ''; query.value = '' } })
 
+const stageName = computed(() => node.value?.title ?? 'esta etapa')
+const allStagesTip = computed(() => onlyStage.value
+  ? `Incluir vídeos das outras etapas, não só de ${stageName.value}`
+  : `Mostrando todas as etapas. Desligue para ver só ${stageName.value}`)
 const results = computed(() => searchLibrary(lib.value, {
   query: query.value,
   stage: onlyStage.value ? node.value?.id ?? null : null,
@@ -83,8 +87,8 @@ function add(v: LibraryVideo) {
         </div>
         </div>
         <div v-if="!today" class="sub">
-          <label class="switch">
-            <input v-model="onlyStage" type="checkbox" role="switch" :true-value="false" :false-value="true" />
+          <label class="switch" :data-tip="allStagesTip">
+            <input v-model="onlyStage" type="checkbox" role="switch" :aria-description="allStagesTip" :true-value="false" :false-value="true" />
             <span class="track" aria-hidden="true"><span class="knob" /></span>
             Todas as etapas
           </label>
@@ -185,7 +189,18 @@ function add(v: LibraryVideo) {
     .mode:first-child:not(.on):focus-visible::after, .mode:last-child:not(.on):focus-visible::after { transform: translateY(0); }
   }
 }
-@media (prefers-reduced-motion: reduce) { .mode, .mode::after { transition: none; } }
+/* Tooltip do switch: explica o que muda, citando a etapa atual */
+.switch { position: relative; }
+@media (hover: hover) and (pointer: fine) {
+  .switch::after {
+    content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 0; transform: translateY(-4px);
+    width: max-content; max-width: min(280px, 90cqi); padding: 6px 9px; border-radius: 6px; background: #0F0F24; border: 1px solid var(--line-2);
+    color: var(--text-strong); font-size: var(--fs-caption); font-weight: 500; line-height: 1.35; white-space: normal;
+    pointer-events: none; opacity: 0; z-index: 20; transition: opacity .12s, transform .12s;
+  }
+  .switch:hover::after, .switch:focus-within::after { opacity: 1; transform: translateY(0); transition-delay: .35s; }
+}
+@media (prefers-reduced-motion: reduce) { .mode, .mode::after, .switch::after { transition: none; } }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
