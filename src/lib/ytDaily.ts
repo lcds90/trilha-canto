@@ -5,6 +5,8 @@ import { getChannelUploads, getVideos, hasYouTubeKey } from '@/lib/youtube'
 import { fallbackDaily, pickCandidates, quotaDay, sanitizeDaily, type CandidateVideo, type SuggestedVideo } from '@/lib/ytPure'
 import { getSettings, type Channel } from '@/lib/ytCuration'
 import { useAIUsageStore } from '@/stores/aiUsage'
+import { filterCandidates, type LibraryVideo } from '@/lib/libraryPure'
+import { recordSuggestions } from '@/lib/ytLibrary'
 
 /**
  * Sugestões diárias por etapa (`ytDaily/{dia}`), geradas uma vez por dia para TODOS:
@@ -80,6 +82,8 @@ export async function ensureDaily(
   stages: { id: string; title: string }[],
   channels: Channel[],
   force = false,
+  /** histórico da biblioteca e vídeos já na rotina: evitam repetir sugestões */
+  ctx: { lib: Record<string, LibraryVideo>; inRoutine: Set<string> } = { lib: {}, inRoutine: new Set() },
 ): Promise<'built' | 'skipped' | 'failed'> {
   const active = channels.filter(c => c.active && c.sections.length)
   if (!hasYouTubeKey || !auth.currentUser || !active.length) return 'skipped'
@@ -107,7 +111,7 @@ export async function ensureDaily(
     const all: CandidateVideo[] = videos
       .filter(v => v.status === 'ok')
       .map(v => ({ videoId: v.videoId, title: v.title, channel: v.channel, channelId: v.channelId, duration: v.duration, embeddable: v.embeddable }))
-    const candidates = pickCandidates(all, await recentIds(day))
+    const candidates = pickCandidates(filterCandidates(all, ctx.lib, ctx.inRoutine, Date.now()), await recentIds(day))
     if (!candidates.length) throw new Error('sem candidatos')
 
     const stageChannels = stages.map(s => ({
@@ -126,6 +130,7 @@ export async function ensureDaily(
     if (!Object.keys(sections).length) sections = fallbackDaily(candidates, stageChannels, perStage)
     if (!Object.keys(sections).length) throw new Error('sem sugestões')
     await setDoc(ref, { status: 'ready', claimedBy: auth.currentUser.uid, claimedAt: Date.now(), builtAt: Date.now(), sections, channelsSig: sig } satisfies DailyDoc)
+    await recordSuggestions(sections, ctx.lib).catch(err => console.warn('Biblioteca não atualizada:', err))
     return 'built'
   } catch (err) {
     console.warn('Falha ao gerar sugestões diárias:', err)

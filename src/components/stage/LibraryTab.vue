@@ -1,0 +1,132 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { usePlayerStore } from '@/stores/player'
+import { useRoutineStore } from '@/stores/routine'
+import { useVideoLibrary } from '@/composables/useVideoLibrary'
+import { searchLibrary } from '@/lib/librarySearch'
+import { toggleFavorite } from '@/lib/ytLibrary'
+import { existingVideoIds } from '@/lib/playlistImport'
+import { formatTime } from '@/lib/media'
+import { isAdmin } from '@/lib/ytCuration'
+import YouTubePlayer from '@/components/YouTubePlayer.vue'
+import type { LibraryVideo } from '@/lib/libraryPure'
+
+/** Guia "Biblioteca" da etapa: todos os vídeos já sugeridos/aprovados, com busca sem acento e favoritos. */
+
+const playerStore = usePlayerStore()
+const routineStore = useRoutineStore()
+const { lib, favorites, ready } = useVideoLibrary()
+const admin = isAdmin()
+
+const node = computed(() => playerStore.activeNode)
+const inRoutine = computed(() => existingVideoIds(routineStore.nodes))
+const stageTitles = computed(() => Object.fromEntries(routineStore.nodes.map(n => [n.id, n.title])))
+
+const input = ref('')
+const query = ref('')
+let t: ReturnType<typeof setTimeout> | undefined
+watch(input, v => { clearTimeout(t); t = setTimeout(() => (query.value = v), 150) })
+const onlyStage = ref(true)
+const onlyFav = ref(false)
+const watching = ref<string | null>(null)
+
+const results = computed(() => searchLibrary(lib.value, {
+  query: query.value,
+  stage: onlyStage.value ? node.value?.id ?? null : null,
+  favoritesOnly: onlyFav.value,
+  favorites: favorites.value,
+  includePending: admin,
+  stageTitles: stageTitles.value,
+}))
+const shown = computed(() => results.value.slice(0, 60))
+
+const added = ref('')
+function add(v: LibraryVideo) {
+  if (!node.value) return
+  routineStore.createCard(node.value.id, {
+    kind: 'video',
+    name: v.title,
+    media: [{ id: `media-${Date.now()}-v`, type: 'video', url: `https://www.youtube.com/watch?v=${v.videoId}`, duration: v.duration || undefined }],
+  })
+  added.value = `"${v.title}" adicionado à etapa`
+  setTimeout(() => (added.value = ''), 3000)
+}
+</script>
+
+<template>
+  <section class="lib" aria-label="Biblioteca de vídeos">
+    <Teleport defer to="#list-sticky-head">
+      <div class="filters">
+        <input v-model="input" type="search" class="search" placeholder="Buscar por título, canal ou etapa" aria-label="Buscar na biblioteca" />
+        <div class="chips">
+          <button type="button" class="chip" :class="{ on: onlyStage }" :aria-pressed="onlyStage" @click="onlyStage = !onlyStage">
+            {{ onlyStage ? 'Esta etapa' : 'Todas as etapas' }}
+          </button>
+          <button type="button" class="chip" :class="{ on: onlyFav }" :aria-pressed="onlyFav" @click="onlyFav = !onlyFav">★ Favoritos</button>
+          <span class="count">{{ results.length }} {{ results.length === 1 ? 'vídeo' : 'vídeos' }}</span>
+        </div>
+      </div>
+    </Teleport>
+    <ul v-if="shown.length">
+      <li v-for="v in shown" :key="v.videoId" class="item">
+        <div v-if="watching === v.videoId" class="player"><YouTubePlayer :video-id="v.videoId" autoplay /></div>
+        <button v-else type="button" class="thumb" :aria-label="`Assistir ${v.title}`" @click="watching = v.videoId">
+          <img :src="v.thumb || `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`" alt="" loading="lazy" referrerpolicy="no-referrer" />
+          <span v-if="v.duration" class="dur">{{ formatTime(v.duration) }}</span>
+        </button>
+        <div class="txt">
+          <strong>{{ v.title }}</strong>
+          <small>{{ v.channel }}<template v-if="!onlyStage"> · {{ v.stages.map(s => stageTitles[s] ?? s).join(', ') }}</template></small>
+          <span v-if="v.status === 'pending'" class="pending">pendente</span>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn-ghost" @click="watching = watching === v.videoId ? null : v.videoId">{{ watching === v.videoId ? 'Fechar' : 'Assistir' }}</button>
+          <button
+            type="button" class="btn-ghost fav" :class="{ on: favorites.has(v.videoId) }" :aria-pressed="favorites.has(v.videoId)"
+            :aria-label="favorites.has(v.videoId) ? 'Remover dos favoritos' : 'Favoritar'" @click="toggleFavorite(v.videoId, !favorites.has(v.videoId))"
+          >★</button>
+          <button v-if="inRoutine.has(v.videoId)" type="button" class="btn-ghost" disabled>Já na rotina</button>
+          <button v-else type="button" class="btn-add" @click="add(v)">Adicionar à etapa</button>
+        </div>
+      </li>
+    </ul>
+    <div v-else class="empty">
+      <template v-if="!ready">Carregando a biblioteca…</template>
+      <template v-else-if="query || onlyFav">Nada encontrado. Tente outras palavras ou "Todas as etapas".</template>
+      <template v-else>Nenhum vídeo ainda — as sugestões diárias vão enchendo a biblioteca.</template>
+    </div>
+    <p v-if="results.length > shown.length" class="more">Mostrando {{ shown.length }} de {{ results.length }} · refine a busca</p>
+    <p v-if="added" class="toast" role="status">{{ added }}</p>
+  </section>
+</template>
+
+<style scoped>
+.lib { display: flex; flex-direction: column; gap: 10px; }
+.filters { display: flex; flex-direction: column; gap: 8px; padding: 0 2px 8px; }
+.search { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-strong); font-size: var(--fs-body); }
+.search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.chip { min-height: 36px; padding: 0 12px; border-radius: 999px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
+.chip.on { border-color: var(--accent); color: var(--accent); }
+.count { margin-left: auto; font-size: var(--fs-caption); color: var(--text-muted); }
+ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; align-items: start; }
+.item { padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); display: flex; flex-direction: column; gap: 10px; }
+.thumb { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 16/9; background: var(--surface-2); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dur { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(0, 0, 0, .75); color: #fff; font-size: var(--fs-caption); font-weight: 600; }
+.player { aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; }
+.txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.txt strong { color: var(--text-strong); font-size: var(--fs-body); line-height: 1.3; }
+.txt small { color: var(--text-dim); font-size: var(--fs-caption); }
+.pending { width: fit-content; margin-top: 4px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text-muted); font-size: var(--fs-caption); }
+.actions { display: flex; gap: 6px; }
+.actions button { flex: 1; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: var(--fs-label); }
+.actions .fav { flex: 0 0 44px; font-size: 18px; }
+.btn-ghost { background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); }
+.btn-ghost:disabled { opacity: .6; }
+.fav.on { color: #ffe500; border-color: #ffe500; }
+.btn-add { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
+.empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
+.more { text-align: center; font-size: var(--fs-caption); color: var(--text-muted); }
+.toast { font-size: var(--fs-label); color: var(--ok); }
+</style>

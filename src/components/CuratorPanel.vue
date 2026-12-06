@@ -9,6 +9,10 @@ import { hasYouTubeKey, resolveChannel } from '@/lib/youtube'
 import { quotaUsed } from '@/lib/ytQuota'
 import { MAX_PER_STAGE, MIN_PER_STAGE, QUOTA_CAP, clampPerStage } from '@/lib/ytPure'
 import { ensureDaily } from '@/lib/ytDaily'
+import { useVideoLibrary } from '@/composables/useVideoLibrary'
+import { backfillFromDaily, moderateVideo } from '@/lib/ytLibrary'
+import { existingVideoIds } from '@/lib/playlistImport'
+import { formatTime } from '@/lib/media'
 
 /**
  * Curadoria de canais do YouTube que alimentam as sugestões diárias.
@@ -24,7 +28,24 @@ const stages = computed(() => routineStore.nodes.map(n => ({ id: n.id, title: n.
 
 const channels = ref<Channel[]>([])
 const suggestions = ref<ChannelSuggestion[]>([])
-const tab = ref<'channels' | 'suggestions'>('channels')
+const tab = ref<'channels' | 'suggestions' | 'videos'>('channels')
+const library = useVideoLibrary()
+const pendingVideos = computed(() => Object.values(library.lib.value).filter(v => v.status === 'pending').sort((a, b) => a.createdAt - b.createdAt))
+function moderate(id: string, status: 'approved' | 'rejected', stages?: string[]) {
+  return run(async () => { await moderateVideo(id, status, stages); await library.sync() }, status === 'approved' ? 'Vídeo aprovado na biblioteca.' : 'Vídeo rejeitado.')
+}
+function toggleVideoStage(id: string, current: string[], stage: string) {
+  const next = current.includes(stage) ? current.filter(x => x !== stage) : [...current, stage]
+  if (!next.length) return
+  return run(async () => { await moderateVideo(id, 'pending', next); await library.sync() }, 'Etapas atualizadas.')
+}
+function importHistory() {
+  return run(async () => {
+    const n = await backfillFromDaily(library.lib.value)
+    await library.sync()
+    info.value = `${n} vídeos do histórico importados para a biblioteca.`
+  }, '')
+}
 const error = ref('')
 const info = ref('')
 const busy = ref(false)
@@ -117,7 +138,7 @@ function reject(s: ChannelSuggestion) {
 
 function regenerate() {
   return run(async () => {
-    const r = await ensureDaily(stages.value, channels.value, true)
+    const r = await ensureDaily(stages.value, channels.value, true, { lib: library.lib.value, inRoutine: existingVideoIds(routineStore.nodes) })
     quota.value = await quotaUsed().catch(() => quota.value)
     if (r !== 'built') throw new Error('Não foi possível gerar agora (sem cota, sem IA ou sem vídeos novos). As sugestões anteriores continuam.')
   }, 'Sugestões de hoje regeradas.')
@@ -191,6 +212,9 @@ function sendSuggestion() {
           <button type="button" role="tab" :aria-selected="tab === 'suggestions'" @click="tab = 'suggestions'">
             Sugestões<span v-if="suggestions.length" class="badge">{{ suggestions.length }}</span>
           </button>
+          <button type="button" role="tab" :aria-selected="tab === 'videos'" @click="tab = 'videos'">
+            Vídeos<span v-if="pendingVideos.length" class="badge">{{ pendingVideos.length }}</span>
+          </button>
         </div>
 
         <template v-if="tab === 'channels'">
@@ -226,6 +250,30 @@ function sendSuggestion() {
             <li v-if="!channels.length" class="empty">Nenhum canal na curadoria ainda.</li>
           </ul>
         </template>
+
+        <ul v-else-if="tab === 'videos'" class="list">
+          <li class="item">
+            <div class="grow"><strong>Biblioteca</strong><small> · {{ Object.keys(library.lib.value).length }} vídeos</small></div>
+            <button type="button" class="btn-ghost" :disabled="busy" @click="importHistory">Importar histórico</button>
+          </li>
+          <li v-for="v in pendingVideos" :key="v.videoId" class="item col">
+            <div>
+              <a :href="`https://www.youtube.com/watch?v=${v.videoId}`" target="_blank" rel="noopener">{{ v.title || v.videoId }}</a>
+              <small> · {{ v.channel }}<template v-if="v.duration"> · {{ formatTime(v.duration) }}</template></small>
+            </div>
+            <div class="chips">
+              <button
+                v-for="st in stages" :key="st.id" type="button" class="chip" :class="{ on: v.stages.includes(st.id) }"
+                :aria-pressed="v.stages.includes(st.id)" :disabled="busy" @click="toggleVideoStage(v.videoId, v.stages, st.id)"
+              >{{ st.title }}</button>
+            </div>
+            <div class="row-actions">
+              <button type="button" class="btn-primary" :disabled="busy" @click="moderate(v.videoId, 'approved')">Aprovar</button>
+              <button type="button" class="btn-ghost" :disabled="busy" @click="moderate(v.videoId, 'rejected')">Rejeitar</button>
+            </div>
+          </li>
+          <li v-if="!pendingVideos.length" class="empty">Nenhum vídeo da comunidade aguardando.</li>
+        </ul>
 
         <ul v-else class="list">
           <li v-for="s in suggestions" :key="s.id" class="item col">

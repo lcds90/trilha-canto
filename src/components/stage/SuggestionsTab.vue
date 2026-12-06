@@ -8,6 +8,8 @@ import { formatTime } from '@/lib/media'
 import YouTubePlayer from '@/components/YouTubePlayer.vue'
 import type { SuggestedVideo } from '@/lib/ytPure'
 import { watchChannels, type Channel } from '@/lib/ytCuration'
+import { useVideoLibrary } from '@/composables/useVideoLibrary'
+import { toggleFavorite } from '@/lib/ytLibrary'
 
 /** Guia "Sugestões" da etapa: vídeos do dia escolhidos entre os canais curados. */
 
@@ -20,6 +22,7 @@ const list = computed<SuggestedVideo[]>(() => (node.value && daily.value?.sectio
 const freshCount = computed(() => (daily.value && !daily.value.stale ? list.value.length : 0))
 const inRoutine = computed(() => existingVideoIds(routineStore.nodes))
 const watching = ref<string | null>(null)
+const { favorites } = useVideoLibrary()
 
 // Canais da curadoria desta etapa (recolhível; estado lembrado)
 const channels = ref<Channel[]>([])
@@ -85,6 +88,10 @@ function add(v: SuggestedVideo) {
         </div>
         <div class="actions">
           <button type="button" class="btn-ghost" @click="watching = watching === v.videoId ? null : v.videoId">{{ watching === v.videoId ? 'Fechar' : 'Assistir' }}</button>
+          <button
+            type="button" class="btn-ghost fav" :class="{ on: favorites.has(v.videoId) }" :aria-pressed="favorites.has(v.videoId)"
+            :aria-label="favorites.has(v.videoId) ? 'Remover dos favoritos' : 'Favoritar'" @click="toggleFavorite(v.videoId, !favorites.has(v.videoId))"
+          >★</button>
           <button v-if="inRoutine.has(v.videoId)" type="button" class="btn-ghost" disabled>Já na rotina</button>
           <button v-else type="button" class="btn-add" @click="add(v)">Adicionar à etapa</button>
         </div>
@@ -130,6 +137,8 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 .actions button { flex: 1; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: var(--fs-label); }
 .btn-ghost { background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); }
 .btn-ghost:disabled { opacity: .6; }
+.actions .fav { flex: 0 0 44px; font-size: 18px; }
+.fav.on { color: #ffe500; border-color: #ffe500; }
 .btn-add { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
 .empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
 .toast { font-size: var(--fs-label); color: var(--ok); }

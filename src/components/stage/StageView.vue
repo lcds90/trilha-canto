@@ -10,6 +10,7 @@ import DailyAdvice from '@/components/DailyAdvice.vue'
 import VocalizePitchModule from '@/components/VocalizePitchModule.vue'
 import CardList from './CardList.vue'
 import SuggestionsTab from './SuggestionsTab.vue'
+import LibraryTab from './LibraryTab.vue'
 import { useDailySuggestions } from '@/composables/useDailySuggestions'
 import CardDetail from './CardDetail.vue'
 import CardForm from './CardForm.vue'
@@ -35,11 +36,14 @@ function practiceFromBar(ev: MouseEvent) {
 
 const node = computed(() => playerStore.activeNode)
 
-// Guias "Rotina" | "Sugestões" do painel da etapa (última escolha lembrada)
+// Guias "Rotina" | "Sugestões" | "Biblioteca" do painel da etapa (última escolha lembrada)
 const { daily } = useDailySuggestions()
-const stageTab = ref<'routine' | 'suggestions'>(localStorage.getItem('stage-tab') === 'suggestions' ? 'suggestions' : 'routine')
+type StageTab = 'routine' | 'suggestions' | 'library'
+const savedTab = localStorage.getItem('stage-tab')
+const stageTab = ref<StageTab>(savedTab === 'suggestions' || savedTab === 'library' ? savedTab : 'routine')
 watch(stageTab, t => localStorage.setItem('stage-tab', t))
 const showSuggestions = computed(() => stageTab.value === 'suggestions' && !playerStore.routineEditing)
+const showLibrary = computed(() => stageTab.value === 'library' && !playerStore.routineEditing)
 const nodeIndex = computed(() => playerStore.activeNodeIndex ?? 0)
 const nextNode = computed(() => routineStore.nodes[nodeIndex.value + 1] ?? null)
 const prevNodeItem = computed(() => routineStore.nodes[nodeIndex.value - 1] ?? null)
@@ -353,15 +357,17 @@ const TUNER_STAGES = ['vocalizes', 'pratica']
              O cabeçalho do CardList é teleportado para #list-sticky-head. -->
         <div class="list-sticky">
         <div v-if="!playerStore.routineEditing" class="stage-tabs" role="tablist" aria-label="Conteúdo da etapa">
-          <button id="tab-routine" type="button" role="tab" :aria-selected="!showSuggestions" aria-controls="panel-stage" @click="stageTab = 'routine'">Rotina</button>
+          <button id="tab-routine" type="button" role="tab" :aria-selected="!showSuggestions && !showLibrary" aria-controls="panel-stage" @click="stageTab = 'routine'">Rotina</button>
           <button id="tab-sugg" type="button" role="tab" :aria-selected="showSuggestions" aria-controls="panel-stage" @click="stageTab = 'suggestions'">
             Sugestões
           </button>
+          <button id="tab-lib" type="button" role="tab" :aria-selected="showLibrary" aria-controls="panel-stage" @click="stageTab = 'library'">Biblioteca</button>
         </div>
         <div id="list-sticky-head"></div>
         </div>
-        <div id="panel-stage" role="tabpanel" :aria-labelledby="showSuggestions ? 'tab-sugg' : 'tab-routine'" class="stage-panel">
+        <div id="panel-stage" role="tabpanel" :aria-labelledby="showSuggestions ? 'tab-sugg' : showLibrary ? 'tab-lib' : 'tab-routine'" class="stage-panel">
           <SuggestionsTab v-if="showSuggestions" />
+          <LibraryTab v-else-if="showLibrary" />
           <template v-else>
             <CardList @completed="onCardCompleted" />
           </template>
