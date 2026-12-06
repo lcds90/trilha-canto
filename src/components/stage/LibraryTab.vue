@@ -165,6 +165,26 @@ function add(v: LibraryVideo) {
   .mode:hover::after, .mode:focus-visible::after { opacity: 1; transform: translateY(0); transition-delay: .25s; }
 }
 }
+/* Lista muito estreita: só o selecionado mostra o rótulo; os outros viram ícone (com tooltip no desktop) */
+@container (max-width: 359px) {
+  .mode:not(.on) { flex: 0 0 44px; padding: 0; }
+  .mode:not(.on) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  @media (hover: hover) and (pointer: fine) {
+    .mode:not(.on)::after {
+      content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translate(-50%, -4px);
+      padding: 5px 8px; border-radius: 6px; background: #0F0F24; border: 1px solid var(--line-2); color: var(--text-strong);
+      font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 20;
+      transition: opacity .12s, transform .12s;
+    }
+    /* Ancora nas bordas para o tooltip não sair do painel */
+    .mode:first-child:not(.on)::after { left: -3px; transform: translateY(-4px); }
+    .mode:last-child:not(.on)::after { left: auto; right: -3px; transform: translateY(-4px); }
+    .mode:not(.on):hover::after, .mode:not(.on):focus-visible::after { opacity: 1; transition-delay: .25s; }
+    .mode:not(.on):hover::after, .mode:not(.on):focus-visible::after { transform: translate(-50%, 0); }
+    .mode:first-child:not(.on):hover::after, .mode:last-child:not(.on):hover::after,
+    .mode:first-child:not(.on):focus-visible::after, .mode:last-child:not(.on):focus-visible::after { transform: translateY(0); }
+  }
+}
 @media (prefers-reduced-motion: reduce) { .mode, .mode::after { transition: none; } }
 .sub { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .switch { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
