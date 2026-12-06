@@ -193,6 +193,6 @@ input[type=range] { width: 100%; accent-color: var(--text-soft); min-height: 32p
 }
 /* Rodapé fixo (FullscreenNav) no mobile: o fim do conteúdo não fica escondido atrás dele */
 @media (max-width: 900px) {
-  .metro-fs { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .metro-fs { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 </style>

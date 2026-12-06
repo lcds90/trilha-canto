@@ -35,13 +35,20 @@ const router = useRouter()
 .back-txt { display: none; }
 
 @media (max-width: 900px) {
+  /* Rodapé de orientação, não de ação: mais baixo e quieto que a barra de prática */
   .fs-nav {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; flex-wrap: nowrap;
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--surface-0); border-top: 1px solid var(--line);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; flex-wrap: nowrap; gap: 6px;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--surface-0); border-top: 1px solid var(--line);
   }
-  .fs-nav h1 { font-size: var(--fs-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .back { height: 48px; padding: 0 12px 0 8px; }
+  .fs-nav h1 { font-size: var(--fs-lead); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .back {
+    height: 40px; padding: 0 10px 0 4px; border-color: transparent; background: transparent; color: var(--text-muted);
+    font-size: var(--fs-body);
+  }
+  .back:hover, .back:focus-visible { background: var(--surface-2); color: var(--text); }
   .back-txt { display: inline; }
+  /* Divisor fino entre "voltar" e onde a pessoa está */
+  .back::after { content: ''; width: 1px; height: 18px; margin-left: 8px; background: var(--line-2); }
 }
 @media (prefers-reduced-motion: reduce) { .back:active { transform: none; } }
 </style>

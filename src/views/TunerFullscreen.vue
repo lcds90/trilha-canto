@@ -79,7 +79,8 @@ const MODES: { id: TunerMode; label: string; hint: string }[] = [
 }
 /* Rodapé fixo (FullscreenNav) no mobile: o fim do conteúdo não fica escondido atrás dele */
 @media (max-width: 900px) {
-  .tuner-fs { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
-  .modes button { min-height: 44px; padding: 0 12px; }
+  .tuner-fs { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .modes { padding: 2px; }
+  .modes button { min-height: 36px; padding: 0 12px; font-size: var(--fs-body); }
 }
 </style>
