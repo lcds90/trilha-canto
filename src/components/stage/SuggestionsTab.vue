@@ -139,7 +139,8 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 .btn-ghost:disabled { opacity: .6; }
 .actions .fav { flex: 0 0 44px; display: inline-flex; align-items: center; justify-content: center; }
 .fav.on { color: var(--text-strong); border-color: var(--text-dim); background: var(--surface-2); }
-.btn-add { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
+.btn-add { background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-strong); }
+.btn-add:hover { border-color: var(--text-dim); }
 .empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
 .toast { font-size: var(--fs-label); color: var(--ok); }
 </style>
