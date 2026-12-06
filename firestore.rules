@@ -12,6 +12,11 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
+    // Favoritos de vídeos da biblioteca: só o dono
+    match /users/{uid}/favorites/{videoId} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
     // Dica do dia (cache compartilhado gerado pela IA)
     match /daily_advice/{day} {
       allow read, write: if signedIn();
@@ -46,6 +51,25 @@ service cloud.firestore {
     // Caches compartilhados para economizar a cota da API
     match /ytVideos/{videoId} {
       allow read, write: if signedIn();
+    }
+    // Biblioteca de vídeos por etapa (id do doc = videoId, sem duplicatas).
+    // Comunidade cria como pendente; a geração diária (qualquer usuário, como o ytDaily)
+    // cria/atualiza como curada; só o admin modera livremente e apaga.
+    match /ytLibrary/{videoId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.videoId == videoId && (
+        isAdmin()
+        || (request.resource.data.source == 'community'
+            && request.resource.data.status == 'pending'
+            && request.resource.data.addedBy == request.auth.uid)
+        || (request.resource.data.source == 'curated' && request.resource.data.status == 'approved'));
+      allow update: if signedIn() && (isAdmin() || (
+        resource.data.status != 'rejected'
+        && request.resource.data.status != 'rejected'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'timesSuggested', 'lastSuggestedAt', 'updatedAt', 'stages', 'source', 'status',
+          'title', 'channel', 'duration', 'thumb', 'searchText'])));
+      allow delete: if isAdmin();
     }
     match /ytDaily/{day} {
       allow read, write: if signedIn();

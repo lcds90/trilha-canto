@@ -13,6 +13,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.1.0',
+    date: '2026-12-06',
+    items: [
+      'Nova aba Biblioteca em cada etapa: todos os vídeos que já foram sugeridos ficam guardados para você rever.',
+      'Busca na Biblioteca por título, canal ou etapa, com ou sem acento ("respiracao" encontra "Respiração").',
+      'Favorite vídeos com a estrela ★ e filtre só os seus favoritos.',
+      'As sugestões do dia agora evitam repetir vídeos recentes ou que você já tem na rotina.',
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-05',
     items: [
