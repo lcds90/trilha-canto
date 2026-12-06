@@ -1,4 +1,4 @@
-import { ref, computed, onUnmounted, type Ref, type ComputedRef } from 'vue'
+import { ref, computed, onUnmounted, watch, type Ref, type ComputedRef } from 'vue'
 import { YIN, type YinConfig } from 'pitchfinder'
 import type { PitchAccuracyStatus, PitchDirectionHint } from '@/types'
 
@@ -17,6 +17,8 @@ export interface UsePitchTrackerOptions {
   fftSize?: number
   /** Segundos sustentando afinado para a barra chegar a 100% (padrão 3). */
   holdSeconds?: Ref<number> | ComputedRef<number>
+  /** Microfone escolhido (`null` = padrão do sistema). Trocar durante a escuta reinicia a captura. */
+  deviceId?: Ref<string | null>
 }
 
 export interface UsePitchTrackerReturn {
@@ -229,14 +231,23 @@ export function usePitchTracker(options: UsePitchTrackerOptions): UsePitchTracke
     }
 
     try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: false,
-          autoGainControl: false,
-          noiseSuppression: false,
-        },
-        video: false,
-      })
+      const baseAudio: MediaTrackConstraints = {
+        echoCancellation: false,
+        autoGainControl: false,
+        noiseSuppression: false,
+      }
+      const wanted = options.deviceId?.value
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: wanted ? { ...baseAudio, deviceId: { exact: wanted } } : baseAudio,
+          video: false,
+        })
+      } catch (err: unknown) {
+        // Mic escolhido foi desconectado: volta ao padrão do sistema (uma tentativa)
+        const name = (err as { name?: string })?.name
+        if (!wanted || (name !== 'OverconstrainedError' && name !== 'NotFoundError')) throw err
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: baseAudio, video: false })
+      }
 
       const AudioCtxConstructor =
         window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
@@ -269,6 +280,14 @@ export function usePitchTracker(options: UsePitchTrackerOptions): UsePitchTracke
       const errorMessage = err instanceof Error ? err.message : 'Permissão negada'
       permissionError.value = `Não foi possível acessar o microfone (${errorMessage}). Verifique as permissões do navegador.`
     }
+  }
+
+  if (options.deviceId) {
+    watch(options.deviceId, async () => {
+      if (!isListening.value) return
+      stopListening()
+      await startListening()
+    })
   }
 
   function stopListening(): void {

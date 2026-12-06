@@ -31,6 +31,17 @@ const cardPos = computed(() => liveIdx.value.indexOf(playerStore.activeExerciseI
 function practiceFromBar(ev: MouseEvent) {
   togglePractice()
   onPractice(ev)
+  // Ao iniciar (não ao pausar), leva o vídeo do card para o topo da tela
+  if (practicing.value) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const video = document.querySelector<HTMLElement>('[data-practice-video]')
+    if (video) {
+      // O header é sticky e cobre o topo: desconta a altura real dele
+      const header = document.querySelector<HTMLElement>('.app-header')
+      video.style.scrollMarginTop = `${(header?.offsetHeight ?? 0) + 12}px`
+      video.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+    }
+  }
 }
 
 const node = computed(() => playerStore.activeNode)

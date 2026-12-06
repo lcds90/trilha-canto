@@ -87,3 +87,6 @@ Permitir que o aplicativo seja instalado em qualquer dispositivo (Android, iOS, 
 
 ## Cache dos samples de piano (v2.0.0)
 `runtimeCaching` com `CacheFirst` em `/audio/piano/` (cache `piano-samples`, até 40 entradas). Os `.mp3` ficam fora do precache (`globPatterns` não inclui mp3): baixados no primeiro uso do Piano e disponíveis offline depois.
+
+### Rodapé das telas cheias (v2.2.0)
+`FullscreenNav.vue` (Afinador e Metrônomo) vira rodapé fixo em `max-width: 900px`, no estilo da `.mobile-bar` da prática, com "‹ Lições", título da tela e (no Afinador) Livre | Vocalizes. As views reservam `padding-bottom: calc(88px + env(safe-area-inset-bottom))`. Na prática, tocar em Praticar no mobile rola até o vídeo do card, descontando o header sticky.

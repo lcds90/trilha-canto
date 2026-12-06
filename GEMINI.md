@@ -129,6 +129,9 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - **Acesso:** ícones de diapasão e metrônomo no `AppHeader`; `App.vue` troca mapa + etapa pela tela do modo conforme a rota. Independentes de card/lição.
 - **Afinador (`src/views/TunerFullscreen.vue`):** abas Livre (`FreeTuner.vue`) e Vocalizes (o `VocalizePitchModule` do card, com registro na Ofensiva e selo indicando isso). No Livre: naipe selecionável (baixo, barítono, tenor, contralto, mezzo, soprano — `src/lib/notes.ts`), modo "Notas" (grade) ou "Teclado" (`PianoKeyboard.vue`), teclado MIDI via Web MIDI (`useMidiInput.ts`), som Sintetizador ou Piano (`useInstrument.ts`, samples Salamander CC-BY 3.0 em `public/audio/piano/`, cache em runtime). Tecla tocada soa e vira a nota-alvo; microfone segue medindo (dica de fone). No modo Teclado o teclado do computador toca notas (A…;, Z/X oitava) e os atalhos globais ficam desativados, com indicativo no botão de atalhos do header (`useKeyboardCapture.ts`). Preferências em `trilha-canto:tuner-prefs`, com o naipe compartilhado pelo afinador do card.
 - **Metrônomo (`src/views/MetronomeFullscreen.vue`):** BPM grande, pulsos, TAP e `MetronomeWidget`; mesmo store global, não para ao trocar de tela.
+- **Navegação das telas cheias (`FullscreenNav.vue`):** voltar "Lições" + título (+ abas do Afinador). No mobile (≤900px) é um rodapé fixo, para a pessoa sempre saber onde está e voltar.
+- **Escolha de microfone (`useMicDevices.ts`, `lib/micDevice.ts`, `tuner/MicSelect.vue`):** com 2+ microfones aparece o seletor no afinador Livre e nos Vocalizes; escolha salva por aparelho, com volta ao padrão se o mic for desconectado.
+- **Praticar → vídeo (mobile):** iniciar a prática pela barra inferior rola até o vídeo do card.
 
 ### Importar Playlist do YouTube (`PlaylistImportModal.vue`)
 - Item **"Importar playlist"** no menu do avatar (`AppHeader.vue`). O usuário cola o link (`list=`), o app lê até 200 vídeos pela **YouTube Data API v3** (`src/lib/youtube.ts`, chave gratuita `YOUTUBE_API_KEY` restrita por referrer) e classifica tudo nas 5 etapas com **uma** chamada Gemini em JSON estruturado (`classifyPlaylist` em `src/lib/ai.ts`, respeitando `aiUsageStore`).
@@ -199,7 +202,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
     ├── types/index.ts
     ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades)
     ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useInstrument.ts, useMidiInput.ts, useTunerTarget.ts
+    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useMicDevices.ts, useInstrument.ts, useMidiInput.ts, useTunerTarget.ts
     ├── views/TunerFullscreen.vue, MetronomeFullscreen.vue   # Modos em tela cheia
     ├── components/tuner/PianoKeyboard.vue, VoicePartPicker.vue
     ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakHistoryModal.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue

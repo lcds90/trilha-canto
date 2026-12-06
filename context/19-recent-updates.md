@@ -2,6 +2,11 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Praticar → vídeo, footer fixo nas telas cheias e escolha de microfone (2026-12-06, v2.2.0)
+- `StageView.practiceFromBar`: ao **iniciar** a prática, rola até `[data-practice-video]` (`.video-box` do `CardDetail`), com `scrollMarginTop` = altura do `.app-header` sticky + 12px; `prefers-reduced-motion` → scroll instantâneo.
+- `src/components/FullscreenNav.vue`: voltar ("Lições") + título + slot. Desktop = header; ≤900px = rodapé fixo (estilo `.mobile-bar`, `safe-area-inset-bottom`). Usado por `TunerFullscreen` (slot com Livre | Vocalizes) e `MetronomeFullscreen`; as views ganham `padding-bottom` no mobile.
+- Microfone: `src/lib/micDevice.ts` (puro: `toMicOptions`, `resolveDeviceId`), `useMicDevices.ts` (lista + `devicechange` + `localStorage['mic-device-id']`, por aparelho), `usePitchTracker({ deviceId })` com `deviceId: { exact }` e fallback ao padrão em `OverconstrainedError`/`NotFoundError`; trocar durante a escuta reinicia a captura. `tuner/MicSelect.vue` só aparece com 2+ mics (FreeTuner ao lado do botão do mic; Vocalizes em "Ajustes do microfone").
+
 ## Biblioteca de vídeos por etapa (2026-12-06)
 - Nova coleção `ytLibrary/{videoId}` (o videoId é a chave, então não há duplicatas), biblioteca dentro da guia Acervo (antiga Sugestões) (seletor Sugestões | ★ Favoritos | Biblioteca + switch "Todas as etapas") com busca sem acento e favoritos, moderação de vídeos da comunidade no `CuratorPanel` e filtro anti-repetição de 30 dias na geração diária. Ver contexto 25.
 

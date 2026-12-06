@@ -344,7 +344,7 @@ function collapse(el: Element, done: () => void) {
 
       <!-- CARD DE VÍDEO -->
       <template v-if="isVideo">
-        <div class="video-box">
+        <div class="video-box" data-practice-video>
           <YouTubePlayer
             v-if="videoId"
             :key="videoId"
