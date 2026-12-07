@@ -3,7 +3,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePitchTracker } from '@/composables/usePitchTracker'
 import { useMicDevices } from '@/composables/useMicDevices'
 import MicSelect from '@/components/tuner/MicSelect.vue'
-import { useInstrument, type InstrumentKind } from '@/composables/useInstrument'
+import { useSoundInstrument, type InstrumentKind } from '@/composables/useSoundInstrument'
 import { useMidiInput } from '@/composables/useMidiInput'
 import { useTunerTarget } from '@/composables/useTunerTarget'
 import { useComputerKeyboardPiano } from '@/composables/useComputerKeyboardPiano'
@@ -27,7 +27,7 @@ const { target, targetFrequency, press } = useTunerTarget(gridNotes.value[Math.f
 // Ao trocar de naipe, o alvo vai para o meio da nova faixa
 watch(() => prefs.value.voice, () => press(gridNotes.value[Math.floor(gridNotes.value.length / 2)]!))
 
-const instrument = useInstrument()
+const instrument = useSoundInstrument()
 const pianoError = ref(false)
 
 async function applyInstrument(k: InstrumentKind) {

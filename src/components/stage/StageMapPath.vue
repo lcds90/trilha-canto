@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import gsap from 'gsap'
 import { usePlayerStore } from '@/stores/player'
 import { useMetronomeStore } from '@/stores/metronome'
+import { useTrailsStore } from '@/stores/trails'
 import { useStages, STEP, TOP } from './useStages'
 
 /**
@@ -15,6 +16,7 @@ const playerStore = usePlayerStore()
 const stages = useStages()
 
 const metronomeStore = useMetronomeStore()
+const trails = useTrailsStore()
 
 const W = 240
 
@@ -182,7 +184,7 @@ const STARS = [
       <path v-if="donePath" :d="donePath" stroke="#22C55E" stroke-opacity=".6" stroke-width="3" />
       <path v-if="flowPath" :d="flowPath" stroke="#FACC15" stroke-opacity=".55" stroke-width="3" stroke-dasharray="6 14" class="flow" />
     </svg>
-    <div class="map-title">Sua trilha</div>
+    <div class="map-title">{{ trails.activeTrail?.name ?? 'Sua trilha' }}</div>
     <a
       v-for="st in stages"
       :key="st.id"

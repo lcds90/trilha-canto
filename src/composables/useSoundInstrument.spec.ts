@@ -17,13 +17,13 @@ vi.mock('tone', () => ({
   Sampler: class { constructor() { return h.sampler } },
 }))
 
-import { useInstrument } from './useInstrument'
+import { useSoundInstrument } from './useSoundInstrument'
 
-describe('useInstrument', () => {
+describe('useSoundInstrument', () => {
   beforeEach(() => { vi.clearAllMocks() })
 
   it('sustenta várias notas e solta individualmente', async () => {
-    const inst = useInstrument()
+    const inst = useSoundInstrument()
     await inst.noteOn('C4')
     await inst.noteOn('E4')
     expect(inst.held.value).toEqual(new Set(['C4', 'E4']))
@@ -33,7 +33,7 @@ describe('useInstrument', () => {
   })
 
   it('releaseAll silencia tudo', async () => {
-    const inst = useInstrument()
+    const inst = useSoundInstrument()
     await inst.noteOn('C4')
     inst.releaseAll()
     expect(inst.held.value.size).toBe(0)
@@ -42,20 +42,20 @@ describe('useInstrument', () => {
 
   it('piano indisponível mantém o sintetizador', async () => {
     h.loaded.mockRejectedValueOnce(new Error('offline'))
-    const inst = useInstrument()
+    const inst = useSoundInstrument()
     await expect(inst.setKind('piano')).rejects.toThrow()
     expect(inst.kind.value).toBe('synth')
   })
 
   it('troca para piano quando carrega', async () => {
-    const inst = useInstrument()
+    const inst = useSoundInstrument()
     await inst.setKind('piano')
     expect(inst.kind.value).toBe('piano')
     await inst.noteOn('A3')
     expect(h.sampler.triggerAttack).toHaveBeenCalledWith('A3')
   })
   it('soltar antes do áudio iniciar não deixa a nota presa', async () => {
-    const inst = useInstrument()
+    const inst = useSoundInstrument()
     let resolveStart!: () => void
     h.state.v = 'suspended'
     h.start.mockReturnValueOnce(new Promise<void>(r => { resolveStart = r }))
@@ -70,7 +70,7 @@ describe('useInstrument', () => {
   })
 
   it('nota tocada no synth enquanto o piano carrega é solta no synth', async () => {
-    const inst = useInstrument()
+    const inst = useSoundInstrument()
     let resolveLoad!: () => void
     h.loaded.mockReturnValueOnce(new Promise<void>(r => { resolveLoad = r }))
     const switching = inst.setKind('piano')

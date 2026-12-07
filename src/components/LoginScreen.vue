@@ -29,7 +29,7 @@ const sections = [
         <div class="login-logo" @mouseenter="logoPlay = true" @mouseleave="logoPlay = false">
           <AppLogo :size="64" :play="logoPlay" />
         </div>
-        <h1 class="login-title">Trilha de Prática de Canto</h1>
+        <h1 class="login-title">Trilha de Aprendizado Musical</h1>
         <p class="login-lead">Entre para abrir sua rotina do dia e manter a ofensiva sincronizada entre os aparelhos.</p>
       </header>
 

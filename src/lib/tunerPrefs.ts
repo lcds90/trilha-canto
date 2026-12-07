@@ -1,5 +1,5 @@
 import { VOICE_PARTS, type VoicePart } from './notes'
-import type { InstrumentKind } from '@/composables/useInstrument'
+import type { InstrumentKind } from '@/composables/useSoundInstrument'
 
 export type NotePickerMode = 'grade' | 'teclado'
 /** Tela cheia: afinador livre ou o mesmo exercício guiado do card (vocalizes). */

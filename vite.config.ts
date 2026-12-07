@@ -53,8 +53,8 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'icon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         id: '/',
-        name: 'Trilha de Prática de Canto',
-        short_name: 'Trilha Canto',
+        name: 'Trilha de Aprendizado Musical',
+        short_name: 'Trilha Musical',
         description: 'Rotina interativa de prática vocal com roadmap animado, metrônomo e dicas de IA.',
         lang: 'pt-BR',
         dir: 'ltr',

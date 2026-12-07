@@ -23,7 +23,7 @@ export interface UseInstrumentReturn {
  * Instrumento dos modos em tela cheia: sintetizador (mesmo timbre do card) ou piano em samples.
  * Usa o contexto global do Tone sem nunca fechá-lo; `dispose` descarta só os próprios nós.
  */
-export function useInstrument(): UseInstrumentReturn {
+export function useSoundInstrument(): UseInstrumentReturn {
   const kind = ref<InstrumentKind>('synth')
   const loading = ref(false)
   const held = ref<Set<NoteName>>(new Set())
