@@ -13,6 +13,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.1.1',
+    date: '2026-12-07',
+    items: [
+      'No celular, o seletor de instrumento agora ocupa a tela inteira abaixo do topo, sem a barra de prática por cima.',
+      'O botão Trocar trilha ficou mais claro: com texto no computador e ao lado do instrumento no celular.',
+    ],
+  },
+  {
     version: '3.1.0',
     date: '2026-12-07',
     items: [

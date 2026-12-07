@@ -38,14 +38,25 @@ function onKey(e: KeyboardEvent) {
 // Captura: o seletor tem prioridade sobre os atalhos globais enquanto aberto
 const listEl = ref<HTMLElement | null>(null)
 const activeId = computed(() => side.value ? 'picker-switch' : `picker-opt-${options.value[index.value]?.id}`)
-onMounted(() => { document.addEventListener('keydown', onKey, true); listEl.value?.focus() })
-onUnmounted(() => document.removeEventListener('keydown', onKey, true))
+// Mobile: o seletor ocupa a tela toda abaixo do header (mede a borda inferior do header)
+const headerBottom = ref(0)
+onMounted(() => {
+  headerBottom.value = listEl.value?.closest('header')?.getBoundingClientRect().bottom ?? 0
+  document.addEventListener('keydown', onKey, true)
+  document.documentElement.classList.add('instrument-picker-open')
+  listEl.value?.focus()
+})
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKey, true)
+  document.documentElement.classList.remove('instrument-picker-open')
+})
 
 </script>
 
 <template>
-  <div class="picker-backdrop" @click="emit('close')"></div>
-  <div ref="listEl" tabindex="-1" class="picker" role="listbox" aria-label="Instrumento (→ trocar trilha)" :aria-activedescendant="activeId">
+  <div class="picker-backdrop" :style="{ '--picker-top': `${headerBottom}px` }" @click="emit('close')"></div>
+  <div ref="listEl" :style="{ '--picker-top': `${headerBottom}px` }" tabindex="-1" class="picker" role="listbox" aria-label="Instrumento (→ trocar trilha)" :aria-activedescendant="activeId">
+    <p class="sheet-title" aria-hidden="true">Instrumento</p>
     <div v-for="(o, i) in options" :key="o.id" class="row">
       <button
         :id="`picker-opt-${o.id}`"
@@ -74,7 +85,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey, true))
         @click="emit('trails', o.id)"
       >
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7" /></svg>
-        <span class="switch-txt">Trocar trilha</span>
+        <span class="switch-txt"></span>
       </button>
     </div>
   </div>
@@ -83,31 +94,33 @@ onUnmounted(() => document.removeEventListener('keydown', onKey, true))
 <style scoped>
 .picker-backdrop { position: fixed; inset: 0; z-index: 40; }
 .picker {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 41; min-width: 260px; padding: 6px;
-  background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 14px;
-  backdrop-filter: blur(14px); box-shadow: var(--shadow-pop);
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 41; width: 320px; padding: 6px;
+  background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 14px;
+  box-shadow: var(--shadow-pop);
 }
 .picker:focus { outline: none; }
+.sheet-title { display: none; }
 .opt {
   width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 48px;
   background: transparent; border: 1px solid transparent; border-radius: 10px; color: var(--text-soft); text-align: left;
 }
 .opt .txt { display: flex; flex-direction: column; min-width: 0; }
-.opt small { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt strong { font-size: 15px; }
+.opt small { font-size: 13px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .opt.focus { background: var(--line-2); border-color: var(--line-strong); }
 .row { position: relative; display: flex; align-items: center; }
 .row .opt { flex: 1; min-width: 0; }
-.row:has(.switch) .opt { padding-right: 52px; }
-/* Desktop: botão compacto (só ícone) à direita, com tooltip no hover/foco */
+.row:has(.switch) .opt { padding-right: 104px; }
+/* Desktop: pill "Trocar" com rótulo visível à direita da linha ativa; tooltip dá o detalhe */
 .switch {
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text-soft);
+  height: 34px; padding: 0 12px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text-soft);
   transition: border-color .15s, color .15s;
 }
 .switch:hover, .switch:focus-visible, .switch.focus { color: var(--text-strong); border-color: var(--line-strong); background: var(--line-2); }
 .switch.focus { outline: 2px solid var(--accent-line); outline-offset: 2px; }
-.switch-txt { display: none; }
+.switch-txt::before { content: 'Trocar'; }
 .switch::after {
   content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 8px); white-space: nowrap;
   padding: 6px 10px; border-radius: 8px; background: var(--inverse-bg); border: 0;
@@ -118,15 +131,35 @@ onUnmounted(() => document.removeEventListener('keydown', onKey, true))
 .opt.active, .opt.active svg { color: var(--accent-ink); }
 @media (max-width: 640px) {
   .picker {
-    position: fixed; left: 0; right: 0; bottom: 0; top: auto; border-radius: 18px 18px 0 0;
+    position: fixed; left: 0; right: 0; bottom: 0; top: var(--picker-top, 0px); z-index: 2;
+    width: auto; min-width: 0; border: 0; border-radius: 0; box-shadow: none; overflow-y: auto; background: var(--bg, #080816);
     padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
   }
-  .picker-backdrop { background: rgb(0 0 0 / 0.5); }
-  /* Mobile: sem hover; o botão vira texto por extenso abaixo da opção ativa */
-  .row { flex-direction: column; align-items: stretch; }
+  .picker-backdrop { z-index: 1; top: var(--picker-top, 0px); background: var(--bg, #080816); }
+  .sheet-title {
+    display: block; margin: 8px 4px 12px; font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px; font-weight: 700; color: var(--text-strong);
+  }
+  /* Mobile: lista em linhas largas; "Trocar trilha" vira pill dentro da linha ativa */
+  .row { gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .opt { flex: 1; min-width: 0; min-height: 60px; padding: 10px 12px; font-size: 16px; }
+  .opt small { font-size: 13px; }
+  .opt.focus { background: transparent; border-color: transparent; }
   .row:has(.switch) .opt { padding-right: 12px; }
-  .switch { position: static; transform: none; width: auto; height: 40px; margin: 0 12px 8px 44px; justify-content: flex-start; padding: 0 12px; }
-  .switch-txt { display: inline; font-weight: 600; }
+  .switch {
+    position: static; transform: none; flex: none; width: auto; height: 40px; padding: 0 14px; gap: 8px;
+    border-radius: 999px;
+  }
+  .switch-txt { display: inline; font-weight: 600; white-space: nowrap; }
+  .switch-txt::before { content: 'Trocar trilha'; }
   .switch::after { display: none; }
+}
+</style>
+
+<style>
+/* Mobile: com o seletor aberto, a barra do player (Praticar) some */
+@media (max-width: 640px) {
+  html.instrument-picker-open .mobile-bar { display: none !important; }
 }
 </style>

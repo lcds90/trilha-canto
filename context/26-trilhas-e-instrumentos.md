@@ -26,5 +26,5 @@ O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrument
 - O som de teclado/sintetizador do afinador está em `useSoundInstrument.ts` (antigo `useInstrument.ts`, renomeado para não colidir com o conceito de instrumento da trilha).
 
 ## Trocar trilha no seletor (v3.1.0)
-- `InstrumentPicker.vue` mostra, na linha do instrumento ativo, a ação "Trocar trilha" (ícone + tooltip no desktop; texto por extenso em ≤640px). Teclado: → foca a ação, ← volta, Enter abre `TrailsPage` filtrada (`trailsStore.openTrailsPage`). Lógica pura em `src/lib/instrumentPicker.ts` (`{ type: 'side' }`).
+- `InstrumentPicker.vue` mostra, na linha do instrumento ativo, a ação "Trocar trilha" (pill "Trocar" + tooltip no desktop, menu de 320px com borda `--line-strong` e sem blur; em ≤640px o seletor vira tela cheia abaixo do header — mede a borda do `<header>`, header sobe para z-index 45 via `.picker-open` e a classe `html.instrument-picker-open` esconde a `.mobile-bar` — com título "Instrumento" e pill "Trocar trilha" na linha ativa). Teclado: → foca a ação, ← volta, Enter abre `TrailsPage` filtrada (`trailsStore.openTrailsPage`). Lógica pura em `src/lib/instrumentPicker.ts` (`{ type: 'side' }`).
 - `PlaylistImportModal.vue` permite escolher o instrumento de destino; isso troca o instrumento ativo (os vídeos entram na trilha ativa).

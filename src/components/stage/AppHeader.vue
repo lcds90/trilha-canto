@@ -232,7 +232,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
 </script>
 
 <template>
-  <header class="app-header">
+  <header class="app-header" :class="{ 'picker-open': pickerOpen }">
     <div class="brand" @mouseenter="brandHover = true" @mouseleave="brandHover = false">
       <AppLogo :play="brandHover" :done="playerStore.activeNode?.completed" />
       <span class="greet" v-tooltip="greeting">{{ greeting }}</span>
@@ -419,6 +419,8 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
   background: var(--surface-0);
   z-index: 30;
 }
+/* Seletor de instrumento aberto: header acima da barra do player (z 40) para o seletor cobrir a tela no mobile */
+.app-header.picker-open { z-index: 45; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .brand > :first-child { flex: none; }
 .greet { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-title); }
