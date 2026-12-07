@@ -54,6 +54,7 @@ function onReady(p: YTPlayer) {
   yt = p
   yt.setVolume?.(playerStore.videoVolume)
   const d = Math.round(yt.getDuration?.() || 0)
+  if (d > 0) playerStore.videoDuration = d
   if (d > 0 && video.value && !video.value.duration && node.value && card.value) {
     const list = (card.value.media ?? []).map(m => (m.id === video.value!.id ? { ...m, duration: d } : m))
     routineStore.updateExercise(node.value.id, card.value.id, { media: list })
@@ -67,6 +68,8 @@ function onState(state: number) {
     stopPoll()
     poll = setInterval(() => {
       if (yt?.getCurrentTime) playerStore.videoTime = yt.getCurrentTime()
+      const total = yt?.getDuration?.() ?? 0
+      if (!playerStore.videoDuration && total > 0) playerStore.videoDuration = total
       checkLoop()
     }, 250)
   } else {

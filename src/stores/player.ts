@@ -18,6 +18,8 @@ export const usePlayerStore = defineStore('player', () => {
   const routineEditing = ref(false)
   /** Tempo atual (s) do vídeo do card ativo, atualizado pelo player do YouTube. */
   const videoTime = ref(0)
+  /** Duração real (s) do vídeo do card ativo, lida do player do YouTube (0 = desconhecida). */
+  const videoDuration = ref(0)
   /** Pedido de seek pendente para o player do YouTube (segundos). */
   const seekRequest = ref<{ t: number; n: number } | null>(null)
   function seekTo(t: number) {
@@ -130,6 +132,7 @@ export const usePlayerStore = defineStore('player', () => {
   watch(() => activeExercise.value?.id, () => {
     activeVideoIndex.value = 0
     videoTime.value = 0
+    videoDuration.value = 0
   })
 
   // Retiramos o watch de auto-advance baseado em `.completed` puramente,
@@ -203,6 +206,7 @@ export const usePlayerStore = defineStore('player', () => {
     editingCardId,
     routineEditing,
     videoTime,
+    videoDuration,
     seekRequest,
     seekTo,
     activeNode,

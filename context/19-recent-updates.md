@@ -2,6 +2,11 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Scroll e contagem do Praticar em cards de vídeo (2026-12-06)
+
+- `StageView.vue`: o watcher que rola até o card ativo ao trocar de card ignora a rolagem quando o vídeo (`[data-practice-video]`) está visível na tela — o usuário continua na visão do vídeo.
+- `player.ts`: novo `videoDuration` (duração real lida do YouTube em `CardDetail.vue`, zerada ao trocar de card). `usePractice.timerLabel` mostra a contagem regressiva `duração − videoTime` em cards de vídeo (fallback: duração salva na mídia; depois, timer do metrônomo).
+
 ## Páginas em tela cheia (`FullPage`), tooltips e ajustes da Curadoria (2026-12-06, v2.3.0)
 - `src/components/FullPage.vue`: casca comum (Voltar, Esc, trava de scroll, slots `aside`/`footer`) usada por Ofensiva, Importar playlist, Curadoria e Novidades; foco inicial vai ao Voltar quando `autofocus` não é passado.
 - `src/directives/tooltip.ts`: diretiva de tooltip para botões.

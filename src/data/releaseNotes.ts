@@ -13,6 +13,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.1',
+    date: '2026-12-06',
+    items: [
+      'Trocar de exercício pelas setas enquanto assiste ao vídeo não te leva mais para a lista: a tela continua no vídeo.',
+      'O botão Praticar mostra a contagem regressiva do tempo restante do vídeo.',
+    ],
+  },
+  {
     version: '2.3.0',
     date: '2026-12-06',
     items: [

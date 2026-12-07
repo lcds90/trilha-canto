@@ -189,6 +189,13 @@ watch(
     const card = stageRef.value?.querySelector('.card.selected')
     // Lista recolhida no mobile: nada a rolar, o detalhe do card continua à vista
     if (!card || !card.getClientRects().length) return
+    // Usuário está vendo o vídeo do card: mantém essa visão em vez de pular para a listagem
+    const video = document.querySelector<HTMLElement>('[data-practice-video]')
+    if (video) {
+      const r = video.getBoundingClientRect()
+      const headerH = document.querySelector<HTMLElement>('.app-header')?.offsetHeight ?? 0
+      if (r.height && r.bottom > headerH + r.height / 2 && r.top < window.innerHeight / 2) return
+    }
     const mobile = window.matchMedia('(max-width: 900px)').matches
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     card.scrollIntoView({ block: mobile ? 'center' : 'nearest', behavior: smooth ? 'smooth' : 'auto' })
