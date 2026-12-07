@@ -84,7 +84,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Disposição responsiva que pode ser redimensionada e trocada de lado (Esquerda/Direita)
 - **Cabeçalho Minimalista:** Exibe o título da seção, estatísticas compactas de progresso e barra de progresso ultrafina. Mantém cabeçalho colapsável no topo com Autenticação, instalação PWA, Streak, toggle de voz (🔈 ativa / 🔇 mudo) e Atalhos.
 - **Mídia 16:9:** Área dedicada para vídeos do YouTube e visualização limpa de notas/referências.
-- **Módulo Unificado de Prática (Acima do Player):** Metrônomo e Temporizador integrados em um único card (`MetronomeWidget.vue`) logo acima dos controles de reprodução.
+- **Módulo de Prática (barra do metrônomo):** anel do tempo, BPM −/+, TAP, botão de sincronizar com o vídeo e botão de ajustes, que abre `MetronomeWidget.vue` (lista única de ajustes, sem repetir o que a barra mostra).
 - **Controles de Reprodução Minimalistas:**
   - Linha principal unificada:⏮, ▶/⏸, ⏭ e **Checkbox de Conclusão de Aula** lado a lado (`.complete-toggle-pill`).
   - **Checkbox Junto ao Player:** O usuário marca ou desmarca a conclusão do exercício diretamente na barra de transporte com um clique ou via atalho `C`.
@@ -93,7 +93,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - **Auto-advance:** Avança automaticamente para o próximo exercício ao concluir (via timer ou checkbox).
 
 ### Metrônomo e Temporizador Integrados (Web Audio API & Voice Coach)
-- Localizado acima do player na sidebar (`MetronomeWidget.vue`), unificado em um único card minimalista com botão mestre de reprodução conjunta.
+- `MetronomeWidget.vue` é só o painel de ajustes: Duração (select + reiniciar), Andamento (slider), Compasso e Som (selects), Volume e a chave de tocar com o temporizador.
 - **Painel Central do Card Unificado:**
   - **Lado Esquerdo (Metrônomo):** Mostrador de BPM com steppers (-5, +5), botão de **TAP TEMPO**, slider contínuo de andamento e visualizador de batidas (`● ● ○ ○`).
   - **Lado Direito (Temporizador):** Display digital de contagem regressiva `MM:SS` com steppers rápidos (±15s), chips de presets (30s, 1m, 2m, 3m, 5m, ∞) e barra de progresso suave.
@@ -101,7 +101,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - Configuração do metrônomo para tocar por X tempo com parada automática.
   - **Presets Rápidos:** 30s, 1m, 2m, 3m, 5m ou modo livre (∞), além de steppers finos (±15s).
   - **Display Digital e Progresso:** Exibição clara de contagem regressiva `MM:SS` com barra de progresso dinâmica.
-  - **Sincronização:** Opção de tocar o metrônomo durante a contagem (`⏱️ Sinc`) ou temporizador silencioso.
+  - **Sincronização:** chave "Tocar o metrônomo com o temporizador" (`syncWithMetronome`) e botão de vídeo ao lado do TAP (`syncWithVideo`): ligado, play/pausa do vídeo inicia/pausa o metrônomo; desligado, o anel mostra e controla o temporizador e os ajustes abrem sozinhos.
   - **Conclusão e Avanço Automático:** Ao zerar o tempo X, conclui automaticamente o exercício na rotina e avança para o próximo.
 - **Cadência (metrônomo de prática por card):** cada card pode guardar BPM, compasso, duração, repetições e modo só visual. Ao abrir o card a Cadência é aplicada ao metrônomo; ao sair, o estado anterior do usuário volta. Badge "Cadência" com tooltip explicativo e contador `rep. N/T` na barra de prática; a instrução do card aparece na primeira linha dessa barra, que fica no topo da coluna principal, sem sticky (no mobile, a barra fixa do rodapé mantém só as setas ‹ ›); o fim da última repetição conclui o card e avança. Substitui o antigo "Timer guiado de respiração" (a fase virou a instrução do card). Na lista de cards, a linha secundária mostra a duração do card (`cardDuration` em `src/lib/media.ts`): duração do vídeo ou, sem ela, a Cadência somada. Glossário em `CONTEXT.md`, detalhes em `context/22-store-metronome.md`.
 - **Voz Sintetizada (Voice Coach - Web Speech API pt-BR):**

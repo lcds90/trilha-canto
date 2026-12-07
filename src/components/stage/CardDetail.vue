@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
+import { useMetronomeStore } from '@/stores/metronome'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import { usePanelLayout, type PanelId } from '@/composables/usePanelLayout'
 import YouTubePlayer from '@/components/YouTubePlayer.vue'
@@ -98,6 +99,17 @@ function onEnded() {
     }, 1500)
   }
 }
+
+// Sincronizar com vídeo (opção do metrônomo): play/pausa do vídeo inicia/pausa o metrônomo
+const metronomeStore = useMetronomeStore()
+watch(() => playerStore.isPlaying, playing => {
+  if (!metronomeStore.syncWithVideo || !videoId.value) return
+  if (playing) metronomeStore.startTimer(true)
+  else {
+    metronomeStore.pauseTimer(true)
+    metronomeStore.stop()
+  }
+})
 
 watch(() => playerStore.isPlaying, playing => {
   if (!yt) return

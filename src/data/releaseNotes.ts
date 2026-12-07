@@ -13,6 +13,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.2.0',
+    date: '2026-12-07',
+    items: [
+      'Novo botão ao lado do TAP para sincronizar o metrônomo com o vídeo: ligado, ele inicia e pausa junto com o vídeo.',
+      'Sem sincronizar, o relógio do metrônomo mostra o seu temporizador, e os ajustes abrem sozinhos.',
+      'Os ajustes do metrônomo ficaram mais simples: duração, compasso e som em listas de escolha, sem repetir o que já está na barra.',
+      'Marcar como concluído um card que não é o atual não pula mais para o próximo.',
+    ],
+  },
+  {
     version: '3.1.1',
     date: '2026-12-07',
     items: [

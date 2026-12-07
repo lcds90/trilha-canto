@@ -131,9 +131,10 @@ function burst(ev: MouseEvent | null | undefined, emojis: string[]) {
   }
 }
 
-function onCardCompleted(ev: MouseEvent) {
+function onCardCompleted(ev: MouseEvent, isActive = true) {
   burst(ev, ['✅', '🌟', '👏', '✨'])
-  if (playerStore.autoAdvance) {
+  // Marcar um card que não é o selecionado não deve tirar o usuário do card atual
+  if (playerStore.autoAdvance && isActive) {
     const idx = playerStore.activeExerciseIndex ?? 0
     setTimeout(() => {
       const next = node.value?.exercises.findIndex((e, i) => i > idx && !e.completed && !e.archived) ?? -1

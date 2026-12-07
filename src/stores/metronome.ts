@@ -13,6 +13,7 @@ export const useMetronomeStore = defineStore('metronome', () => {
   const STORAGE_KEY_VOLUME = 'trilha-canto-metronome-volume'
   const STORAGE_KEY_TIMER_DURATION = 'trilha-canto-metronome-timer-duration'
   const STORAGE_KEY_TIMER_SYNC = 'trilha-canto-metronome-timer-sync'
+  const STORAGE_KEY_VIDEO_SYNC = 'trilha-canto-metronome-video-sync'
 
   // ============ INITIAL STATE ============
   const initialBpm = Math.min(260, Math.max(30, parseInt(localStorage.getItem(STORAGE_KEY_BPM) || '100', 10)))
@@ -42,6 +43,8 @@ export const useMetronomeStore = defineStore('metronome', () => {
   const timerRemaining = ref<number>(initialTimerDuration > 0 ? initialTimerDuration : 0)
   const isTimerRunning = ref<boolean>(false)
   const syncWithMetronome = ref<boolean>(initialTimerSync)
+  /** Play/pausa do vídeo do card também inicia/pausa o metrônomo (padrão: desligado). */
+  const syncWithVideo = ref<boolean>(localStorage.getItem(STORAGE_KEY_VIDEO_SYNC) === 'true')
   const timerPresets = [30, 60, 120, 180, 300, 0] // 30s, 1m, 2m, 3m, 5m, Livre (0)
 
   let timerIntervalId: number | null = null
@@ -529,6 +532,11 @@ export const useMetronomeStore = defineStore('metronome', () => {
     localStorage.setItem(STORAGE_KEY_TIMER_SYNC, val.toString())
   }
 
+  function setSyncWithVideo(val: boolean) {
+    syncWithVideo.value = val
+    localStorage.setItem(STORAGE_KEY_VIDEO_SYNC, val.toString())
+  }
+
   // ============ METRONOME SETTERS ============
   function setBpm(val: number) {
     const clamped = Math.min(260, Math.max(30, Math.round(val)))
@@ -606,6 +614,7 @@ export const useMetronomeStore = defineStore('metronome', () => {
     timerRemaining,
     isTimerRunning,
     syncWithMetronome,
+    syncWithVideo,
     timerPresets,
     // Cadência
     timerRepetitions,
@@ -640,6 +649,7 @@ export const useMetronomeStore = defineStore('metronome', () => {
     setTimerDuration,
     adjustTimer,
     setSyncWithMetronome,
+    setSyncWithVideo,
     onTimerFinish,
     removeTimerFinishListener,
     finishTimer

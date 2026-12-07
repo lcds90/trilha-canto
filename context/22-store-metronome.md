@@ -5,7 +5,7 @@ Adiciona suporte nativo a metrônomo acústico/digital para cantores e estudante
 
 ## Arquivos
 - `src/stores/metronome.ts` — Store Pinia com síntese de áudio, temporizador de prática, agendamento lookahead e sincronização.
-- `src/components/MetronomeWidget.vue` — Widget unificado em 1 único card (Metrônomo + Temporizador com botão de controle mestre) posicionado acima do player.
+- `src/components/MetronomeWidget.vue` — Painel de ajustes aberto pela barra (`PracticeToolbar`): Duração (select + reiniciar), Andamento, Compasso e Som (selects), Volume e chave de tocar com o temporizador. Não repete BPM/TAP/tempo/Iniciar da barra.
 - `src/composables/useVoiceCoach.ts` — Composable para avisos de voz sintetizada ("Iniciando" e "Finalizado").
 - `src/types/index.ts` — Tipos `MetronomeSoundType` e `MetronomeConfig`.
 
@@ -25,7 +25,7 @@ Adiciona suporte nativo a metrônomo acústico/digital para cantores e estudante
 - **Presets Rápidos:** Botões para 30s, 1m (60s), 2m (120s), 3m (180s), 5m (300s) e modo Livre (∞ / 0s).
 - **Ajustes Finos:** Botões de incremento e decremento de ±15s para customização ágil.
 - **Display e Progresso:** Formatação `MM:SS` com barra de progresso visual de preenchimento suave.
-- **Sincronização:** Opção `⏱️ Sinc` para ligar/desligar o metrônomo automaticamente junto com o timer ou rodar apenas o timer silencioso.
+- **Sincronização:** chave "Tocar o metrônomo com o temporizador" (`syncWithMetronome`) liga/desliga as batidas junto com o timer.
 - **Conclusão e Avanço:** Ao zerar o temporizador, emite callbacks que concluem o exercício ativo e acionam o auto-avanço na trilha de prática.
 
 ### 2.1 Cadência (metrônomo de prática por card)
@@ -54,7 +54,7 @@ Adiciona suporte nativo a metrônomo acústico/digital para cantores e estudante
   - Presets rápidos: 1 (Livre / sem acento), 2/4, 3/4, 4/4, 6/8.
   - A primeira batida (`currentBeat === 1`) quando `beatsPerMeasure > 1` é tocada com maior intensidade e pitch mais alto (acento musical).
 - **Volume:** Slider de volume master de 0% a 100% com botão de alternância de mute.
-- **Persistência Local:** Salva e recupera automaticamente `bpm`, `beatsPerMeasure`, `soundType`, `volume`, `timerDuration` e `syncWithMetronome` em `localStorage`.
+- **Persistência Local:** Salva e recupera automaticamente `bpm`, `beatsPerMeasure`, `soundType`, `volume`, `timerDuration`, `syncWithMetronome` e `syncWithVideo` em `localStorage`.
 - **Atalhos de Teclado:** Tecla `M` alterna Play/Pause do metrônomo e tecla `T` alterna o temporizador globalmente.
 
 ### 5. Sincronização e Animação no Diagrama (`RoadmapScene.vue`)
@@ -68,3 +68,12 @@ Adiciona suporte nativo a metrônomo acústico/digital para cantores e estudante
 
 ## v3.0.0
 Sem mudança de comportamento; o metrônomo independe da trilha/instrumento ativos.
+
+## Sincronizar com vídeo (`syncWithVideo`)
+- Preferência persistida em `localStorage` (`trilha-canto-metronome-video-sync`), padrão **desligada**; alternada pelo botão de vídeo ao lado do TAP no `PracticeToolbar` (`setSyncWithVideo`).
+- Ligada: em `CardDetail.vue`, um `watch` em `playerStore.isPlaying` (apenas em cards com vídeo) chama `startTimer(true)` no play e `pauseTimer(true)` + `stop()` na pausa/fim do vídeo.
+
+- Desligado em card com vídeo: o anel do `PracticeToolbar` mostra e controla o temporizador (não o tempo do vídeo) e o painel de ajustes abre automaticamente.
+
+## Check na lista e auto-avanço
+`CardList` emite `completed(ev, isActive)`; `StageView.onCardCompleted` só auto-avança quando o card marcado é o selecionado.

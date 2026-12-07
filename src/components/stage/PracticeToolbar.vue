@@ -26,7 +26,22 @@ const showSettings = ref(false)
 // Na edição o CardForm logo abaixo já mostra nome e Instrução
 const card = computed(() => (playerStore.editingCardId ? undefined : playerStore.activeExercise))
 
-const { practicing, timerLabel, togglePractice } = usePractice()
+const { hasVideo, practicing, timerLabel, togglePractice } = usePractice()
+
+// Metrônomo solto do vídeo: o anel mostra e controla o temporizador configurado, não o tempo do vídeo
+const ringFollowsVideo = computed(() => hasVideo.value && metronome.syncWithVideo)
+const ringPracticing = computed(() => (ringFollowsVideo.value || !hasVideo.value ? practicing.value : metronome.isTimerRunning))
+const ringLabel = computed(() => {
+  if (ringFollowsVideo.value || !hasVideo.value) return timerLabel.value
+  return metronome.timerDuration === 0 ? '∞' : metronome.timerRemainingFormatted
+})
+function ringClick(ev: MouseEvent) {
+  if (ringFollowsVideo.value || !hasVideo.value) return practice(ev)
+  metronome.toggleTimer()
+}
+
+// Sem sincronizar com o vídeo, abre os ajustes do metrônomo e temporizador automaticamente
+watch(() => metronome.syncWithVideo, sync => (showSettings.value = !sync), { immediate: true })
 const ringStyle = computed(() => ({
   background: `conic-gradient(var(--accent) ${metronome.timerProgress * 3.6}deg, var(--line-2) 0)`,
 }))
@@ -71,11 +86,11 @@ function saveCadence() {
       type="button"
       class="ring"
       :style="ringStyle"
-      :aria-label="practicing ? 'Pausar prática' : 'Praticar este exercício'"
-      :class="{ running: practicing, pulse }"
-      @click="practice"
+      :aria-label="ringPracticing ? 'Pausar prática' : 'Praticar este exercício'"
+      :class="{ running: ringPracticing, pulse }"
+      @click="ringClick"
     >
-      <span>{{ timerLabel }}</span>
+      <span>{{ ringLabel }}</span>
     </button>
 
     <div v-if="metronome.cadenceActive" class="cadence">
@@ -101,6 +116,17 @@ function saveCadence() {
       </button>
       <button type="button" aria-label="Aumentar BPM" @click="metronome.incrementBpm(1)">+</button>
       <button type="button" class="tap" @click="metronome.tapTempo()">TAP</button>
+      <button
+        type="button"
+        class="vsync"
+        :class="{ on: metronome.syncWithVideo }"
+        :aria-pressed="metronome.syncWithVideo"
+        aria-label="Sincronizar metrônomo com o vídeo"
+        v-tooltip="metronome.syncWithVideo ? 'Sincronizado com o vídeo: inicia e pausa junto' : 'Independente do vídeo'"
+        @click="metronome.setSyncWithVideo(!metronome.syncWithVideo)"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2" /><path d="M17 10l5-3v10l-5-3z" /><path v-if="!metronome.syncWithVideo" d="M2 2l20 20" /></svg>
+      </button>
       <button type="button" class="cfg" :aria-expanded="showSettings" aria-label="Ajustes do metrônomo e timer" @click="showSettings = !showSettings">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></svg>
       </button>
@@ -156,6 +182,8 @@ function saveCadence() {
 .bpm-val.on { border-color: var(--accent); }
 .bpm-val.on strong { color: var(--accent-ink); }
 .bpm .tap { width: auto; padding: 0 12px; background: var(--inverse-bg); border: 0; color: var(--inverse-fg); font-weight: 700; }
+.bpm .vsync { color: var(--text-soft); display: flex; align-items: center; justify-content: center; }
+.bpm .vsync.on { color: var(--accent); border-color: var(--accent); }
 .bpm .cfg { color: var(--text-soft); display: flex; align-items: center; justify-content: center; }
 .practice { flex: 1; min-width: 160px; height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: var(--fs-lead); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .practice:hover { filter: brightness(1.06); }

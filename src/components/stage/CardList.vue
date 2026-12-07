@@ -7,7 +7,7 @@ import { checkVideos, type VideoStatus } from '@/lib/ytCache'
 import type { Exercise } from '@/types'
 import { useUndo } from '@/composables/useUndo'
 
-const emit = defineEmits<{ (e: 'completed', ev: MouseEvent): void }>()
+const emit = defineEmits<{ (e: 'completed', ev: MouseEvent, isActive: boolean): void }>()
 
 const routineStore = useRoutineStore()
 const playerStore = usePlayerStore()
@@ -111,7 +111,8 @@ function toggleDone(c: Exercise, ev: MouseEvent) {
   if (!node.value) return
   const willComplete = !c.completed
   routineStore.toggleExercise(node.value.id, c.id)
-  if (willComplete) emit('completed', ev)
+  // isActive: só o card selecionado dispara o auto-avanço
+  if (willComplete) emit('completed', ev, playerStore.activeExercise?.id === c.id)
 }
 
 function edit(i: number, c: Exercise) {
