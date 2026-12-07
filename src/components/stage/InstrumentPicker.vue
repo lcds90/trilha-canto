@@ -4,6 +4,7 @@ import { INSTRUMENTS } from '@/types'
 import type { Instrument } from '@/types'
 import { useTrailsStore } from '@/stores/trails'
 import { pickActiveTrail } from '@/lib/trails'
+import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 import { pickerKeyAction } from '@/lib/instrumentPicker'
 
 const emit = defineEmits<{ (e: 'close'): void; (e: 'select', i: Instrument): void }>()
@@ -26,19 +27,15 @@ function onKey(e: KeyboardEvent) {
   else emit('close')
 }
 // Captura: o seletor tem prioridade sobre os atalhos globais enquanto aberto
-onMounted(() => document.addEventListener('keydown', onKey, true))
+const listEl = ref<HTMLElement | null>(null)
+onMounted(() => { document.addEventListener('keydown', onKey, true); listEl.value?.focus() })
 onUnmounted(() => document.removeEventListener('keydown', onKey, true))
 
-const ICONS: Record<Instrument, string> = {
-  canto: 'M9 2v8a3 3 0 0 0 6 0V2M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6',
-  violao: 'M20 3l-5 5M14 7l3 3M10.5 10.5a3 3 0 0 1 3 3c0 2-1.5 3-1.5 4.5A4.5 4.5 0 1 1 7 13c1.500 0 2.500-1.500 3.500-2.500z',
-  teoria: 'M9 18V5l12-2v13M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-}
 </script>
 
 <template>
   <div class="picker-backdrop" @click="emit('close')"></div>
-  <div class="picker" role="listbox" aria-label="Instrumento">
+  <div ref="listEl" tabindex="-1" class="picker" role="listbox" aria-label="Instrumento">
     <button
       v-for="(o, i) in options"
       :key="o.id"
@@ -50,7 +47,7 @@ const ICONS: Record<Instrument, string> = {
       @mouseenter="index = i"
       @click="emit('select', o.id)"
     >
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="ICONS[o.id]" /></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[o.id]" /></svg>
       <span class="txt">
         <strong>{{ o.label }}</strong>
         <small>{{ o.trail ? o.trail.name : 'Sem trilha ativa · abrir trilhas' }}</small>
@@ -66,6 +63,7 @@ const ICONS: Record<Instrument, string> = {
   background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 14px;
   backdrop-filter: blur(14px); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5);
 }
+.picker:focus { outline: none; }
 .opt {
   width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 48px;
   background: transparent; border: 1px solid transparent; border-radius: 10px; color: var(--text-soft); text-align: left;

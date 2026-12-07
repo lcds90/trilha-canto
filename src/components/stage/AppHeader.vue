@@ -9,6 +9,7 @@ import { useRoutineStore } from '@/stores/routine'
 import { useTrailsStore } from '@/stores/trails'
 import InstrumentPicker from '@/components/stage/InstrumentPicker.vue'
 import { INSTRUMENTS } from '@/types'
+import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 import type { Instrument } from '@/types'
 import { usePlayerStore } from '@/stores/player'
 import { usePwa } from '@/composables/usePwa'
@@ -46,12 +47,9 @@ const trailsStore = useTrailsStore()
 
 // Seletor de instrumento (atalho I); sem trilha visível → pede a página de trilhas
 const pickerOpen = ref(false)
+const instrumentBtn = ref<HTMLButtonElement | null>(null)
+watch(pickerOpen, (o) => { if (!o) nextTick(() => instrumentBtn.value?.focus()) })
 const instrumentLabel = computed(() => INSTRUMENTS.find(i => i.id === trailsStore.activeInstrument)?.label ?? '')
-const INSTRUMENT_ICON: Record<Instrument, string> = {
-  canto: 'M9 2v8a3 3 0 0 0 6 0V2M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6',
-  violao: 'M20 3l-5 5M14 7l3 3M10.5 10.5a3 3 0 0 1 3 3c0 2-1.5 3-1.5 4.5A4.5 4.5 0 1 1 7 13c1.500 0 2.500-1.500 3.500-2.500z',
-  teoria: 'M9 18V5l12-2v13M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-}
 function chooseInstrument(i: Instrument) {
   pickerOpen.value = false
   if (trailsStore.visibleByInstrument(i).length === 0) { trailsStore.openTrailsPage(i); return }
@@ -197,6 +195,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     ['→', 'Próximo card'],
     ['C', 'Marcar card como feito'],
     ['E', 'Editar card'],
+    ['I', 'Trocar instrumento'],
   ] },
   { title: 'Ferramentas', items: [
     ['M', 'Ligar / desligar metrônomo'],
@@ -274,6 +273,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
 
       <div class="instrument-wrap">
         <button
+          ref="instrumentBtn"
           type="button"
           class="icon-btn instrument-btn"
           :aria-label="`Instrumento: ${instrumentLabel} (I)`"
@@ -282,7 +282,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
           v-tooltip="`Instrumento (I)`"
           @click="pickerOpen = !pickerOpen"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICON[trailsStore.activeInstrument]" /></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[trailsStore.activeInstrument]" /></svg>
           <span class="hide-sm">{{ instrumentLabel }}</span>
         </button>
         <InstrumentPicker v-if="pickerOpen" @close="pickerOpen = false" @select="chooseInstrument" />
