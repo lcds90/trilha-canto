@@ -176,5 +176,5 @@ export interface Trail {
 export const INSTRUMENTS: readonly { id: Instrument; label: string }[] = [
   { id: 'canto', label: 'Canto' },
   { id: 'violao', label: 'Violão' },
-  { id: 'teoria', label: 'Teoria' },
+  { id: 'teoria', label: 'Teoria musical' },
 ]

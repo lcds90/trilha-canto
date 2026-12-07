@@ -22,7 +22,7 @@ describe('trails', () => {
     expect(ids(c).some(i => old.has(i))).toBe(false)
     expect(c.defaultKey).toBeUndefined()
     expect(c.origin).toBe('manual')
-    expect(c.name).toBe('Canto essencial (cópia)')
+    expect(c.name).toBe('Canto Essencial (cópia)')
     expect(c.nodes.every(n => !n.completed && n.exercises.every(e => !e.completed))).toBe(true)
   })
   it('migrateLegacy', () => {

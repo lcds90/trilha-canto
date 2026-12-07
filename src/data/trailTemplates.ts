@@ -142,7 +142,7 @@ export const TEORIA_NODES: RoadmapNode[] = [
 ]
 
 export const TRAIL_TEMPLATES: Record<DefaultTrailKey, { name: string; instrument: Instrument; nodes: RoadmapNode[] }> = {
-  'canto-essencial': { name: 'Canto essencial', instrument: 'canto', nodes: CANTO_NODES },
-  'violao-essencial': { name: 'Violão essencial', instrument: 'violao', nodes: VIOLAO_NODES },
-  'teoria-musical': { name: 'Teoria musical', instrument: 'teoria', nodes: TEORIA_NODES },
+  'canto-essencial': { name: 'Canto Essencial', instrument: 'canto', nodes: CANTO_NODES },
+  'violao-essencial': { name: 'Violão Essencial', instrument: 'violao', nodes: VIOLAO_NODES },
+  'teoria-musical': { name: 'Teoria Musical', instrument: 'teoria', nodes: TEORIA_NODES },
 }
