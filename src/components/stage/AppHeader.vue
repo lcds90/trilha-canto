@@ -18,6 +18,7 @@ import { useTheme, type ThemePreference } from '@/composables/useTheme'
 import StreakHistoryModal from '@/components/StreakHistoryModal.vue'
 import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
 import CuratorPanel from '@/components/CuratorPanel.vue'
+import TrailsPage from '@/components/TrailsPage.vue'
 import ReleaseNotesModal from '@/components/ReleaseNotesModal.vue'
 import { RELEASE_NOTES } from '@/data/releaseNotes'
 
@@ -109,6 +110,19 @@ function openCurator() {
   close()
   showCurator.value = true
 }
+// Minhas trilhas (também aberta por trailsPageRequest, ex.: instrumento sem trilha visível)
+const showTrails = ref(false)
+const trailsFilter = ref<Instrument | null>(null)
+function openTrails() {
+  close()
+  trailsFilter.value = null
+  showTrails.value = true
+}
+watch(() => trailsStore.trailsPageRequest, (i) => {
+  if (!i) return
+  trailsFilter.value = i
+  showTrails.value = true
+}, { immediate: true })
 // Novidades: após uma atualização com notas, abre sozinho uma única vez só com a
 // versão mais recente (não na primeira instalação); ao fechar, não abre mais.
 const SEEN_KEY = 'trilha-canto-seen-version'
@@ -344,6 +358,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
             <span class="switch" :class="{ on: isVoiceEnabled }" aria-hidden="true"><span /></span>
             <kbd class="menu-kbd">V</kbd>
           </button>
+          <button type="button" role="menuitem" @click="openTrails"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12" /></svg>Minhas trilhas</button>
           <button type="button" role="menuitem" @click="openImport"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h12M3 12h12M3 18h7" /><path d="M18 14v7M15 18l3 3 3-3" /></svg>Importar playlist</button>
           <button type="button" role="menuitem" @click="openCurator"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="m10 9 5 3-5 3z" /></svg>Curadoria de canais</button>
           <button v-if="canInstall && !isInstalled" type="button" role="menuitem" @click="promptInstall(); close()"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>Instalar app</button>
@@ -356,6 +371,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     <StreakHistoryModal v-if="streakOpen" @close="close" />
 
     <PlaylistImportModal v-if="showImport" @close="showImport = false" @done="onImported" />
+    <TrailsPage v-if="showTrails" :initial-instrument="trailsFilter" @close="showTrails = false" />
     <CuratorPanel v-if="showCurator" @close="showCurator = false" />
     <ReleaseNotesModal v-if="showNotes" :latest-only="notesLatestOnly" @close="closeNotes" @see-all="notesLatestOnly = false" />
     <p v-if="importToast" class="import-toast" role="status">{{ importToast }}</p>

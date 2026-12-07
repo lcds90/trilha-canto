@@ -16,7 +16,7 @@ const { current, runUndo, dismiss } = useUndo()
 
 <style scoped>
 .undo-toast {
-  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90;
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 300;
   display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); padding: 8px 8px 8px 16px; border-radius: 14px;
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-body);
   box-shadow: var(--shadow-pop);

@@ -177,3 +177,28 @@ test('instrumento: I + seta + Enter troca para Violão', async ({ page }) => {
   await expect(page.locator('.instrument-btn')).toContainText('Violão')
   await expect(page.locator('.stage-map')).toContainText('Violão Essencial')
 })
+
+test('trilhas: criar do zero, excluir e desfazer; padrão não tem Excluir', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /^Conta:/ }).click()
+  await page.getByRole('menuitem', { name: 'Minhas trilhas' }).click()
+  // Padrão não oferece Excluir
+  await page.getByRole('button', { name: 'Mais ações de Canto Essencial' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Renomear' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Excluir' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Mais ações de Canto Essencial' }).click()
+  await page.getByRole('button', { name: 'Criar do zero' }).click()
+  await page.locator('#tc-name').fill('Repertório MPB')
+  await page.getByRole('radio', { name: 'Violão' }).click()
+  await page.getByRole('button', { name: 'Criar trilha' }).click()
+  await expect(page.locator('.instrument-btn')).toContainText('Violão')
+  await expect(page.locator('body')).toContainText('Repertório MPB')
+  // Excluir → Desfazer
+  await page.getByRole('button', { name: /^Conta:/ }).click()
+  await page.getByRole('menuitem', { name: 'Minhas trilhas' }).click()
+  await page.getByRole('button', { name: 'Mais ações de Repertório MPB' }).click()
+  await page.getByRole('menuitem', { name: 'Excluir' }).click()
+  await expect(page.locator('[data-trail]', { hasText: 'Repertório MPB' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(page.locator('[data-trail]', { hasText: 'Repertório MPB' })).toHaveCount(1)
+})
