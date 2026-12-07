@@ -2,6 +2,14 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v3.1.0 — Curadoria por instrumento e ajustes de UX (2026-12-07)
+- `CuratorPanel.vue`: abas Canto/Violão/Teoria (`kind`); etapas vêm de `pickActiveTrail` do instrumento; lista só os canais do tipo; "Adicionar canal" vira combobox (↓/↑, →/Enter) que sugere canais ainda fora do tipo e mescla as etapas. "Regerar" usa as etapas da trilha ativa.
+- `InstrumentPicker.vue`: ação lateral "Trocar trilha" (ícone + tooltip no desktop, por extenso no mobile), alcançável por →/← (`pickerKeyAction` ganhou `{ type: 'side' }`) e Enter; emite `trails` → `openTrailsPage`.
+- `PlaylistImportModal.vue`: "Importar para" (instrumento) chama `trailsStore.setInstrument` antes de ler; tipos sem trilha visível ficam desabilitados.
+- `SuggestionsTab.vue`/`LibraryTab.vue`: etapa sem canal ativo e sem vídeo no acervo esconde busca e abas e mostra estado vazio com CTA que abre a Curadoria via `useCuratorRequest` (novo composable, observado no `AppHeader`).
+- `StreakHistoryModal.vue`: emojis da ofensiva com `z-index` acima da `.fp-bar` e trajetória menor.
+- Cores fixas `#ffe500`/`--surface-3` trocadas por tokens (`--accent-*`, `--inverse-*`, `--shadow-pop`).
+
 ## v3.0.0 — Trilha de Aprendizado Musical (2026-12-07)
 - Renomeado; multi-instrumento (Canto/Violão/Teoria), seletor + atalho `I`, várias trilhas em `users/{uid}/trails/{id}` com migração automática, Minhas trilhas, criar do zero e com IA (bloqueio a partir de 90% da cota), treino de intervalos, afinador Violão/Cromático, ofensiva global com instrumentos no calendário. `minAppVersion` = 3.0.0 (BREAKING). Ver contextos 26 e 27.
 

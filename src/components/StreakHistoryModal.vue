@@ -64,7 +64,7 @@ function burst() {
   const batch: Spark[] = Array.from({ length: 9 }, (_, i) => ({
     id: ++sparkId,
     emoji: i % 3 === 2 ? '🚀' : '🔥',
-    x: Math.round((Math.random() - 0.5) * 120),
+    x: Math.round((Math.random() < 0.5 ? -1 : 1) * (30 + Math.random() * 90)),
     rot: Math.round((Math.random() - 0.5) * 70),
     delay: Math.round(Math.random() * 450),
     dur: 2200 + Math.round(Math.random() * 900),
@@ -392,11 +392,12 @@ const plural = (n: number) => (n === 1 ? 'dia' : 'dias')
   75% { transform: scale(1.1, 1.18) rotate(-3deg); filter: drop-shadow(0 -1px 7px rgb(250 204 21 / 0.6)); }
 }
 .flame-wrap { position: relative; flex: none; display: inline-flex; cursor: pointer; }
-.spark { position: absolute; left: 50%; top: 0; font-size: 18px; line-height: 1; pointer-events: none; opacity: 0; animation: spark-up 2.4s cubic-bezier(0.22, 1, 0.36, 1) both; z-index: 5; }
+.spark { position: absolute; left: 50%; top: 8px; font-size: 18px; line-height: 1; pointer-events: none; opacity: 0; animation: spark-up 2.4s cubic-bezier(0.22, 1, 0.36, 1) both; z-index: 20; }
 @keyframes spark-up {
   0% { opacity: 0; transform: translate(-50%, 6px) scale(.4) rotate(0deg); }
   15% { opacity: 1; }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), -110px) scale(1.1) rotate(var(--rot)); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), -44px) scale(1.1) rotate(var(--rot)); }
 }
 .totals { display: flex; gap: 40px; margin: 0; }
 .totals div { display: flex; flex-direction: column; gap: 4px; }

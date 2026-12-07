@@ -14,6 +14,11 @@ import { useVideoLibrary } from '@/composables/useVideoLibrary'
 import { backfillFromDaily, moderateVideo } from '@/lib/ytLibrary'
 import { existingVideoIds } from '@/lib/playlistImport'
 import { formatTime } from '@/lib/media'
+import { useTrailsStore } from '@/stores/trails'
+import { pickActiveTrail } from '@/lib/trails'
+import { INSTRUMENTS } from '@/types'
+import type { Instrument } from '@/types'
+import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 
 /**
  * Curadoria de canais do YouTube que alimentam as sugestões diárias.
@@ -25,7 +30,23 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 const routineStore = useRoutineStore()
 const admin = isAdmin()
 
-const stages = computed(() => routineStore.nodes.map(n => ({ id: n.id, title: n.title })))
+const trailsStore = useTrailsStore()
+// Tipo (instrumento) em classificação: as etapas vêm da trilha ativa daquele instrumento
+const kind = ref<Instrument>(trailsStore.activeInstrument)
+const stages = computed(() => {
+  const t = pickActiveTrail(trailsStore.trails, kind.value, trailsStore.lastTrailByInstrument)
+  return (t?.nodes ?? []).map(n => ({ id: n.id, title: n.title }))
+})
+// Canais do tipo escolhido (para pôr um canal existente em outro tipo, use "Adicionar canal")
+const kindIds = computed(() => new Set(stages.value.map(s => s.id)))
+const kindChannels = computed(() => channels.value.filter(c => c.sections.some(s => kindIds.value.has(s))))
+const kindLabel = computed(() => INSTRUMENTS.find(i => i.id === kind.value)?.label ?? '')
+/** Quantas etapas do instrumento o canal alimenta (badge nas abas). */
+const kindCount = (i: Instrument) => {
+  const t = pickActiveTrail(trailsStore.trails, i, trailsStore.lastTrailByInstrument)
+  const ids = new Set((t?.nodes ?? []).map(n => n.id))
+  return channels.value.filter(c => c.sections.some(s => ids.has(s))).length
+}
 
 const channels = ref<Channel[]>([])
 const suggestions = ref<ChannelSuggestion[]>([])
@@ -86,14 +107,59 @@ async function run(fn: () => Promise<void>, ok?: string) {
   }
 }
 
+// ===== Combobox: sugere canais já cadastrados enquanto digita (↓/↑ navega, → ou Enter escolhe) =====
+const comboOpen = ref(false)
+const comboIndex = ref(-1)
+const picked = ref<Channel | null>(null)
+const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const comboMatches = computed(() => {
+  const q = fold(form.input.trim().replace(/^@/, ''))
+  if (picked.value) return []
+  return channels.value.filter(c => !c.sections.some(id => kindIds.value.has(id))).filter(c => !q || fold(c.title).includes(q) || c.channelId.toLowerCase().includes(q)).slice(0, 8)
+})
+function pickExisting(c: Channel | null) {
+  picked.value = c
+  comboOpen.value = false
+  comboIndex.value = -1
+  if (!c) return
+  form.input = c.title
+  form.sections = []
+}
+function onComboInput() {
+  if (picked.value) { picked.value = null; form.sections = [] }
+  comboOpen.value = true
+  comboIndex.value = -1
+}
+function onComboKey(e: KeyboardEvent) {
+  const list = comboMatches.value
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (!list.length) return
+    e.preventDefault()
+    comboOpen.value = true
+    const d = e.key === 'ArrowDown' ? 1 : -1
+    comboIndex.value = (comboIndex.value + d + list.length) % list.length
+  } else if ((e.key === 'ArrowRight' || e.key === 'Enter') && comboOpen.value && comboIndex.value >= 0 && list[comboIndex.value]) {
+    e.preventDefault()
+    pickExisting(list[comboIndex.value]!)
+  } else if (e.key === 'Escape' && comboOpen.value) {
+    e.preventDefault()
+    e.stopPropagation()
+    comboOpen.value = false
+  }
+}
 function addChannel(input = form.input, sections = form.sections) {
   return run(async () => {
     if (!sections.length) throw new Error('Escolha pelo menos uma etapa para o canal.')
-    const c = await resolveChannel(input)
+    const c = picked.value && input === form.input ? picked.value : await resolveChannel(input)
     const prev = channels.value.find(x => x.channelId === c.channelId)
-    await saveChannel({ ...c, sections: [...new Set([...(prev?.sections ?? []), ...sections])], active: true, addedAt: prev?.addedAt ?? Date.now() })
+    // Canal escolhido na lista: as etapas deste tipo são substituídas; as de outros tipos ficam
+    const keep = picked.value && prev ? prev.sections.filter(id => !kindIds.value.has(id)) : (prev?.sections ?? [])
+    await saveChannel({ ...c, sections: [...new Set([...keep, ...sections])], active: true, addedAt: prev?.addedAt ?? Date.now() })
+    const updated = !!prev
     form.input = ''
     form.sections = []
+    picked.value = null
+    if (updated) info.value = 'Etapas do canal atualizadas.'
   }, 'Canal adicionado.')
 }
 
@@ -126,7 +192,7 @@ function reject(s: ChannelSuggestion) {
 
 function regenerate() {
   return run(async () => {
-    const r = await ensureDaily(stages.value, channels.value, true, { lib: library.lib.value, inRoutine: existingVideoIds(routineStore.nodes) })
+    const r = await ensureDaily(routineStore.nodes.map(n => ({ id: n.id, title: n.title })), channels.value, true, { lib: library.lib.value, inRoutine: existingVideoIds(routineStore.nodes) })
     quota.value = await quotaUsed().catch(() => quota.value)
     if (r !== 'built') throw new Error('Não foi possível gerar agora (sem cota, sem IA ou sem vídeos novos). As sugestões anteriores continuam.')
   }, 'Sugestões de hoje regeradas.')
@@ -172,6 +238,16 @@ function sendSuggestion() {
     </template>
 
     <div class="body" :class="admin ? 'admin' : 'reader'">
+      <div class="kinds full" role="radiogroup" aria-label="Classificar por tipo">
+        <button
+          v-for="i in INSTRUMENTS" :key="i.id" type="button" role="radio" class="kind"
+          :aria-checked="kind === i.id" @click="kind = i.id; pickExisting(null)"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[i.id]" /></svg>
+          {{ i.label }} <small>{{ kindCount(i.id) }}</small>
+        </button>
+        <span v-if="!stages.length" class="empty-inline">Nenhuma trilha visível deste tipo.</span>
+      </div>
       <p v-if="error" class="msg err full" role="alert">{{ error }}</p>
       <p v-else-if="info" class="msg ok full" role="status">{{ info }}</p>
 
@@ -200,7 +276,27 @@ function sendSuggestion() {
         <form class="box add" @submit.prevent="addChannel()">
           <h3>Adicionar canal</h3>
           <label class="field-label" for="ch-input">Link, @handle ou ID do canal</label>
-          <input id="ch-input" v-model="form.input" placeholder="https://youtube.com/@canal" :disabled="busy" />
+          <div class="combo">
+            <input
+              id="ch-input" v-model="form.input" placeholder="https://youtube.com/@canal ou nome de um canal já adicionado" :disabled="busy"
+              role="combobox" autocomplete="off" aria-autocomplete="list" aria-controls="ch-combo"
+              :aria-expanded="comboOpen && comboMatches.length > 0"
+              :aria-activedescendant="comboIndex >= 0 && comboOpen ? `ch-opt-${comboIndex}` : undefined"
+              @input="onComboInput" @focus="comboOpen = true" @blur="comboOpen = false" @keydown="onComboKey"
+            />
+            <img v-if="picked?.thumb" class="combo-thumb" :src="picked.thumb" alt="" referrerpolicy="no-referrer" />
+            <ul v-show="comboOpen && comboMatches.length" id="ch-combo" class="combo-list" role="listbox" aria-label="Canais já adicionados">
+              <li
+                v-for="(c, i) in comboMatches" :id="`ch-opt-${i}`" :key="c.channelId" role="option"
+                :aria-selected="i === comboIndex" :class="{ focus: i === comboIndex }"
+                @mousedown.prevent="pickExisting(c)" @mouseenter="comboIndex = i"
+              >
+                <img v-if="c.thumb" :src="c.thumb" alt="" referrerpolicy="no-referrer" />
+                <span>{{ c.title }}</span>
+              </li>
+            </ul>
+          </div>
+          <small v-if="picked" class="combo-hint">Canal de outro tipo: será adicionado também às etapas marcadas abaixo.</small>
           <fieldset class="chips">
             <legend class="field-label">Etapas</legend>
             <label v-for="s in stages" :key="s.id" class="chip" :class="{ on: form.sections.includes(s.id) }">
@@ -214,7 +310,7 @@ function sendSuggestion() {
         <section class="main">
 
         <div class="tabs" role="tablist" aria-label="Seções da curadoria">
-          <button type="button" role="tab" :aria-selected="tab === 'channels'" @click="tab = 'channels'">Canais · {{ channels.length }}</button>
+          <button type="button" role="tab" :aria-selected="tab === 'channels'" @click="tab = 'channels'">Canais · {{ kindChannels.length }}</button>
           <button type="button" role="tab" :aria-selected="tab === 'suggestions'" @click="tab = 'suggestions'">
             Sugestões<span v-if="suggestions.length" class="badge">{{ suggestions.length }}</span>
           </button>
@@ -225,7 +321,7 @@ function sendSuggestion() {
 
         <template v-if="tab === 'channels'">
           <ul class="list">
-            <li v-for="c in channels" :key="c.channelId" class="item" :class="{ off: !c.active }">
+            <li v-for="c in kindChannels" :key="c.channelId" class="item" :class="{ off: !c.active }">
               <img v-if="c.thumb" :src="c.thumb" alt="" referrerpolicy="no-referrer" />
               <div class="grow">
                 <a :href="`https://www.youtube.com/channel/${c.channelId}`" target="_blank" rel="noopener">{{ c.title }}</a>
@@ -242,6 +338,7 @@ function sendSuggestion() {
               </div>
             </li>
             <li v-if="!channels.length" class="empty">Nenhum canal na curadoria ainda.</li>
+            <li v-else-if="!kindChannels.length" class="empty">Nenhum canal de {{ kindLabel }} ainda.</li>
           </ul>
         </template>
 
@@ -367,6 +464,23 @@ h3 { font-family: var(--font-display); font-size: 1.1rem; color: var(--text-stro
 .field-label { font-size: var(--fs-label); color: var(--text-muted); }
 input:not([type="checkbox"]), textarea { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font: inherit; }
 fieldset { border: 0; padding: 0; margin: 0; }
+.combo { position: relative; }
+.combo input { width: 100%; }
+.combo:has(.combo-thumb) input { padding-left: 40px; }
+.combo-thumb { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 50%; }
+.combo-list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 5; margin: 0; padding: 6px; list-style: none; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: var(--shadow-pop); max-height: 280px; overflow-y: auto; }
+.combo-list li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 12px; border-radius: 8px; cursor: pointer; color: var(--text-soft); }
+.combo-list li img { width: 24px; height: 24px; border-radius: 50%; }
+.combo-list li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.combo-list li small { color: var(--text-muted); font-size: var(--fs-caption); }
+.combo-list li.focus { background: var(--line-2); color: var(--text-strong); }
+.combo-hint { color: var(--text-muted); font-size: var(--fs-caption); }
+.kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-bottom: 4px; }
+.kind { min-height: 40px; padding: 0 16px 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text-soft); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: background-color .15s, border-color .15s, color .15s; }
+.kind:hover { border-color: var(--line-strong); color: var(--text-strong); }
+.kind small { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-caption); line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.kind[aria-checked="true"] { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-ink); }
+.kind[aria-checked="true"] small { background: var(--accent-line); color: var(--accent-ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips legend { margin-bottom: 6px; }
 .chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--text-soft); font-size: var(--fs-label); cursor: pointer; }

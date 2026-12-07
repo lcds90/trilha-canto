@@ -10,6 +10,8 @@ import type { SuggestedVideo } from '@/lib/ytPure'
 import { watchChannels, type Channel } from '@/lib/ytCuration'
 import { useVideoLibrary } from '@/composables/useVideoLibrary'
 import { toggleFavorite } from '@/lib/ytLibrary'
+import { isAdmin } from '@/lib/ytCuration'
+import { useCuratorRequest } from '@/composables/useCuratorRequest'
 
 /** Guia "Sugestões" da etapa: vídeos do dia escolhidos entre os canais curados. */
 
@@ -38,6 +40,8 @@ function channelLink(name: string): string | null {
   return c ? channelUrl(c.channelId) : null
 }
 const added = ref('')
+const admin = isAdmin()
+const { openCurator } = useCuratorRequest()
 
 function add(v: SuggestedVideo) {
   if (!node.value) return
@@ -97,7 +101,20 @@ function add(v: SuggestedVideo) {
         </div>
       </li>
     </ul>
-    <div v-else class="empty">Sem sugestões para esta etapa hoje. Elas vêm dos canais da curadoria (menu da conta › Curadoria de canais).</div>
+    <div v-else class="empty">
+      <svg class="empty-ico" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="m10 9 5 3-5 3z" /></svg>
+      <template v-if="!stageChannels.length">
+        <strong>{{ node?.title ? `"${node.title}" ainda não tem canais` : 'Esta etapa ainda não tem canais' }}</strong>
+        <p>As sugestões do dia, a biblioteca e os favoritos são ativados quando a etapa tem canais do YouTube. {{ admin ? 'Adicione um canal que ensine este tema para começar.' : 'Conhece um canal bom sobre este tema? Sugira para a curadoria.' }}</p>
+        <button type="button" class="empty-cta" @click="openCurator">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          {{ admin ? 'Adicionar canal' : 'Sugerir um canal' }}</button>
+      </template>
+      <template v-else>
+        <strong>Nenhuma sugestão nova hoje</strong>
+        <p>{{ stageChannels.length === 1 ? 'O canal desta etapa' : `Os ${stageChannels.length} canais desta etapa` }} não {{ stageChannels.length === 1 ? 'trouxe' : 'trouxeram' }} vídeos novos hoje. Volte amanhã ou explore os favoritos e o acervo.</p>
+      </template>
+    </div>
     <p v-if="added" class="toast" role="status">{{ added }}</p>
   </section>
 </template>
@@ -141,6 +158,17 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 .fav.on { color: var(--text-strong); border-color: var(--text-dim); background: var(--surface-2); }
 .btn-add { background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-strong); }
 .btn-add:hover { border-color: var(--text-dim); }
-.empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
+.empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 24px; }
+.empty-ico { color: var(--text-muted); margin-bottom: 4px; }
+.empty strong { color: var(--text-strong); font-size: var(--fs-body); }
+.empty p { margin: 0; max-width: 36ch; line-height: 1.5; text-wrap: pretty; }
+.empty-cta {
+  margin-top: 8px; min-height: 44px; padding: 0 18px 0 14px; display: inline-flex; align-items: center; gap: 8px;
+  border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
+  font-weight: 700; font-size: var(--fs-label); cursor: pointer; transition: filter .15s, transform .15s;
+}
+.empty-cta:hover { filter: brightness(1.06); }
+.empty-cta:active { transform: translateY(1px); }
+.empty-cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .toast { font-size: var(--fs-label); color: var(--ok); }
 </style>

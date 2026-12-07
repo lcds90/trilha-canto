@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePlayerStore } from '@/stores/player'
 import { useRoutineStore } from '@/stores/routine'
 import { useVideoLibrary } from '@/composables/useVideoLibrary'
@@ -7,7 +7,7 @@ import { searchLibrary } from '@/lib/librarySearch'
 import { toggleFavorite } from '@/lib/ytLibrary'
 import { existingVideoIds } from '@/lib/playlistImport'
 import { formatTime } from '@/lib/media'
-import { isAdmin } from '@/lib/ytCuration'
+import { isAdmin, watchChannels, type Channel } from '@/lib/ytCuration'
 import YouTubePlayer from '@/components/YouTubePlayer.vue'
 import SuggestionsTab from './SuggestionsTab.vue'
 import type { LibraryVideo } from '@/lib/libraryPure'
@@ -46,6 +46,17 @@ const watching = ref<string | null>(null)
 watch(input, v => { if (v.trim() && mode.value === 'today') mode.value = 'library' })
 watch(mode, m => { if (m === 'today') { input.value = ''; query.value = '' } })
 
+// Etapa sem canal na curadoria e sem vídeo no acervo: busca e abas somem; fica só o convite a adicionar canal
+const channels = ref<Channel[]>([])
+onUnmounted(watchChannels(l => (channels.value = l)))
+const locked = computed(() => {
+  const id = node.value?.id
+  if (!id) return false
+  if (channels.value.some(c => c.active && c.sections.includes(id))) return false
+  return !searchLibrary(lib.value, { query: '', stage: id, favorites: favorites.value, includePending: admin, stageTitles: {} }).length
+})
+watch(locked, l => { if (l) { mode.value = 'today'; input.value = '' } }, { immediate: true })
+
 const stageName = computed(() => node.value?.title ?? 'esta etapa')
 const allStagesTip = computed(() => onlyStage.value
   ? `Incluir vídeos das outras etapas, não só de ${stageName.value}`
@@ -76,7 +87,7 @@ function add(v: LibraryVideo) {
 <template>
   <section class="lib" aria-label="Biblioteca de vídeos">
     <Teleport defer to="#list-sticky-head">
-      <div class="filters">
+      <div v-if="!locked" class="filters">
         <div class="bar">
         <input v-model="input" type="search" class="search" placeholder="Buscar por título, canal ou etapa" aria-label="Buscar na biblioteca" />
         <div class="seg" role="radiogroup" aria-label="O que mostrar">
@@ -138,6 +149,7 @@ function add(v: LibraryVideo) {
 .search { min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-strong); font-size: var(--fs-body); }
 .search:focus-visible { outline: 2px solid var(--text-dim); outline-offset: 1px; }
 .search::placeholder { color: var(--text-muted); }
+
 .seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .mode {
   position: relative; flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0 10px; border: 0; border-radius: 9px;
@@ -162,8 +174,8 @@ function add(v: LibraryVideo) {
   .mode .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .mode::after {
     content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: -3px; transform: translateY(-4px);
-    padding: 5px 8px; border-radius: 6px; background: #0F0F24; border: 1px solid var(--line-2); color: var(--text-strong);
-    font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 20;
+    padding: 5px 8px; border-radius: 6px; background: var(--inverse-bg); border: 0; color: var(--inverse-fg);
+    font-size: var(--fs-caption); font-weight: 600; width: max-content; max-width: min(220px, 70vw); white-space: normal; text-align: right; line-height: 1.35; pointer-events: none; opacity: 0; z-index: 20;
     transition: opacity .12s, transform .12s;
   }
   .mode:hover::after, .mode:focus-visible::after { opacity: 1; transform: translateY(0); transition-delay: .25s; }
@@ -175,16 +187,16 @@ function add(v: LibraryVideo) {
   .mode:not(.on) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   @media (hover: hover) and (pointer: fine) {
     .mode:not(.on)::after {
-      content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%; transform: translate(-50%, -4px);
-      padding: 5px 8px; border-radius: 6px; background: #0F0F24; border: 1px solid var(--line-2); color: var(--text-strong);
-      font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 20;
+      content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: -3px; transform: translateY(-4px);
+      padding: 5px 8px; border-radius: 6px; background: var(--inverse-bg); border: 0; color: var(--inverse-fg);
+      font-size: var(--fs-caption); font-weight: 600; width: max-content; max-width: min(220px, 70vw); white-space: normal; text-align: right; line-height: 1.35; pointer-events: none; opacity: 0; z-index: 20;
       transition: opacity .12s, transform .12s;
     }
     /* Ancora nas bordas para o tooltip não sair do painel */
     .mode:first-child:not(.on)::after { left: -3px; transform: translateY(-4px); }
     .mode:last-child:not(.on)::after { left: auto; right: -3px; transform: translateY(-4px); }
     .mode:not(.on):hover::after, .mode:not(.on):focus-visible::after { opacity: 1; transition-delay: .25s; }
-    .mode:not(.on):hover::after, .mode:not(.on):focus-visible::after { transform: translate(-50%, 0); }
+    .mode:not(.on):hover::after, .mode:not(.on):focus-visible::after { transform: translateY(0); }
     .mode:first-child:not(.on):hover::after, .mode:last-child:not(.on):hover::after,
     .mode:first-child:not(.on):focus-visible::after, .mode:last-child:not(.on):focus-visible::after { transform: translateY(0); }
   }
@@ -194,8 +206,8 @@ function add(v: LibraryVideo) {
 @media (hover: hover) and (pointer: fine) {
   .switch::after {
     content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 0; transform: translateY(-4px);
-    width: max-content; max-width: min(280px, 90cqi); padding: 6px 9px; border-radius: 6px; background: #0F0F24; border: 1px solid var(--line-2);
-    color: var(--text-strong); font-size: var(--fs-caption); font-weight: 500; line-height: 1.35; white-space: normal;
+    width: max-content; max-width: min(280px, 90cqi); padding: 6px 9px; border-radius: 6px; background: var(--inverse-bg); border: 0;
+    color: var(--inverse-fg); font-size: var(--fs-caption); font-weight: 500; line-height: 1.35; white-space: normal;
     pointer-events: none; opacity: 0; z-index: 20; transition: opacity .12s, transform .12s;
   }
   .switch:hover::after, .switch:focus-within::after { opacity: 1; transform: translateY(0); transition-delay: .35s; }

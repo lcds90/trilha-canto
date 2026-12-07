@@ -18,6 +18,7 @@ import { useTheme, type ThemePreference } from '@/composables/useTheme'
 import StreakHistoryModal from '@/components/StreakHistoryModal.vue'
 import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
 import CuratorPanel from '@/components/CuratorPanel.vue'
+import { useCuratorRequest } from '@/composables/useCuratorRequest'
 import TrailsPage from '@/components/TrailsPage.vue'
 import ReleaseNotesModal from '@/components/ReleaseNotesModal.vue'
 import { RELEASE_NOTES } from '@/data/releaseNotes'
@@ -106,6 +107,8 @@ function openImport() {
 }
 // Curadoria de canais das sugestões diárias (CRUD só para o admin)
 const showCurator = ref(false)
+const { requested: curatorRequested } = useCuratorRequest()
+watch(curatorRequested, () => openCurator())
 function openCurator() {
   close()
   showCurator.value = true
@@ -299,7 +302,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[trailsStore.activeInstrument]" /></svg>
           <span class="hide-sm">{{ instrumentLabel }}</span>
         </button>
-        <InstrumentPicker v-if="pickerOpen" @close="pickerOpen = false" @select="chooseInstrument" />
+        <InstrumentPicker v-if="pickerOpen" @close="pickerOpen = false" @select="chooseInstrument" @trails="i => { pickerOpen = false; trailsStore.openTrailsPage(i) }" />
       </div>
 
       <div ref="accountEl" class="account">

@@ -13,6 +13,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.1.0',
+    date: '2026-12-07',
+    items: [
+      'No seletor de instrumento, o botão Trocar trilha (ao lado do instrumento ativo) leva direto às trilhas dele; no teclado, use a seta para a direita.',
+      'Ao importar uma playlist, escolha se os vídeos vão para Canto, Violão ou Teoria musical.',
+      'Etapas ainda sem canais mostram um convite para adicionar ou sugerir um canal, em vez de uma lista vazia.',
+      'A curadoria de canais agora separa os canais por Canto, Violão e Teoria e sugere canais já cadastrados ao adicionar.',
+      'Os emojis da ofensiva não somem mais atrás do topo da tela.',
+    ],
+  },
+  {
     version: '3.0.0',
     date: '2026-12-07',
     items: [

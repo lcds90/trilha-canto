@@ -22,3 +22,7 @@ Cache em `localStorage` `yt-library-v1` (`{ lastSync, videos }`); a sessão lê 
 
 ## Regras
 Ver `firestore.rules` (`ytLibrary`, `users/{uid}/favorites`). Usuário comum cria community/pending ou curated/approved e atualiza só os campos de sugestão e metadados, sem mexer em `rejected`. Este é o mesmo nível de confiança do `ytDaily`.
+
+## Curadoria por instrumento e estado sem canal (v3.1.0)
+- `CuratorPanel.vue` classifica por instrumento: as etapas exibidas são as da trilha ativa do instrumento escolhido; "Adicionar canal" sugere canais existentes que ainda não estão naquele tipo.
+- `LibraryTab.vue`: se a etapa não tem canal ativo nem vídeo no acervo, esconde busca/abas; `SuggestionsTab.vue` mostra o convite "Adicionar canal"/"Sugerir um canal", que abre a Curadoria via `useCuratorRequest`.

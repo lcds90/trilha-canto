@@ -12,4 +12,8 @@ describe('pickerKeyAction', () => {
     expect(pickerKeyAction('Escape', 1, 3)).toEqual({ type: 'close' })
     expect(pickerKeyAction('a', 1, 3)).toBeNull()
   })
+  it('setas laterais entram e saem da ação Trocar trilha', () => {
+    expect(pickerKeyAction('ArrowRight', 1, 3)).toEqual({ type: 'side', on: true })
+    expect(pickerKeyAction('ArrowLeft', 1, 3)).toEqual({ type: 'side', on: false })
+  })
 })

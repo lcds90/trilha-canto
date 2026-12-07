@@ -4,6 +4,10 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { useAIUsageStore } from '@/stores/aiUsage'
 import { classifyPlaylist } from '@/lib/ai'
+import { useTrailsStore } from '@/stores/trails'
+import { INSTRUMENTS } from '@/types'
+import type { Instrument } from '@/types'
+import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 import { fetchPlaylist, hasYouTubeKey } from '@/lib/youtube'
 import {
   MAX_VIDEOS,
@@ -39,6 +43,13 @@ const notice = ref('')
 const videos = ref<PlaylistVideo[]>([])
 const groups = ref<ImportGroup[]>([])
 
+// Destino: a trilha ativa do instrumento escolhido (Canto, Violão ou Teoria)
+const trailsStore = useTrailsStore()
+const hasTrail = (i: Instrument) => trailsStore.visibleByInstrument(i).length > 0
+function chooseTarget(i: Instrument) {
+  if (status.value !== 'idle' || !hasTrail(i)) return
+  trailsStore.setInstrument(i)
+}
 const stages = computed(() => routineStore.nodes.map(n => ({ id: n.id, title: n.title })))
 const byId = computed(() => new Map(videos.value.map(v => [v.videoId, v])))
 // ============ STATUS INICIAL (verificado ao abrir, sem gastar cota) ============
@@ -193,6 +204,22 @@ onUnmounted(() => {
               placeholder="https://www.youtube.com/playlist?list=…"
               :disabled="status === 'loading'"
             />
+          </div>
+          <div class="target" role="radiogroup" aria-label="Importar para">
+            <span class="field-label">Importar para</span>
+            <div class="target-row">
+              <button
+                v-for="i in INSTRUMENTS" :key="i.id" type="button" role="radio" class="target-opt"
+                :aria-checked="trailsStore.activeInstrument === i.id"
+                :disabled="status !== 'idle' || !hasTrail(i.id)"
+                :title="hasTrail(i.id) ? (trailsStore.activeInstrument === i.id ? trailsStore.activeTrail?.name : '') : 'Sem trilha visível deste tipo'"
+                @click="chooseTarget(i.id)"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[i.id]" /></svg>
+                {{ i.label }}
+              </button>
+            </div>
+            <small v-if="trailsStore.activeTrail" class="target-trail">Trilha: {{ trailsStore.activeTrail.name }}</small>
           </div>
           <div class="opts">
             <label><input v-model="optGroup" type="checkbox" /> Agrupar karaokê + original</label>
@@ -362,6 +389,13 @@ code { font-size: .92em; padding: 1px 5px; border-radius: 5px; background: var(-
   color: var(--text); font-size: var(--fs-body);
 }
 .url-row input { width: 100%; }
+.target { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.target-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.target-opt { min-height: 40px; padding: 0 16px 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--text-soft); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: background-color .15s, border-color .15s, color .15s; }
+.target-opt:not(:disabled):hover { border-color: var(--line-strong); color: var(--text-strong); }
+.target-opt[aria-checked="true"] { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-ink); }
+.target-opt:disabled { opacity: .45; cursor: not-allowed; }
+.target-trail { color: var(--text-muted); font-size: var(--fs-caption); }
 .opts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--fs-label); color: var(--text-soft); }
 .opts label, .items label { display: flex; align-items: center; gap: 8px; cursor: pointer; min-height: 32px; }
 input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
