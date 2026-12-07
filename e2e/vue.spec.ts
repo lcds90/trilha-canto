@@ -168,3 +168,12 @@ test.describe('sem login', () => {
     await page.close()
   })
 })
+
+test('instrumento: I + seta + Enter troca para Violão', async ({ page }) => {
+  await page.goto('/')
+  await page.keyboard.press('i')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.instrument-btn')).toContainText('Violão')
+  await expect(page.locator('.stage-map')).toContainText('Violão Essencial')
+})

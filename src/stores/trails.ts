@@ -67,6 +67,10 @@ export const useTrailsStore = defineStore('trails', () => {
     return trails.value.filter(t => t.instrument === i && !t.hidden)
   }
 
+  /** Pedido para abrir a página de trilhas filtrada por instrumento (consumido pela TrailsPage, Task 6). */
+  const trailsPageRequest = ref<Instrument | null>(null)
+  function openTrailsPage(i: Instrument): void { trailsPageRequest.value = i }
+
   // ===== Persistência =====
   function persistLocal(): void {
     localStorage.setItem(TRAILS_KEY, JSON.stringify(trails.value))
@@ -267,7 +271,7 @@ export const useTrailsStore = defineStore('trails', () => {
 
   return {
     trails, activeInstrument, lastTrailByInstrument,
-    activeTrail, visibleByInstrument,
+    activeTrail, visibleByInstrument, trailsPageRequest, openTrailsPage,
     setInstrument, activate, add, rename, duplicate, hide, remove, restore, updateNodes,
     resetAllCompletion, syncFromCloud, migrateLocal,
   }
