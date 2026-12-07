@@ -25,3 +25,6 @@ Quando o metrônomo está ativo (`metronomeStore.isPlaying`):
   - Trajeto e nós ancorados à esquerda (`trackLeft: 50px`), deixando espaço para a lista lateral.
   - A lista contextual de exercícios é ancorada à direita ocupando a largura restante, com rolagem vertical independente e sem interferir no drag do mapa (`touch-action: pan-y`).
   - O floating HUD do metrônomo se reposiciona no canto superior direito respeitando a safe area do dispositivo.
+
+## v3.0.0
+O mapa exibe as etapas da trilha ativa (do instrumento escolhido). Ver contexto 26.

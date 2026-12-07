@@ -65,3 +65,6 @@ Adiciona suporte nativo a metrônomo acústico/digital para cantores e estudante
 
 ## Metrônomo em tela cheia (v2.0.0)
 `/metronomo` (`src/views/MetronomeFullscreen.vue`): pulsos do compasso, BPM grande com −/+, Tocar/Pausar, TAP e o `MetronomeWidget` para os ajustes. Usa o mesmo store global; entrar ou sair da tela não para o metrônomo.
+
+## v3.0.0
+Sem mudança de comportamento; o metrônomo independe da trilha/instrumento ativos.

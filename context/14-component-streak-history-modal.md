@@ -20,3 +20,6 @@ Aberto pelo botão `.streak-pill` do `AppHeader.vue` (`openPanel === 'streak'`).
 
 ## Botão do header (`AppHeader.vue`)
 `.streak-pill`: chama laranja tremulando (`flicker`) quando hoje já conta; número de etapas concluídas em verde; tooltip `.pill-tip` (hover com atraso 0,3 s e foco) "Recorde: N dias · M dias praticados no total".
+
+## v3.0.0
+Ofensiva global entre instrumentos; o detalhe do dia e o calendário mostram os instrumentos praticados (`DayRecord.instruments`) e o histórico é por trilha.

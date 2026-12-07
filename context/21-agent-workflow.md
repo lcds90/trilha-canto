@@ -12,7 +12,7 @@ Para evitar desperdício de janela de contexto e manter alta precisão semântic
    - **Regra:** Nunca usar `@GEMINI.md` ou `@context/...` dentro de `CLAUDE.md`, pois a expansão inline no startup anularia o Progressive Disclosure.
 2. **Camada 2 — Visão Consolidada do Produto (`GEMINI.md`):**
    - Carregado automaticamente pelo Gemini/Antigravity e consultado **sob demanda pelo Claude** para tarefas cross-domain, novas features, validação de regras globais de produto/UX e revisão pré-commit.
-3. **Camada 3 — Especificações Modulares (`context/01..24-*.md` e `Objetivo.md`):**
+3. **Camada 3 — Especificações Modulares (`context/01..27-*.md` e `Objetivo.md`):**
    - Lidos seletivamente conforme os arquivos ou domínios afetados pela tarefa.
 4. **Camada 4 — Código-Fonte (`src/` e `e2e/`):**
    - Fonte final da verdade em caso de divergência com documentos históricos (`10-composable-threejs.md`, `17-gemini-md.md` ou rascunhos em `Objetivo.md`).

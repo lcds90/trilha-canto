@@ -104,3 +104,6 @@ composables/usePitchTracker.ts      ← VocalizePitchModule.vue
 ## Ordem de Implementação
 
 1. types → 2. firebase → 3. ai → 4. routine → 5. player → 6. streak → 7. aiUsage → 8. useThreeScene → 9. RoadmapScene → 10. ExerciseModal → 11. PlayerControls → 12. StreakPanel → 13. main.ts → 14. App.vue → 15. GEMINI.md
+
+## v3.0.0 — multi-instrumento
+Novos: `stores/trails.ts`, `lib/{trails,trailAi,intervals,guitarTuning,historyKeys,instrumentPicker,instrumentIcons,nodeMigrations}.ts`, `data/trailTemplates.ts`, `components/{TrailsPage,TrailCreatePage,TrailAiPage,AiQuotaHint,IntervalTrainerModule}.vue`, `components/stage/InstrumentPicker.vue`. `routine.ts` passa a delegar à trilha ativa. Ver contextos 26 e 27.

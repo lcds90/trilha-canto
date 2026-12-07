@@ -55,7 +55,7 @@ export default defineConfig({
         id: '/',
         name: 'Trilha de Aprendizado Musical',
         short_name: 'Trilha Musical',
-        description: 'Rotina interativa de prática vocal com roadmap animado, metrônomo e dicas de IA.',
+        description: 'Trilha interativa de aprendizado musical (canto, violão e teoria) com roadmap animado, metrônomo, afinador e dicas de IA.',
         lang: 'pt-BR',
         dir: 'ltr',
         start_url: '/',

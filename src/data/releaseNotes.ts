@@ -13,6 +13,19 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '3.0.0',
+    date: '2026-12-07',
+    items: [
+      'O app agora se chama Trilha de Aprendizado Musical e ensina Canto, Violão e Teoria musical.',
+      'Escolha o instrumento ao lado do seu avatar (ou aperte I) e a trilha muda para ele.',
+      'Você pode ter várias trilhas: use a página Minhas trilhas para criar do zero, ocultar, restaurar ou duplicar. Sua rotina antiga foi transferida automaticamente.',
+      'Crie uma trilha com IA contando o que quer aprender; a cota de uso aparece sempre e as ações de IA são pausadas quando o limite do dia ou do minuto está perto.',
+      'Novo card Treino de intervalos, em Teoria musical: treine o ouvido e desbloqueie intervalos novos conforme acerta.',
+      'O afinador ganhou os modos Violão (com as cordas) e Cromático, lembrados para cada instrumento.',
+      'A ofensiva vale para todos os instrumentos juntos, e o calendário mostra quais instrumentos você praticou em cada dia.',
+    ],
+  },
+  {
     version: '2.3.1',
     date: '2026-12-06',
     items: [

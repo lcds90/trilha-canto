@@ -174,3 +174,6 @@ font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, san
 - Checkbox: usa HTML Nativo Checkbox (acessível por padrão)
 - Cores de contraste: texto principal (#e2e8f0) em fundo escuro (#080816) = ratio ~13:1 ✓
 - Emoji como decoração, não como conteúdo único (sempre acompanhado de texto)
+
+## v3.0.0
+Seletor de instrumento, `AiQuotaHint` e páginas de trilhas seguem o mesmo glassmorphism/`FullPage`; roxo `#8b5cf6` para ações de IA.

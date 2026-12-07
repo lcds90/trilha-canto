@@ -2,6 +2,9 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v3.0.0 — Trilha de Aprendizado Musical (2026-12-07)
+- Renomeado; multi-instrumento (Canto/Violão/Teoria), seletor + atalho `I`, várias trilhas em `users/{uid}/trails/{id}` com migração automática, Minhas trilhas, criar do zero e com IA (bloqueio a partir de 90% da cota), treino de intervalos, afinador Violão/Cromático, ofensiva global com instrumentos no calendário. `minAppVersion` = 3.0.0 (BREAKING). Ver contextos 26 e 27.
+
 ## Scroll e contagem do Praticar em cards de vídeo (2026-12-06)
 
 - `StageView.vue`: o watcher que rola até o card ativo ao trocar de card ignora a rolagem quando o vídeo (`[data-practice-video]`) está visível na tela — o usuário continua na visão do vídeo.

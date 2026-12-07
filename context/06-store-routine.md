@@ -252,3 +252,6 @@ Foram adicionadas funções para sincronizar o progresso no Firestore quando o u
 - `recomputeCompletion` roda em `loadFromStorage` e `syncFromCloud` para corrigir dados salvos com a regra antiga ("todos os cards").
 - `isAllCompleted` ignora etapas vazias. Ele alimenta a celebração, a ofensiva (`App.vue`) e o `DailyAdvice`.
 - `completeNode` ("Concluir etapa") continua marcando todos os cards.
+
+## v3.0.0
+A persistência e o sync passaram para `stores/trails.ts` (`users/{uid}/trails/{id}`); `routine.ts` opera sobre a trilha ativa. Ver contexto 26.

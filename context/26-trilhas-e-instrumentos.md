@@ -1,0 +1,26 @@
+# Contexto 26 — Trilhas e Instrumentos (v3.0.0)
+
+O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrumentos: `Instrument = 'canto' | 'violao' | 'teoria'`.
+
+## Modelo
+- `Trail` (`src/types/index.ts`): `id`, `name`, `instrument`, `nodes: RoadmapNode[]`, `hidden`, `defaultKey?` e timestamps. Trilhas padrão: Canto Essencial, Violão Essencial, Teoria Musical (`src/data/trailTemplates.ts`); podem ser ocultadas e restauradas.
+- Lógica pura em `src/lib/trails.ts` (`createDefaultTrail`, `createTrail`, `cloneTrail`, `restoreDefault`, `migrateLegacy`, `pickActiveTrail`); migrações de nós em `src/lib/nodeMigrations.ts`.
+- Store `src/stores/trails.ts` (`useTrailsStore`): trilhas, instrumento e trilha ativos, `visibleByInstrument`, `activate`, `add`, `rename`, `duplicate`, `hide`, `remove`, `restore`, `updateNodes`, `openTrailsPage`. `routine.ts` agora é apenas uma fachada sobre a trilha ativa (seções/exercícios/celebração).
+- Persistência local: `trilha-musical-trails:v1`, `trilha-musical-active:v1`; legado `trilha-canto-routine` migra automaticamente para "Canto Essencial".
+- Firestore: `users/{uid}/trails/{id}` (sync debounced por trilha). **Breaking:** rotina antiga migra para esse caminho; `minAppVersion` = `3.0.0`.
+
+## UI
+- `components/stage/InstrumentPicker.vue` no `AppHeader`, ao lado do avatar; atalho global `I` (também na ajuda). Ícones em `lib/instrumentIcons.ts`; lógica em `lib/instrumentPicker.ts`.
+- `TrailsPage.vue` ("Minhas trilhas"), `TrailCreatePage.vue` (do zero) e `TrailAiPage.vue` (com IA), todas em `FullPage`.
+- Módulos vocais (respiração, vocalize/afinação) só existem em trilhas de Canto (`CardForm`/`ExerciseModal`).
+
+## IA
+- `lib/trailAi.ts`: `buildTrailPrompt`, `generateTrail` (schema estruturado), `normalizeGeneratedTrail`, `fillVideos`. Limites: 500 caracteres de necessidade, 12 etapas, 8 cards.
+- `AiQuotaHint.vue` mostra a cota sempre; `aiUsage.ts` expõe `NEAR_LIMIT_PERCENT = 90`: ações de IA ficam bloqueadas com uso diário >= 90% ou limite por minuto atingido.
+
+## Ofensiva e histórico
+- Ofensiva **global** entre instrumentos. Histórico por trilha: chaves `trilha/etapa` (`lib/historyKeys.ts`); `DayRecord.instruments` guarda a união por dia e o calendário os exibe.
+
+## Afinador
+- `TunerTuning = 'voz' | 'violao' | 'cromatico'` (`lib/tunerPrefs.ts`), salvo por instrumento (`tuningByInstrument`) e reativo à trilha ativa. `lib/guitarTuning.ts`: cordas `E2 A2 D3 G3 B3 E4`, `nearestString`, `nearestChromatic`. UI em `tuner/FreeTuner.vue`.
+- O som de teclado/sintetizador do afinador está em `useSoundInstrument.ts` (antigo `useInstrument.ts`, renomeado para não colidir com o conceito de instrumento da trilha).

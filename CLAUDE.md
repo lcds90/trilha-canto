@@ -1,7 +1,7 @@
 # CLAUDE.md — Guia Operacional e Roteador de Contexto
 
 ## 1. Resumo do Projeto
-**Trilha de Prática de Canto** (`trilha-canto`) é um PWA interativo de rotina diária de prática vocal construído em **Vue 3** (`<script setup lang="ts">`), **TypeScript** (`~6.0`), **Pinia**, **Vite**, **GSAP + SVG/DOM**, **Web Audio API**, **Tone.js**, **Pitchfinder (YIN)** e **Firebase** (Auth Google, Firestore e Firebase AI Logic com Gemini 3.5 Flash-Lite no plano Spark).
+**Trilha de Aprendizado Musical** (`trilha-canto`, curto "Trilha Musical") é um PWA interativo de rotina diária de estudo musical (Canto, Violão e Teoria) construído em **Vue 3** (`<script setup lang="ts">`), **TypeScript** (`~6.0`), **Pinia**, **Vite**, **GSAP + SVG/DOM**, **Web Audio API**, **Tone.js**, **Pitchfinder (YIN)** e **Firebase** (Auth Google, Firestore e Firebase AI Logic com Gemini 3.5 Flash-Lite no plano Spark).
 
 ---
 
@@ -23,14 +23,14 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 
 1. **Camada 1 — `CLAUDE.md` (este arquivo):** Índice operacional, comandos, invariantes técnicos e roteador de contexto. É carregado automaticamente pelo Claude Code.
 2. **Camada 2 — `GEMINI.md`:** Documento consolidado do produto (visão de negócio, as 5 seções vocais, todas as funcionalidades, UX/UI, atalhos globais, limites Firebase Spark, árvore completa de `src/` e governança). **NÃO use importação inline (`@`) para `GEMINI.md` aqui** — leia-o sob demanda via ferramenta de leitura de arquivo nos gatilhos abaixo.
-3. **Camada 3 — `context/01..24-*.md` e `Objetivo.md`:** Especificações modulares detalhadas por domínio, consultadas seletivamente apenas quando a tarefa tocar aquele módulo.
+3. **Camada 3 — `context/01..27-*.md` e `Objetivo.md`:** Especificações modulares detalhadas por domínio, consultadas seletivamente apenas quando a tarefa tocar aquele módulo.
 4. **Camada 4 — `src/` e `e2e/`:** Código-fonte e testes reais — **fonte final da verdade** caso algum documento histórico esteja defasado.
 
 ### Quando o Claude DEVE ler o `GEMINI.md` (Gatilhos de Uso)
 
 **LER `GEMINI.md` quando:**
 1. A tarefa criar uma **nova funcionalidade**, alterar fluxos de usuário ou cruzar **múltiplos domínios** (ex.: integrar Player, Metrônomo, Voice Coach, Roadmap, Celebração ou Firestore).
-2. Precisar validar **regras globais de produto ou UX**: estrutura das 5 seções do roadmap, atalhos de teclado globais (`Space`, setas, `C`, `M`, `T`, `V`, `H`, `E`, `1`/`2`/`3`, `Esc`), comportamento responsivo/Bottom Sheet no mobile, limites de rate-limit da IA no plano Spark (`1500 req/dia`, `10 req/min`) ou paleta visual.
+2. Precisar validar **regras globais de produto ou UX**: estrutura das 5 seções do roadmap, atalhos de teclado globais (`Space`, setas, `C`, `M`, `T`, `V`, `H`, `E`, `I`, `1`/`2`/`3`, `Esc`), comportamento responsivo/Bottom Sheet no mobile, limites de rate-limit da IA no plano Spark (`1500 req/dia`, `10 req/min`) ou paleta visual.
 3. Precisar **mapear rapidamente** onde uma funcionalidade vive na arquitetura do projeto antes de sair explorando `src/`.
 4. **Antes de executar `git commit` ou abrir Pull Request**, para revisar e garantir que `GEMINI.md` reflita todas as mudanças realizadas.
 
@@ -57,6 +57,8 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 | **Cena, UI & Design** | `context/13-component-player-controls.md` | Sidebar do player, modo de edição, atalhos e transporte | Ao mexer em `src/components/PlayerControls.vue` |
 | **Cena, UI & Design** | `context/14-component-streak-history-modal.md` | Modal de ofensiva: calendário mensal, detalhe do dia, frases de incentivo | Ao mexer em `src/components/StreakHistoryModal.vue`, `src/data/streakPhrases.ts` ou no botão de ofensiva do `AppHeader` |
 | **Cena, UI & Design** | `context/18-design-system.md` | Paleta dark (`#080816`), glassmorphism, cores de estado e CSS | Antes de estilizar ou criar qualquer componente visual |
+| **Estado (Pinia)** | `context/26-trilhas-e-instrumentos.md` | Instrumentos, múltiplas trilhas (`users/{uid}/trails`), migração, Minhas trilhas, criar com IA, afinador por instrumento | Ao mexer em `src/stores/trails.ts`, `src/lib/trails.ts`, `trailAi.ts`, `guitarTuning.ts`, `TrailsPage.vue`, `TrailAiPage.vue`, `InstrumentPicker.vue` ou no atalho `I` |
+| **Áudio & Módulos Vocais** | `context/27-treino-intervalos.md` | Treino de intervalos de ouvido (rodadas, desbloqueio) | Ao mexer em `IntervalTrainerModule.vue` ou `src/lib/intervals.ts` |
 | **Áudio & Módulos Vocais** | `context/24-modulos-respiracao-e-afinacao.md` | Stepper de respiração, síntese Tone.js (G2–E4) e Pitchfinder YIN | Ao mexer em `BreathingStepperModule.vue`, `VocalizePitchModule.vue`, `useAudioSynthesizer.ts` ou `usePitchTracker.ts` |
 | **YouTube & Biblioteca** | `context/25-biblioteca-videos.md` | Biblioteca de vídeos por etapa (`ytLibrary`), busca sem acento, favoritos, moderação e filtro anti-repetição | Ao mexer em `useVideoLibrary.ts`, `libraryPure.ts`, `librarySearch.ts`, `ytLibrary.ts`, `LibraryTab.vue` ou em `ensureDaily` |
 | **Firebase & IA** | `context/04-firebase.md` | Inicialização Firebase App, Auth, Firestore e env `VITE_` | Ao mexer em `src/lib/firebase.ts` ou regras de conexão |

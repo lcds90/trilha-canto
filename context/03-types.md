@@ -81,3 +81,6 @@ import type { Exercise, RoadmapNode, DayRecord, AIAnalysis, MetronomeSoundType, 
 - `Exercise.videoDuration` é em SEGUNDOS (não minutos). A conversão para "M:SS" é feita na UI
 - `RoadmapNode.completed` é derivado: `exercises.every(e => e.completed)`
 - `DayRecord.date` usa formato ISO sem horário com ajuste de fuso local: `getLocalDayISO()`
+
+## v3.0.0
+`Instrument = 'canto' | 'violao' | 'teoria'`; `Trail` (id, name, instrument, nodes, hidden, defaultKey, timestamps); `DayRecord.instruments?`; progresso de intervalos (`EarProgress`). Ver contexto 26.

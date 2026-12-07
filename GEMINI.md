@@ -1,6 +1,6 @@
-# Contexto: Trilha de Prática de Canto — App 3D Interativo
+# Contexto: Trilha de Aprendizado Musical (v3.0.0)
 
-Este documento registra o escopo e contexto para o aplicativo "Trilha de Prática de Canto", um app de rotina de prática vocal com roadmap 3D animado.
+Este documento registra o escopo e contexto para o aplicativo "Trilha de Aprendizado Musical" (curto: "Trilha Musical"), um app de rotina de estudo de Canto, Violão e Teoria musical com roadmap animado.
 
 ## Objetivo do Projeto
 App de rotina interativa para guiar a prática diária de canto. O usuário navega entre seções (nós do roadmap) num ambiente 3D, marca exercícios como concluídos, adiciona novos exercícios com links de vídeo, recebe análise personalizada via IA generativa (Gemini), e rastreia sua ofensiva (streak) de dias consecutivos.
@@ -32,6 +32,12 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
    - Aplicar técnicas à música trabalhada, interpretação e dinâmicas
 
 ## Funcionalidades Principais
+
+### Instrumentos e Trilhas (v3.0.0, ver `context/26`)
+- Seletor de instrumento (Canto/Violão/Teoria musical) ao lado do avatar; atalho global `I`.
+- Várias trilhas por usuário em `users/{uid}/trails/{id}`; padrões Canto Essencial, Violão Essencial e Teoria Musical (ocultar/restaurar); migração automática da rotina antiga; página "Minhas trilhas" (`TrailsPage.vue`), criar do zero (`TrailCreatePage.vue`) e com IA (`TrailAiPage.vue`, cota sempre visível; ações de IA bloqueadas a partir de 90% do limite diário ou no limite por minuto).
+- Ofensiva global entre instrumentos; histórico por trilha; calendário mostra os instrumentos do dia.
+- Card "Treino de intervalos" (`IntervalTrainerModule.vue`, ver `context/27`); afinador com modos Voz, Violão (cordas E2 A2 D3 G3 B3 E4) e Cromático, salvo por instrumento; módulos vocais só em trilhas de Canto.
 
 ### Instalação como App (PWA para Celular e Desktop)
 - **Instalação Nativa:**
@@ -127,7 +133,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Modos em Tela Cheia: Afinador e Metrônomo (`/afinador`, `/metronomo`)
 - **Acesso:** ícones de diapasão e metrônomo no `AppHeader`; `App.vue` troca mapa + etapa pela tela do modo conforme a rota. Independentes de card/lição.
-- **Afinador (`src/views/TunerFullscreen.vue`):** abas Livre (`FreeTuner.vue`) e Vocalizes (o `VocalizePitchModule` do card, com registro na Ofensiva e selo indicando isso). No Livre: naipe selecionável (baixo, barítono, tenor, contralto, mezzo, soprano — `src/lib/notes.ts`), modo "Notas" (grade) ou "Teclado" (`PianoKeyboard.vue`), teclado MIDI via Web MIDI (`useMidiInput.ts`), som Sintetizador ou Piano (`useInstrument.ts`, samples Salamander CC-BY 3.0 em `public/audio/piano/`, cache em runtime). Tecla tocada soa e vira a nota-alvo; microfone segue medindo (dica de fone). No modo Teclado o teclado do computador toca notas (A…;, Z/X oitava) e os atalhos globais ficam desativados, com indicativo no botão de atalhos do header (`useKeyboardCapture.ts`). Preferências em `trilha-canto:tuner-prefs`, com o naipe compartilhado pelo afinador do card.
+- **Afinador (`src/views/TunerFullscreen.vue`):** abas Livre (`FreeTuner.vue`) e Vocalizes (o `VocalizePitchModule` do card, com registro na Ofensiva e selo indicando isso). No Livre: naipe selecionável (baixo, barítono, tenor, contralto, mezzo, soprano — `src/lib/notes.ts`), modo "Notas" (grade) ou "Teclado" (`PianoKeyboard.vue`), teclado MIDI via Web MIDI (`useMidiInput.ts`), som Sintetizador ou Piano (`useSoundInstrument.ts`, samples Salamander CC-BY 3.0 em `public/audio/piano/`, cache em runtime). Tecla tocada soa e vira a nota-alvo; microfone segue medindo (dica de fone). No modo Teclado o teclado do computador toca notas (A…;, Z/X oitava) e os atalhos globais ficam desativados, com indicativo no botão de atalhos do header (`useKeyboardCapture.ts`). Preferências em `trilha-canto:tuner-prefs`, com o naipe compartilhado pelo afinador do card.
 - **Metrônomo (`src/views/MetronomeFullscreen.vue`):** BPM grande, pulsos, TAP e `MetronomeWidget`; mesmo store global, não para ao trocar de tela.
 - **Navegação das telas cheias (`FullscreenNav.vue`):** voltar "Lições" + título (+ abas do Afinador). No mobile (≤900px) é um rodapé fixo, para a pessoa sempre saber onde está e voltar.
 - **Escolha de microfone (`useMicDevices.ts`, `lib/micDevice.ts`, `tuner/MicSelect.vue`):** com 2+ microfones aparece o seletor no afinador Livre e nos Vocalizes; escolha salva por aparelho, com volta ao padrão se o mic for desconectado.
@@ -196,16 +202,16 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ├── CLAUDE.md                                # Roteador de contexto e guia operacional (Claude Code)
 ├── GEMINI.md                                # Visão consolidada do produto e regras globais
 ├── CONTEXT.md                               # Glossário de domínio (Cadência, Repetição, Instrução do card)
-├── context/                                 # Especificações modulares (01..24-*.md)
+├── context/                                 # Especificações modulares (01..27-*.md)
 └── src/
-    ├── lib/firebase.ts, ai.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts
+    ├── lib/firebase.ts, ai.ts, trails.ts, trailAi.ts, intervals.ts, guitarTuning.ts, historyKeys.ts, instrumentPicker.ts, nodeMigrations.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts
     ├── types/index.ts
     ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades)
-    ├── stores/routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useMicDevices.ts, useInstrument.ts, useMidiInput.ts, useTunerTarget.ts
+    ├── stores/trails.ts, routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
+    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useMicDevices.ts, useSoundInstrument.ts, useMidiInput.ts, useTunerTarget.ts
     ├── views/TunerFullscreen.vue, MetronomeFullscreen.vue   # Modos em tela cheia
     ├── components/tuner/PianoKeyboard.vue, VoicePartPicker.vue
-    ├── components/RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakHistoryModal.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
+    ├── components/TrailsPage.vue, TrailCreatePage.vue, TrailAiPage.vue, AiQuotaHint.vue, IntervalTrainerModule.vue, stage/InstrumentPicker.vue, RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakHistoryModal.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
     ├── App.vue, main.ts, router/index.ts
 ```
 
@@ -218,7 +224,7 @@ Para atender múltiplos agentes de IA (Gemini/Antigravity e Claude Code) sem inf
 
 1. **`CLAUDE.md` (Camada 1 — Roteador):** Carregado automaticamente pelo Claude Code. Define comandos, invariantes técnicos e os gatilhos explícitos de quando ler `GEMINI.md` ou consultar cada documento em `context/`. Não usa imports `@arquivo` inline para preservar o carregamento sob demanda.
 2. **`GEMINI.md` (Camada 2 — Visão Consolidada):** Carregado automaticamente pelo Gemini/Antigravity e consultado sob demanda pelo Claude em tarefas cross-domain, novas funcionalidades, validação de regras globais de UX/produto e revisão pré-commit.
-3. **`context/01..24-*.md` (Camada 3 — Especificação Modular):** Documentação técnica por domínio, lida apenas quando o agente atua no módulo correspondente:
+3. **`context/01..27-*.md` (Camada 3 — Especificação Modular):** Documentação técnica por domínio, lida apenas quando o agente atua no módulo correspondente:
    - **Arquitetura, Config, Types & Layout:** `01-arquitetura.md`, `02-configuracao.md`, `03-types.md`, `15-app-vue.md`, `16-main-ts.md`
    - **Stores Pinia:** `06-store-routine.md`, `07-store-player.md`, `08-store-streak.md`, `09-store-ai-usage.md`, `20-store-auth.md`, `22-store-metronome.md`
    - **Componentes & Design:** `11-component-roadmap-scene.md`, `12-component-exercise-modal.md`, `13-component-player-controls.md`, `14-component-streak-history-modal.md`, `18-design-system.md`
