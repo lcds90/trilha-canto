@@ -125,7 +125,7 @@ export const useStreakStore = defineStore('streak', () => {
       const raw = JSON.parse(localStorage.getItem(EAR_KEY) ?? 'null') as EarProgress | null
       return raw ? mergeEarProgress(DEFAULT_EAR_PROGRESS, raw) : { ...DEFAULT_EAR_PROGRESS, unlocked: [...DEFAULT_EAR_PROGRESS.unlocked], directions: [...DEFAULT_EAR_PROGRESS.directions] }
     } catch {
-      return { ...DEFAULT_EAR_PROGRESS }
+      return { ...DEFAULT_EAR_PROGRESS, unlocked: [...DEFAULT_EAR_PROGRESS.unlocked], directions: [...DEFAULT_EAR_PROGRESS.directions] }
     }
   }
   const earStats = ref<EarProgress>(loadEar())

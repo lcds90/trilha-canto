@@ -29,6 +29,7 @@ export function useSoundInstrument(): UseInstrumentReturn {
   const held = ref<Set<NoteName>>(new Set())
   let synth: Tone.PolySynth<Tone.Synth> | null = null
   let piano: Tone.Sampler | null = null
+  let disposed = false
   /** Voz em que cada nota segurada começou: o release vai sempre para ela (troca de som no meio não prende nota). */
   const voiceOf = new Map<NoteName, Voice>()
   /** Notas pressionadas aguardando o áudio iniciar; soltar antes cancela o ataque. */
@@ -39,6 +40,7 @@ export function useSoundInstrument(): UseInstrumentReturn {
   }
 
   function getSynth() {
+    if (disposed) return null
     if (!synth) {
       synth = new Tone.PolySynth(Tone.Synth, {
         oscillator: { type: 'triangle8' },
@@ -49,17 +51,19 @@ export function useSoundInstrument(): UseInstrumentReturn {
     return synth
   }
 
-  function voice(): Voice {
+  function voice(): Voice | null {
     return kind.value === 'piano' && piano ? piano : getSynth()
   }
 
   async function setKind(k: InstrumentKind) {
+    if (disposed) return
     releaseAll()
     if (k === 'synth') { kind.value = 'synth'; return }
     loading.value = true
     try {
       if (!piano) piano = new Tone.Sampler({ urls: pianoSampleUrls(), baseUrl: PIANO_BASE_URL, release: 1 }).toDestination()
       await Tone.loaded()
+      if (disposed) { piano?.dispose(); piano = null; return }
       kind.value = 'piano'
     } catch (e) {
       piano?.dispose()
@@ -74,8 +78,9 @@ export function useSoundInstrument(): UseInstrumentReturn {
   async function noteOn(note: NoteName) {
     pending.add(note)
     await ensureStarted()
-    if (!pending.delete(note)) return // solta antes do áudio iniciar
+    if (disposed || !pending.delete(note)) return // solta antes do áudio iniciar
     const v = voice()
+    if (!v) return
     v.triggerAttack(note)
     voiceOf.set(note, v)
     held.value = new Set(held.value).add(note)
@@ -93,8 +98,10 @@ export function useSoundInstrument(): UseInstrumentReturn {
   }
 
   async function playNote(note: NoteName, seconds = 1.2) {
+    if (disposed) return
     await ensureStarted()
-    voice().triggerAttackRelease(note, seconds)
+    if (disposed) return
+    voice()?.triggerAttackRelease(note, seconds)
   }
 
   function releaseAll() {
@@ -106,6 +113,7 @@ export function useSoundInstrument(): UseInstrumentReturn {
   }
 
   function dispose() {
+    disposed = true
     releaseAll()
     synth?.dispose()
     piano?.dispose()

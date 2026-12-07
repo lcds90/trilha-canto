@@ -22,6 +22,15 @@ import { useSoundInstrument } from './useSoundInstrument'
 describe('useSoundInstrument', () => {
   beforeEach(() => { vi.clearAllMocks() })
 
+  it('playNote após dispose não cria sintetizador', async () => {
+    const inst = useSoundInstrument()
+    inst.dispose()
+    await inst.playNote('C4')
+    await inst.noteOn('C4')
+    expect(h.synth.triggerAttackRelease).not.toHaveBeenCalled()
+    expect(h.synth.triggerAttack).not.toHaveBeenCalled()
+  })
+
   it('sustenta várias notas e solta individualmente', async () => {
     const inst = useSoundInstrument()
     await inst.noteOn('C4')

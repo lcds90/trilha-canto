@@ -193,7 +193,10 @@ export const useTrailsStore = defineStore('trails', () => {
 
   /** Reset diário: zera os concluídos de todas as trilhas. */
   function resetAllCompletion(): void {
-    for (const t of clearCompletion(trails.value)) scheduleCloud(t.id)
+    for (const t of clearCompletion(trails.value)) {
+      t.updatedAt = Date.now()
+      scheduleCloud(t.id)
+    }
     persistLocal()
   }
 

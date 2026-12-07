@@ -67,15 +67,18 @@ async function generate() {
     t.nodes = await fillVideos(t.nodes, searchVideo)
     preview.value = t
   } catch (e) {
-    error.value = e instanceof Error && e.message ? e.message : 'Erro ao gerar a trilha.'
+    console.error(e)
+    error.value = 'Não foi possível gerar a trilha agora. Tente de novo em instantes.'
   } finally {
     loading.value = false
   }
 }
 
+const saving = ref(false)
 function save(edit: boolean) {
   const p = preview.value
-  if (!p) return
+  if (!p || saving.value) return
+  saving.value = true
   const t = createTrail({ name: p.name, instrument: focus.value, origin: 'ai', nodes: p.nodes, aiPrompt: need.value.trim() })
   trails.add(t)
   trails.activate(t.id)
@@ -139,9 +142,9 @@ const cardCount = computed(() => preview.value?.nodes.reduce((a, n) => a + n.exe
           <AiQuotaHint v-slot="{ disabled, title }">
             <button type="button" class="btn-ghost" :disabled="disabled || loading" :title="title" @click="generate">Gerar de novo</button>
           </AiQuotaHint>
-          <button type="button" class="btn-ghost" @click="save(true)">Ajustar etapas manualmente</button>
+          <button type="button" class="btn-ghost" :disabled="saving" @click="save(true)">Ajustar etapas manualmente</button>
         </div>
-        <button type="button" class="ta-save" @click="save(false)">Salvar e ativar trilha</button>
+        <button type="button" class="ta-save" data-testid="ta-save" :disabled="saving" @click="save(false)">Salvar e ativar trilha</button>
       </section>
     </div>
   </FullPage>

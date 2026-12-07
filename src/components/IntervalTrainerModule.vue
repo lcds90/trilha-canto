@@ -37,8 +37,10 @@ const score = computed(() => scoreRound(results.value.map(r => r.hit)))
 const lastHit = computed(() => results.value[results.value.length - 1]?.hit ?? false)
 
 let pianoTried = false
+let unmounted = false
 const timers = new Set<number>()
 function later(fn: () => void, ms: number) {
+  if (unmounted) return
   const id = window.setTimeout(() => { timers.delete(id); fn() }, ms)
   timers.add(id)
 }
@@ -55,16 +57,20 @@ async function play() {
   if (!pianoTried) {
     pianoTried = true
     try { await instrument.setKind('piano') } catch { audioError.value = true /* segue no sintetizador */ }
+    if (unmounted) return
   }
   if (q.direction === 'harmonic') {
     sounding.value = 'both'
     await instrument.playNote(q.root, 1.6)
+    if (unmounted) return
     await instrument.playNote(q.target, 1.6)
+    if (unmounted) return
     later(() => { sounding.value = null }, 1600)
     return
   }
   sounding.value = 'root'
   await instrument.playNote(q.root, 0.9)
+  if (unmounted) return
   later(() => { sounding.value = 'target'; void instrument.playNote(q.target, 1.2) }, 800)
   later(() => { sounding.value = null }, 2000)
 }
@@ -126,6 +132,7 @@ const RING = 2 * Math.PI * 52
 const ringOffset = computed(() => RING * (1 - score.value.percent / 100))
 
 onUnmounted(() => {
+  unmounted = true
   clearTimers()
   instrument.dispose()
   void streakStore.flushEarStats()
@@ -162,7 +169,7 @@ onUnmounted(() => {
         <span class="n1"></span><span class="n2"></span>
       </div>
       <p class="dir">{{ DIRECTION_LABEL[question.direction] }}</p>
-      <button type="button" class="btn-ghost replay" :disabled="!!sounding" @click="play">
+      <button type="button" class="btn-ghost replay" :disabled="!!sounding || instrument.loading.value" @click="play">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" /></svg>
         Ouvir de novo
       </button>
