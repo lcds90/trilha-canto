@@ -3,7 +3,7 @@ import { test, expect } from './fixtures'
 test('abre o afinador em tela cheia pelo header e volta às lições', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.stage-map')).toBeVisible()
-  await page.getByRole('button', { name: 'Afinador em tela cheia' }).click()
+  await page.getByRole('link', { name: 'Afinador em tela cheia' }).click()
   await expect(page).toHaveURL(/\/afinador$/)
   await expect(page.getByRole('heading', { name: 'Afinador' })).toBeVisible()
   await expect(page.getByText('Use fone de ouvido')).toBeVisible()
@@ -23,28 +23,30 @@ test('afinador troca naipe e mostra o teclado', async ({ page }) => {
 
 test('abre o metrônomo em tela cheia pelo header', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Metrônomo em tela cheia' }).click()
+  await page.getByRole('link', { name: 'Metrônomo em tela cheia' }).click()
   await expect(page).toHaveURL(/\/metronomo$/)
   await expect(page.getByRole('heading', { name: 'Metrônomo' })).toBeVisible()
-  await page.getByRole('button', { name: 'Voltar às lições' }).click()
+  await page.getByRole('link', { name: 'Lições' }).click()
   await expect(page.locator('.stage-map')).toBeVisible()
 })
 
 test.describe('FullscreenNav no mobile', () => {
   test.use({ viewport: { width: 390, height: 844 } })
-  for (const [path, title] of [['/afinador', 'Afinador'], ['/metronomo', 'Metrônomo']] as const) {
-    test(`${title}: footer fixo embaixo com voltar`, async ({ page }) => {
-      await page.goto(path)
-      const nav = page.locator('nav.fs-nav')
-      await expect(nav).toContainText(title)
-      expect(await nav.evaluate(el => getComputedStyle(el).position)).toBe('fixed')
-      // a tela entra com uma animação curta (transform): espera assentar
-      // encosta na base da área visível (desconta barra de rolagem do Chromium desktop)
-      await expect.poll(() => nav.evaluate(el => Math.round(el.getBoundingClientRect().bottom) === document.documentElement.clientHeight)).toBe(true)
-      await nav.getByRole('button', { name: 'Voltar às lições' }).click()
-      await expect(page.locator('.stage-map')).toBeVisible()
-    })
-  }
+  test('Afinador: título no topo e Livre | Vocalizes em rodapé fixo', async ({ page }) => {
+    await page.goto('/afinador')
+    await expect(page.getByRole('heading', { name: 'Afinador' })).toBeVisible()
+    const extra = page.locator('nav.fs-nav .extra')
+    expect(await extra.evaluate(el => getComputedStyle(el).position)).toBe('fixed')
+    await page.getByRole('link', { name: 'Lições' }).click()
+    await expect(page.locator('.stage-map')).toBeVisible()
+  })
+  test('Metrônomo: título no topo e sem rodapé', async ({ page }) => {
+    await page.goto('/metronomo')
+    const nav = page.locator('nav.fs-nav')
+    await expect(page.getByRole('heading', { name: 'Metrônomo' })).toBeVisible()
+    expect(await nav.evaluate(el => getComputedStyle(el).position)).not.toBe('fixed')
+    await expect(page.locator('a.mode-btn.is-current')).toHaveAttribute('aria-current', 'page')
+  })
 })
 
 test('FullscreenNav no desktop fica no topo', async ({ page }) => {

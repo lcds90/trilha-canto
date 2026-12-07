@@ -2,6 +2,11 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Páginas em tela cheia (`FullPage`), tooltips e ajustes da Curadoria (2026-12-06, v2.3.0)
+- `src/components/FullPage.vue`: casca comum (Voltar, Esc, trava de scroll, slots `aside`/`footer`) usada por Ofensiva, Importar playlist, Curadoria e Novidades; foco inicial vai ao Voltar quando `autofocus` não é passado.
+- `src/directives/tooltip.ts`: diretiva de tooltip para botões.
+- `CuratorPanel.vue`: slot da cota reservado no cabeçalho (placeholder "—", sem layout shift), `<meter>` trocado por barra própria (`.bar`, verde/vermelho ≥80%), chips ativos com tint suave e `.btn-primary:disabled` neutro; sem autofocus no stepper.
+
 ## Praticar → vídeo, footer fixo nas telas cheias e escolha de microfone (2026-12-06, v2.2.0)
 - `StageView.practiceFromBar`: ao **iniciar** a prática, rola até `[data-practice-video]` (`.video-box` do `CardDetail`), com `scrollMarginTop` = altura do `.app-header` sticky + 12px; `prefers-reduced-motion` → scroll instantâneo.
 - `src/components/FullscreenNav.vue`: voltar ("Lições") + título + slot. Desktop = header; ≤900px = rodapé fixo (estilo `.mobile-bar`, `safe-area-inset-bottom`). Usado por `TunerFullscreen` (slot com Livre | Vocalizes) e `MetronomeFullscreen`; as views ganham `padding-bottom` no mobile.

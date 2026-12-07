@@ -54,7 +54,7 @@ function pickSound(v: MetronomeSoundType) {
           <div class="timer-chip" :class="{ running: metronome.isTimerRunning }">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M10 2h4" /></svg>
             <span class="timer-read" :aria-label="`Tempo restante ${metronome.timerRemainingFormatted}`">{{ metronome.timerDuration === 0 ? '∞' : metronome.timerRemainingFormatted }}</span>
-            <button type="button" class="timer-reset" aria-label="Reiniciar timer" title="Reiniciar timer" @click="metronome.resetTimer()">
+            <button type="button" class="timer-reset" aria-label="Reiniciar timer" v-tooltip="'Reiniciar timer'" @click="metronome.resetTimer()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
             </button>
           </div>
@@ -140,7 +140,9 @@ function pickSound(v: MetronomeSoundType) {
 .flabel { font-size: var(--fs-caption); color: var(--text-muted); display: flex; justify-content: space-between; }
 .flabel b { font-family: var(--font-display); color: var(--text-soft); font-variant-numeric: tabular-nums; }
 .seg { display: inline-flex; align-self: flex-start; padding: 3px; gap: 2px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface-1); }
-.seg.wrap { flex-wrap: wrap; border-radius: 18px; }
+/* Som: cinco opções numa linha só, em colunas iguais que dividem a largura */
+.seg.wrap { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-self: stretch; }
+.seg.wrap button { padding: 0 6px; white-space: nowrap; }
 .seg button { min-height: 40px; padding: 0 14px; border-radius: 999px; background: transparent; border: 0; color: var(--text-muted); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .2s, color .2s, transform .1s; }
 .seg button:hover { color: var(--text); }
 .seg button.on { background: var(--surface-2); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--line-strong); }
@@ -165,6 +167,13 @@ input[type=range] { width: 100%; accent-color: var(--text-soft); min-height: 32p
   .bpm { min-width: 108px; }
   .step { width: 48px; height: 48px; }
   .seg button { padding: 0 11px; }
+  .seg.wrap button { padding: 0 4px; font-size: var(--fs-label); }
+  /* Sem sobra: o palco cresce e ocupa a altura livre (conteúdo centrado nele)
+     e os segmentos preenchem a largura do painel, sem vazio à direita */
+  .metro-fs { flex: 1; }
+  .hero { flex: 1 0 auto; justify-content: center; }
+  .seg { align-self: stretch; display: flex; }
+  .seg button { flex: 1; }
 }
 .seg button:active, .timer-reset:active { transform: scale(.98); }
 /* Compasso + Temporizador dividem a primeira linha; Som e Temporizador ocupam a largura toda */
@@ -190,9 +199,5 @@ input[type=range] { width: 100%; accent-color: var(--text-soft); min-height: 32p
   .bpm-num { animation-name: bpm-fade; }
   @keyframes bpm-fade { from { opacity: .5; } }
   .step:active, .play:active, .tap:active, .seg button:active, .timer-reset:active { transform: none; }
-}
-/* Rodapé fixo (FullscreenNav) no mobile: o fim do conteúdo não fica escondido atrás dele */
-@media (max-width: 900px) {
-  .metro-fs { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 </style>

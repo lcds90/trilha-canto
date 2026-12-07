@@ -71,7 +71,7 @@ function toggleMute() {
             type="button"
             class="action-icon-btn"
             @click="metronomeStore.resetTimer()"
-            title="Reiniciar tempo"
+            v-tooltip="'Reiniciar tempo'"
             :disabled="metronomeStore.timerRemaining === metronomeStore.timerDuration"
           >
             ↺
@@ -83,7 +83,7 @@ function toggleMute() {
             class="action-icon-btn"
             :class="{ 'is-open': showSettings }"
             @click="showSettings = !showSettings"
-            title="Ajustar sons, compasso e volume"
+            v-tooltip="'Ajustar sons, compasso e volume'"
           >
             ⚙️
           </button>
@@ -94,7 +94,7 @@ function toggleMute() {
             class="main-toggle-btn"
             :class="{ 'active': isPracticing }"
             @click="handleTogglePractice"
-            :title="isPracticing ? 'Parar prática (M ou T)' : 'Iniciar prática (M ou T)'"
+            v-tooltip="isPracticing ? 'Parar prática (M ou T)' : 'Iniciar prática (M ou T)'"
           >
             <span class="btn-icon">{{ isPracticing ? '⏹' : '▶' }}</span>
             <span class="btn-text">{{ isPracticing ? 'Parar' : 'Iniciar' }}</span>
@@ -115,17 +115,17 @@ function toggleMute() {
 
             <!-- Steppers do BPM e TAP -->
             <div class="steppers-row">
-              <button type="button" class="micro-btn" @click="metronomeStore.incrementBpm(-5)" title="-5 BPM">-5</button>
+              <button type="button" class="micro-btn" @click="metronomeStore.incrementBpm(-5)" v-tooltip="'-5 BPM'">-5</button>
               <button
                 type="button"
                 class="tap-btn"
                 :class="{ 'is-tapping': isTapping }"
                 @click="handleTap"
-                title="Toque no ritmo para calibrar o BPM"
+                v-tooltip="'Toque no ritmo para calibrar o BPM'"
               >
                 TAP
               </button>
-              <button type="button" class="micro-btn" @click="metronomeStore.incrementBpm(5)" title="+5 BPM">+5</button>
+              <button type="button" class="micro-btn" @click="metronomeStore.incrementBpm(5)" v-tooltip="'+5 BPM'">+5</button>
             </div>
 
             <!-- Slider sutil de BPM -->
@@ -167,14 +167,14 @@ function toggleMute() {
                   type="button"
                   class="micro-btn"
                   @click="metronomeStore.adjustTimer(-15)"
-                  title="-15s"
+                  v-tooltip="'-15s'"
                   :disabled="metronomeStore.timerDuration <= 15"
                 >-15s</button>
                 <button
                   type="button"
                   class="micro-btn"
                   @click="metronomeStore.adjustTimer(15)"
-                  title="+15s"
+                  v-tooltip="'+15s'"
                 >+15s</button>
               </div>
             </div>
@@ -216,7 +216,7 @@ function toggleMute() {
                 class="preset-chip"
                 :class="{ active: metronomeStore.timerDuration === 0 }"
                 @click="metronomeStore.setTimerDuration(0)"
-                title="Modo Livre (sem parada automática)"
+                v-tooltip="'Modo Livre (sem parada automática)'"
               >∞</button>
             </div>
 
@@ -282,7 +282,7 @@ function toggleMute() {
 
           <!-- Volume e Sincronização -->
           <div class="setting-item volume-row">
-            <span class="vol-icon" @click="toggleMute" title="Mutar/Desmutar">
+            <span class="vol-icon" @click="toggleMute" v-tooltip="'Mutar/Desmutar'">
               {{ metronomeStore.volume === 0 ? '🔇' : (metronomeStore.volume < 50 ? '🔉' : '🔊') }}
             </span>
             <input
@@ -300,7 +300,7 @@ function toggleMute() {
               class="sync-chip"
               :class="{ active: metronomeStore.syncWithMetronome }"
               @click="metronomeStore.setSyncWithMetronome(!metronomeStore.syncWithMetronome)"
-              :title="metronomeStore.syncWithMetronome ? 'Metrônomo toca com o temporizador' : 'Temporizador roda mudo'"
+              v-tooltip="metronomeStore.syncWithMetronome ? 'Metrônomo toca com o temporizador' : 'Temporizador roda mudo'"
             >
               {{ metronomeStore.syncWithMetronome ? '⏱️ Sinc' : '🔕 Mudo' }}
             </button>

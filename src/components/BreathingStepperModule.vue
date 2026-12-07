@@ -324,7 +324,7 @@ onUnmounted(() => {
           class="cycle-chip"
           :class="{ active: autoAdvanceSteps }"
           @click="autoAdvanceSteps = !autoAdvanceSteps"
-          title="Avançar automaticamente entre Inspiração → Isometria → Staccato → Expiração"
+          v-tooltip="'Avançar automaticamente entre Inspiração → Isometria → Staccato → Expiração'"
         >
           {{ autoAdvanceSteps ? '🔄 Fluxo Contínuo' : '⏸ Passo Individual' }}
         </button>
@@ -403,11 +403,11 @@ onUnmounted(() => {
 
         <!-- Ajuste rápido de segundos do passo -->
         <div class="duration-steppers">
-          <button type="button" class="mini-step-btn" @click="adjustStepDuration(-1)" title="-1 segundo">
+          <button type="button" class="mini-step-btn" @click="adjustStepDuration(-1)" v-tooltip="'-1 segundo'">
             -1s
           </button>
           <span class="duration-tag">{{ activeStep.durationSeconds }}s</span>
-          <button type="button" class="mini-step-btn" @click="adjustStepDuration(1)" title="+1 segundo">
+          <button type="button" class="mini-step-btn" @click="adjustStepDuration(1)" v-tooltip="'+1 segundo'">
             +1s
           </button>
         </div>
@@ -497,7 +497,7 @@ onUnmounted(() => {
           class="timer-reset-btn"
           :disabled="elapsedMs === 0 && !isTimerRunning"
           @click="resetStepTimer"
-          title="Reiniciar passo atual"
+          v-tooltip="'Reiniciar passo atual'"
         >
           ↺
         </button>

@@ -89,12 +89,15 @@ watch(
   <div v-else class="app-layout">
     <AppHeader v-model:show-shortcuts="showShortcuts" />
     <!-- Modos livres em tela cheia: substituem mapa e etapa enquanto a rota estiver ativa -->
-    <TunerFullscreen v-if="route.name === 'afinador'" />
-    <MetronomeFullscreen v-else-if="route.name === 'metronomo'" />
-    <div v-else class="app-body">
-      <StageMap />
-      <StageView v-model:shortcuts-open="showShortcuts" />
-    </div>
+    <!-- Troca de rota: a tela atual sai rápido e a nova sobe e assenta -->
+    <Transition name="route" mode="out-in">
+      <TunerFullscreen v-if="route.name === 'afinador'" key="afinador" />
+      <MetronomeFullscreen v-else-if="route.name === 'metronomo'" key="metronomo" />
+      <div v-else key="home" class="app-body">
+        <StageMap />
+        <StageView v-model:shortcuts-open="showShortcuts" />
+      </div>
+    </Transition>
 
     <!-- Toast PWA: pronto offline (nova versão vira tela cheia de bloqueio) -->
     <Transition name="toast">
@@ -272,6 +275,10 @@ html { scrollbar-color: var(--line-2) var(--bg); }
     font-size: 16px !important;
   }
 }
+/* Tooltip global do v-tooltip (src/directives/tooltip.ts): substitui o title nativo */
+.app-tooltip { position: fixed; top: 0; left: 0; z-index: 10000; max-width: min(320px, calc(100vw - 12px)); padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); color: var(--text-soft); font-size: var(--fs-label); font-weight: 500; line-height: 1.35; white-space: normal; pointer-events: none; opacity: 0; transform: translateY(-4px); transition: opacity .15s ease-out, transform .15s ease-out; }
+.app-tooltip.on { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .app-tooltip { transition: none; } }
 </style>
 
 <style scoped>
@@ -295,6 +302,16 @@ html { scrollbar-color: var(--line-2) var(--bg); }
 }
 
 /* Saída do splash: o app assume sem corte seco */
+/* Transição entre rotas (mapa ↔ afinador ↔ metrônomo) */
+.route-leave-active { transition: opacity .14s cubic-bezier(.4, 0, 1, 1), transform .14s cubic-bezier(.4, 0, 1, 1); }
+.route-enter-active { transition: opacity .32s cubic-bezier(.16, 1, .3, 1), transform .32s cubic-bezier(.16, 1, .3, 1); }
+.route-enter-from { opacity: 0; transform: translateY(14px) scale(.99); }
+.route-leave-to { opacity: 0; transform: translateY(-6px); }
+@media (prefers-reduced-motion: reduce) {
+  .route-enter-active, .route-leave-active { transition: opacity .12s linear; }
+  .route-enter-from, .route-leave-to { transform: none; }
+}
+
 .splash-leave-active { transition: opacity .25s ease; }
 .splash-enter-active { transition: opacity .3s cubic-bezier(.16, 1, .3, 1); }
 .splash-enter-from, .splash-leave-to { opacity: 0; }

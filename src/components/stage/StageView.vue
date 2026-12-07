@@ -391,7 +391,7 @@ const TUNER_STAGES = ['vocalizes', 'pratica']
         :aria-valuemin="LIST_MIN"
         :aria-valuemax="LIST_MAX"
         :aria-valuenow="listWidth"
-        title="Arraste para ajustar a largura · duplo clique restaura"
+        v-tooltip="'Arraste para ajustar a largura · duplo clique restaura'"
         @pointerdown.prevent="startResize"
         @keydown="resizeKey"
         @dblclick="listWidth = LIST_DEFAULT"

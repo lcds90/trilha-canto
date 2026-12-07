@@ -27,7 +27,7 @@ const MODES: { id: TunerMode; label: string; hint: string }[] = [
           role="tab"
           :aria-selected="mode === m.id"
           :class="{ on: mode === m.id }"
-          :title="m.hint"
+          v-tooltip="m.hint"
           @click="mode = m.id"
         >
           {{ m.label }}

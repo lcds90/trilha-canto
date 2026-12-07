@@ -414,7 +414,7 @@ function collapse(el: Element, done: () => void) {
             type="button"
             class="loop-pill"
             :aria-label="`Repetindo trecho, volta ${loopDone + 1}${loopTimes > 0 ? ' de ' + loopTimes : ''}. Parar repetição`"
-            title="Parar repetição"
+            v-tooltip="'Parar repetição'"
             @click.stop="clearLoop"
           >↻ {{ loopDone + 1 }}{{ loopTimes > 0 ? `/${loopTimes}` : '' }}</button>
           </Transition>

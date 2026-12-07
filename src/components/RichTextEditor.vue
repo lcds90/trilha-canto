@@ -38,17 +38,17 @@ onBeforeUnmount(() => {
   <div class="rich-text-editor" :class="`v-${variant}`" v-if="editor">
     <!-- mousedown.prevent mantém o foco no texto ao clicar nos botões -->
     <div class="toolbar" role="toolbar" aria-label="Formatação">
-      <button type="button" aria-label="Negrito" title="Negrito" :aria-pressed="editor.isActive('bold')"
+      <button type="button" aria-label="Negrito" v-tooltip="'Negrito'" :aria-pressed="editor.isActive('bold')"
         :class="{ 'is-active': editor.isActive('bold') }"
         @mousedown.prevent @click="editor.chain().focus().toggleBold().run()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z" /></svg>
       </button>
-      <button type="button" aria-label="Itálico" title="Itálico" :aria-pressed="editor.isActive('italic')"
+      <button type="button" aria-label="Itálico" v-tooltip="'Itálico'" :aria-pressed="editor.isActive('italic')"
         :class="{ 'is-active': editor.isActive('italic') }"
         @mousedown.prevent @click="editor.chain().focus().toggleItalic().run()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5h8M6 19h8M14 5l-4 14" /></svg>
       </button>
-      <button v-if="variant === 'full'" type="button" aria-label="Tachado" title="Tachado" :aria-pressed="editor.isActive('strike')"
+      <button v-if="variant === 'full'" type="button" aria-label="Tachado" v-tooltip="'Tachado'" :aria-pressed="editor.isActive('strike')"
         :class="{ 'is-active': editor.isActive('strike') }"
         @mousedown.prevent @click="editor.chain().focus().toggleStrike().run()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M16 7a4 3 0 0 0-8 0c0 4 8 2 8 6a4 3 0 0 1-8 0" /></svg>
@@ -56,16 +56,16 @@ onBeforeUnmount(() => {
       <span class="divider" aria-hidden="true"></span>
       <template v-if="variant === 'full'">
         <button v-for="level in ([1, 2, 3] as const)" :key="level" type="button" class="txt"
-          :aria-label="`Título ${level}`" :title="`Título ${level}`" :aria-pressed="editor.isActive('heading', { level })"
+          :aria-label="`Título ${level}`" v-tooltip="`Título ${level}`" :aria-pressed="editor.isActive('heading', { level })"
           :class="{ 'is-active': editor.isActive('heading', { level }) }"
           @mousedown.prevent @click="editor.chain().focus().toggleHeading({ level }).run()">H{{ level }}</button>
       </template>
-      <button v-else type="button" aria-label="Título" title="Título" :aria-pressed="editor.isActive('heading', { level: 3 })"
+      <button v-else type="button" aria-label="Título" v-tooltip="'Título'" :aria-pressed="editor.isActive('heading', { level: 3 })"
         :class="{ 'is-active': editor.isActive('heading', { level: 3 }) }"
         @mousedown.prevent @click="editor.chain().focus().toggleHeading({ level: 3 }).run()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M18 5v14M6 12h12" /></svg>
       </button>
-      <button type="button" aria-label="Lista" title="Lista (ou digite “- ”)" :aria-pressed="editor.isActive('bulletList')"
+      <button type="button" aria-label="Lista" v-tooltip="'Lista (ou digite “- ”)'" :aria-pressed="editor.isActive('bulletList')"
         :class="{ 'is-active': editor.isActive('bulletList') }"
         @mousedown.prevent @click="editor.chain().focus().toggleBulletList().run()">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10" /><circle cx="5" cy="6" r="1.2" /><circle cx="5" cy="12" r="1.2" /><circle cx="5" cy="18" r="1.2" /></svg>

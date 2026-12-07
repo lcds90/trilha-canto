@@ -13,6 +13,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.3.0',
+    date: '2026-12-06',
+    items: [
+      'Ofensiva, Importar playlist, Curadoria e Novidades agora abrem em página inteira, com botão Voltar e Esc para fechar.',
+      'Dicas aparecem ao passar o mouse sobre os botões.',
+      'Curadoria: a cota do YouTube não "pula" mais na tela ao carregar, a barra de uso ficou visível e as cores dos botões e etapas ficaram mais suaves.',
+    ],
+  },
+  {
     version: '2.2.0',
     date: '2026-12-06',
     items: [

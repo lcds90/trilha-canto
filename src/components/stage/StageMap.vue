@@ -96,7 +96,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
       :aria-expanded="!collapsed"
       aria-controls="stage-map-panel"
       :aria-label="collapsed ? 'Expandir trilha' : 'Recolher trilha'"
-      :title="collapsed ? 'Expandir trilha' : 'Recolher trilha'"
+      v-tooltip="collapsed ? 'Expandir trilha' : 'Recolher trilha'"
       @click="toggle"
     >
       <span class="chev" aria-hidden="true">‹</span>

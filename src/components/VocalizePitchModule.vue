@@ -362,7 +362,7 @@ onUnmounted(() => {
         <div
           class="rms-threshold-marker"
           :style="{ left: `${thresholdMarkerPercent}%` }"
-          title="Limite mínimo de volume (Noise Gate)"
+          v-tooltip="'Limite mínimo de volume (Noise Gate)'"
         ></div>
       </div>
 
@@ -472,7 +472,7 @@ onUnmounted(() => {
             class="note-preset-chip"
             :class="{ active: !(soundMode === 'arpeggio' && isCustom) && selectedNote === n.note }"
             :aria-pressed="!(soundMode === 'arpeggio' && isCustom) && selectedNote === n.note"
-            :title="customFull ? `Limite de ${CUSTOM_MAX_NOTES} notas` : n.label"
+            v-tooltip="customFull ? `Limite de ${CUSTOM_MAX_NOTES} notas` : n.label"
             :disabled="customFull"
             @click="handleSelectPreset(n.note)"
           >
@@ -509,7 +509,7 @@ onUnmounted(() => {
           <span class="freq-card-label">Referência</span>
           <strong class="freq-card-main">{{ targetNote }}</strong>
           <span class="freq-card-hz">{{ targetFrequency.toFixed(2) }} Hz</span>
-          <span class="oct-zone" :title="targetNoteInfo.registerZone">{{ targetNoteInfo.registerZone.split(' (')[0] }}</span>
+          <span class="oct-zone" v-tooltip="targetNoteInfo.registerZone">{{ targetNoteInfo.registerZone.split(' (')[0] }}</span>
         </div>
 
         <!-- Indicador Direcional Central (Subir / Afinado / Descer) -->
@@ -569,7 +569,7 @@ onUnmounted(() => {
 
         <div class="cents-gauge-track">
           <!-- Faixa central de acerto (±15 cents = de 35% a 65% da barra de 100 cents) -->
-          <div class="cents-green-zone" title="Margem de acerto: ±15 cents"></div>
+          <div class="cents-green-zone" v-tooltip="'Margem de acerto: ±15 cents'"></div>
           <!-- Linha central 0 cents -->
           <div class="cents-center-line"></div>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { RELEASE_NOTES } from '@/data/releaseNotes'
+import FullPage from '@/components/FullPage.vue'
 
 /** Novidades: notas de versão (src/data/releaseNotes.ts), da mais recente para a mais antiga. */
 
@@ -30,7 +31,9 @@ function onKeydown(e: KeyboardEvent) {
   e.stopPropagation()
   if (e.key === 'Escape') { e.preventDefault(); close() }
 }
+// Lista completa usa a casca FullPage (teclado, scroll e foco ficam com ela)
 onMounted(async () => {
+  if (!props.latestOnly) return
   window.addEventListener('keydown', onKeydown, true)
   prevOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
@@ -38,13 +41,32 @@ onMounted(async () => {
   dialogEl.value?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true })
 })
 onUnmounted(() => {
+  if (!props.latestOnly) return
   window.removeEventListener('keydown', onKeydown, true)
   document.body.style.overflow = prevOverflow
 })
 </script>
 
 <template>
-  <Teleport to="body">
+  <FullPage v-if="!latestOnly" title="Novidades" title-id="notes-title" width="read" @close="emit('close')">
+    <template #subtitle>O que mudou na Trilha a cada versão, da mais recente para a mais antiga.</template>
+    <template #aside>
+      <div class="version-now"><span class="lbl">Sua versão</span><span class="num">v{{ current }}</span></div>
+    </template>
+    <ol class="timeline">
+      <li v-for="n in notes" :key="n.version" class="release" :class="{ now: n.version === current }">
+        <div class="rel-meta">
+          <h3 class="num">v{{ n.version }}</h3>
+          <time :datetime="n.date">{{ fmtDate(n.date) }}</time>
+          <span v-if="n.version === current" class="tag">Atual</span>
+        </div>
+        <ul class="rel-items">
+          <li v-for="(it, i) in n.items" :key="i">{{ it }}</li>
+        </ul>
+      </li>
+    </ol>
+  </FullPage>
+  <Teleport v-else to="body">
     <div ref="dialogEl" @click.self="latestOnly && close()" class="sheet" :class="{ modal: latestOnly, closing }" role="dialog" aria-modal="true" aria-labelledby="notes-title">
       <div class="notes">
         <header class="head">
@@ -88,11 +110,11 @@ onUnmounted(() => {
 h2 { font-family: var(--font-display); font-size: var(--fs-title-lg); color: var(--text-strong); }
 h3 { display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); color: var(--text-strong); }
 h3 time { margin-left: auto; font-size: var(--fs-label); font-weight: 400; color: var(--text-muted); }
-.tag { padding: 2px 8px; border-radius: 999px; font-size: var(--fs-label); background: #ffe50022; color: #ffe500; }
+.tag { padding: 2px 8px; border-radius: 999px; font-size: var(--fs-label); background: var(--accent-tint); color: var(--accent-ink); }
 .close { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); }
 .body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
 .box { padding: 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); display: flex; flex-direction: column; gap: 8px; }
-.box.now { border-color: #ffe50066; }
+.box.now { border-color: var(--accent); }
 .foot { flex: none; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); background: var(--surface-0); }
 .btn-primary { height: 44px; padding: 0 24px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
 .btn-ghost { height: 44px; padding: 0 18px; border-radius: 10px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
@@ -110,4 +132,25 @@ h3 time { margin-left: auto; font-size: var(--fs-label); font-weight: 400; color
 @keyframes modal-out { to { opacity: 0; transform: translateY(8px) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .sheet.modal, .sheet.modal .notes { animation: none; } }
 ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--text-soft); font-size: var(--fs-body); }
+
+/* Página completa: linha do tempo de versões */
+.num { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-strong); }
+.version-now { display: flex; flex-direction: column; gap: 4px; }
+.version-now .lbl { font-size: var(--fs-caption); color: var(--text-muted); font-weight: 600; }
+.version-now .num { font-size: 2rem; line-height: 1; }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.release { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px 40px; padding: 24px 0; border-bottom: 1px solid var(--line); }
+.release:first-child { padding-top: 4px; }
+.release:last-child { border-bottom: 0; }
+.rel-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.rel-meta h3 { display: block; font-size: 1.5rem; line-height: 1.1; }
+.rel-meta time { font-size: var(--fs-label); color: var(--text-muted); }
+.release.now .rel-meta h3 { color: var(--accent-ink); }
+.rel-items { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; max-width: 68ch; color: var(--text-soft); font-size: 1rem; line-height: 1.55; }
+.rel-items li::marker { color: var(--text-dim); }
+@media (max-width: 720px) {
+  .release { grid-template-columns: 1fr; gap: 10px; padding: 20px 0; }
+  .version-now { display: none; } /* a versão atual já vem marcada logo abaixo */
+  .rel-meta { flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+}
 </style>

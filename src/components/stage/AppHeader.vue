@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppLogo from '@/components/AppLogo.vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
 import { useAuthStore } from '@/stores/auth'
@@ -22,6 +22,17 @@ const emit = defineEmits<{ (e: 'update:showShortcuts', v: boolean): void }>()
 const route = useRoute()
 // Modo Teclado do afinador: as teclas tocam notas e os atalhos ficam desativados
 const { captured: keysCaptured } = useKeyboardCapture()
+// Troca "H" ↔ "Notas": anima a largura do botão (FLIP) para não dar salto
+const shortcutsBtn = ref<HTMLButtonElement | null>(null)
+watch(keysCaptured, async () => {
+  const el = shortcutsBtn.value
+  if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const from = el.getBoundingClientRect().width
+  await nextTick()
+  const to = el.getBoundingClientRect().width
+  if (Math.abs(from - to) < 1) return
+  el.animate([{ width: `${from}px` }, { width: `${to}px` }], { duration: 220, easing: 'cubic-bezier(.2,.7,.2,1)' })
+}, { flush: 'pre' })
 const router = useRouter()
 const authStore = useAuthStore()
 const brandHover = ref(false)
@@ -43,6 +54,12 @@ const streakText = computed(() => {
   if (n === 0) return 'Comece hoje'
   return `${n} ${n === 1 ? 'dia' : 'dias'}`
 })
+// Telas navegáveis do cabeçalho; RouterLink marca a atual com .is-current e aria-current="page"
+const MODE_LINKS = [
+  { to: '/', label: 'Lições', tip: 'Lições', icon: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z' },
+  { to: '/afinador', label: 'Afinador em tela cheia', tip: 'Afinador', icon: 'M9 2v8a3 3 0 0 0 6 0V2M12 13v9M9 22h6' },
+  { to: '/metronomo', label: 'Metrônomo em tela cheia', tip: 'Metrônomo', icon: 'M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10' },
+] as const
 const { canInstall, isInstalled, promptInstall } = usePwa()
 const { isVoiceEnabled, toggleVoice } = useVoiceCoach()
 
@@ -120,6 +137,20 @@ function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && openPanel.value) close()
   // Nas telas cheias o StageView não está montado: o próprio cabeçalho fecha a ajuda
   else if (e.key === 'Escape' && props.showShortcuts && route.name !== 'home') emit('update:showShortcuts', false)
+  else goToModeByKey(e)
+}
+// Atalhos 1/2/3: trocam entre Lições, Afinador e Metrônomo (vale em todas as telas)
+function goToModeByKey(e: KeyboardEvent) {
+  if (keysCaptured.value || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+  const t = e.target as HTMLElement
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable) return
+  // Edição da rotina/card aberta: não sai da tela no meio da edição
+  if (playerStore.routineEditing || playerStore.editingCardId) return
+  const link = MODE_LINKS[Number(e.key) - 1]
+  if (!link || route.path === link.to) return
+  close()
+  emit('update:showShortcuts', false)
+  router.push(link.to)
 }
 onMounted(() => {
   document.addEventListener('pointerdown', onDocPointerDown, true)
@@ -138,16 +169,29 @@ const firstName = computed(() => authStore.user?.displayName?.split(' ')[0] ?? '
 const initial = computed(() => (firstName.value || authStore.user?.email || '?').charAt(0).toUpperCase())
 const greeting = computed(() => (firstName.value ? `Olá, ${firstName.value}` : 'Trilha de Canto'))
 
-const SHORTCUTS: Array<[string, string]> = [
-  ['Espaço', 'Tocar / pausar o vídeo'],
-  ['← / →', 'Card anterior / próximo'],
-  ['C', 'Marcar card como feito'],
-  ['E', 'Editar card'],
-  ['M', 'Ligar / desligar metrônomo'],
-  ['T', 'Iniciar / pausar timer'],
-  ['V', 'Ativar / desativar voz'],
-  ['H', 'Mostrar esta ajuda'],
-  ['Esc', 'Fechar edição / diálogos'],
+// Uma tecla por linha, em grupos: o leitor acha o atalho pela tarefa
+const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> = [
+  { title: 'Prática', items: [
+    ['Espaço', 'Tocar / pausar o vídeo'],
+    ['←', 'Card anterior'],
+    ['→', 'Próximo card'],
+    ['C', 'Marcar card como feito'],
+    ['E', 'Editar card'],
+  ] },
+  { title: 'Ferramentas', items: [
+    ['M', 'Ligar / desligar metrônomo'],
+    ['T', 'Iniciar / pausar timer'],
+    ['V', 'Ativar / desativar voz'],
+  ] },
+  { title: 'Telas', items: [
+    ['1', 'Ir para Lições'],
+    ['2', 'Ir para o Afinador'],
+    ['3', 'Ir para o Metrônomo'],
+  ] },
+  { title: 'Geral', items: [
+    ['H', 'Mostrar esta ajuda'],
+    ['Esc', 'Fechar edição / diálogos'],
+  ] },
 ]
 </script>
 
@@ -155,7 +199,7 @@ const SHORTCUTS: Array<[string, string]> = [
   <header class="app-header">
     <div class="brand" @mouseenter="brandHover = true" @mouseleave="brandHover = false">
       <AppLogo :play="brandHover" :done="playerStore.activeNode?.completed" />
-      <span class="greet" :title="greeting">{{ greeting }}</span>
+      <span class="greet" v-tooltip="greeting">{{ greeting }}</span>
     </div>
 
     <div class="actions">
@@ -174,47 +218,30 @@ const SHORTCUTS: Array<[string, string]> = [
         <span class="pill-tip" role="tooltip">{{ streakTip }}</span>
       </button>
 
-      <!-- Modos livres em tela cheia -->
-      <button
-        type="button"
-        class="icon-btn mode-btn"
-        :class="{ on: route.name === 'afinador' }"
-        aria-label="Afinador em tela cheia"
-        title="Afinador em tela cheia"
-        @click="router.push('/afinador')"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v8a3 3 0 0 0 6 0V2M12 13v9M9 22h6" /></svg>
-      </button>
-      <button
-        type="button"
-        class="icon-btn mode-btn"
-        :class="{ on: route.name === 'metronomo' }"
-        aria-label="Metrônomo em tela cheia"
-        title="Metrônomo em tela cheia"
-        @click="router.push('/metronomo')"
-      >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10" /></svg>
-      </button>
+      <!-- Telas do app: Lições (rotina), Afinador e Metrônomo em tela cheia.
+           Um só grupo segmentado, para caber no cabeçalho do celular sem apertar. -->
+      <nav class="mode-nav" aria-label="Telas">
+        <RouterLink
+          v-for="(m, i) in MODE_LINKS"
+          :key="m.to"
+          :to="m.to"
+          class="mode-btn"
+          exact-active-class="is-current"
+          :aria-label="m.label"
+          :aria-keyshortcuts="String(i + 1)"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="m.icon" /></svg>
+          <span class="mode-tip" aria-hidden="true">{{ m.tip }} <kbd v-if="!keysCaptured" class="hide-sm">{{ i + 1 }}</kbd></span>
+        </RouterLink>
+      </nav>
 
       <button
         type="button"
-        class="icon-btn voice-btn"
-        :class="{ on: isVoiceEnabled }"
-        :aria-pressed="isVoiceEnabled"
-        :aria-label="isVoiceEnabled ? 'Voz ativada — desativar (V)' : 'Voz desativada — ativar (V)'"
-        :title="isVoiceEnabled ? 'Voz ativada (V para desativar)' : 'Voz desativada (V para ativar)'"
-        @click="toggleVoice()"
-      >
-        <span aria-hidden="true">{{ isVoiceEnabled ? '🔈' : '🔇' }}</span>
-        <span class="hide-sm">{{ isVoiceEnabled ? 'Voz' : 'Mudo' }}</span>
-      </button>
-
-      <button
-        type="button"
+        ref="shortcutsBtn"
         class="icon-btn shortcuts-btn"
         :class="{ captured: keysCaptured }"
         :aria-label="keysCaptured ? 'Atalhos de teclado desativados: o teclado está tocando notas no afinador' : 'Atalhos de teclado (H)'"
-        :title="keysCaptured ? 'Atalhos desativados: o teclado está tocando notas' : 'Atalhos de teclado (H)'"
+        v-tooltip="keysCaptured ? 'Atalhos desativados: o teclado está tocando notas' : 'Atalhos de teclado (H)'"
         @click="openShortcuts"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /><path v-if="keysCaptured" d="M3 3l18 18" /></svg>
@@ -268,6 +295,19 @@ const SHORTCUTS: Array<[string, string]> = [
               </button>
             </div>
           </div>
+          <!-- Voz do coach: liga/desliga sem fechar o menu (atalho V continua valendo) -->
+          <button
+            type="button"
+            role="menuitemcheckbox"
+            class="voice-item"
+            :aria-checked="isVoiceEnabled"
+            @click="toggleVoice()"
+          >
+            <svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" /><path v-if="isVoiceEnabled" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" /><path v-else d="M22 9l-6 6M16 9l6 6" /></svg>
+            Voz do coach
+            <span class="switch" :class="{ on: isVoiceEnabled }" aria-hidden="true"><span /></span>
+            <kbd class="menu-kbd">V</kbd>
+          </button>
           <button type="button" role="menuitem" @click="openImport"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h12M3 12h12M3 18h7" /><path d="M18 14v7M15 18l3 3 3-3" /></svg>Importar playlist</button>
           <button type="button" role="menuitem" @click="openCurator"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="m10 9 5 3-5 3z" /></svg>Curadoria de canais</button>
           <button v-if="canInstall && !isInstalled" type="button" role="menuitem" @click="promptInstall(); close()"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>Instalar app</button>
@@ -291,12 +331,17 @@ const SHORTCUTS: Array<[string, string]> = [
           Desativados agora: no modo Teclado do afinador, as teclas tocam notas
           (<kbd>A</kbd>…<kbd>;</kbd>, <kbd>Z</kbd>/<kbd>X</kbd> mudam a oitava). Volte para "Notas" ou saia do afinador para reativá-los.
         </p>
-        <dl :class="{ suspended: keysCaptured }">
-          <template v-for="[k, d] in SHORTCUTS" :key="k">
-            <dt><kbd>{{ k }}</kbd></dt>
-            <dd>{{ d }}</dd>
-          </template>
-        </dl>
+        <div class="shortcut-groups" :class="{ suspended: keysCaptured }">
+          <section v-for="g in SHORTCUT_GROUPS" :key="g.title" class="shortcut-group">
+            <h3>{{ g.title }}</h3>
+            <dl>
+              <div v-for="[k, d] in g.items" :key="k" class="shortcut-row">
+                <dt><kbd>{{ k }}</kbd></dt>
+                <dd>{{ d }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
         <button type="button" class="btn-primary" @click="emit('update:showShortcuts', false)">Fechar</button>
       </div>
     </div>
@@ -353,11 +398,10 @@ const SHORTCUTS: Array<[string, string]> = [
   height: 44px; min-width: 44px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 6px;
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-body);
 }
-.voice-btn.on { border-color: var(--text-muted); color: var(--text); background: var(--surface-2); }
 .account { position: relative; }
 .avatar {
-  width: 44px; height: 44px; border-radius: 999px; background: var(--line-2); border: 2px solid var(--accent);
-  color: var(--accent-ink); font-weight: 700; overflow: hidden; padding: 0;
+  width: 44px; height: 44px; border-radius: 999px; background: var(--surface-2); border: 2px solid var(--line-strong);
+  color: var(--text-soft); font-weight: 700; overflow: hidden; padding: 0;
 }
 .avatar { position: relative; display: grid; place-items: center; }
 .avatar.done { border-color: var(--ok); color: var(--ok-ink); }
@@ -365,12 +409,32 @@ const SHORTCUTS: Array<[string, string]> = [
 .icon-btn kbd { color: var(--text-soft); }
 /* Atalhos desativados (teclado tocando notas): tracejado = suspenso, ícone riscado */
 .icon-btn.shortcuts-btn.captured { border-style: dashed; color: var(--text-muted); }
-.keys-off { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-caption); color: var(--text-soft); }
+/* Entrada suave do conteúdo trocado (H ↔ Notas) */
+.shortcuts-btn { overflow: hidden; transition: border-color .2s ease-out, color .2s ease-out; }
+.shortcuts-btn kbd, .shortcuts-btn .keys-off { animation: keys-swap .22s ease-out; }
+@keyframes keys-swap { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .shortcuts-btn kbd, .shortcuts-btn .keys-off { animation: none; } .shortcuts-btn { transition: none; } }
+.keys-off { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-caption); color: var(--text-soft); }
 .captured-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--line-strong); color: var(--text-soft); font-size: var(--fs-caption); line-height: 1.6; }
 .captured-note kbd { font-size: 11px; }
-dl.suspended { opacity: .5; }
-/* Rota ativa: estado neutro e forte (o amarelo fica com o "agora" dentro da tela) */
-.icon-btn.mode-btn.on { color: var(--text-strong); border-color: var(--line-strong); }
+.shortcut-groups.suspended { opacity: .5; }
+/* Grupo segmentado de telas: um contêiner, três alvos colados (cabe no celular) */
+.mode-nav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); }
+.mode-btn {
+  width: 40px; height: 36px; display: grid; place-items: center; border-radius: 999px; color: var(--text-soft);
+  transition: background-color .15s ease-out, color .15s ease-out;
+}
+.mode-btn:hover { color: var(--text); background: var(--surface-1); }
+.mode-btn:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 1px; }
+/* Rota ativa: superfície elevada + contorno + texto forte. Neutro de propósito:
+   o amarelo fica com o "agora" dentro da tela (The One Light Rule). */
+.mode-btn.is-current { color: var(--text-strong); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* Tooltip próprio (não title): aparece no hover com atraso curto e no foco de teclado */
+.mode-btn { position: relative; }
+.mode-tip { position: absolute; top: calc(100% + 10px); left: 50%; z-index: 50; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); color: var(--text-soft); font-size: var(--fs-label); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -4px); transition: opacity .15s ease-out, transform .15s ease-out; }
+@media (hover: hover) { .mode-btn:hover .mode-tip { opacity: 1; transform: translate(-50%, 0); transition-delay: .3s; } }
+.mode-btn:focus-visible .mode-tip { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .mode-btn, .mode-tip { transition: none; } }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }
 .avatar img.loaded { opacity: 1; }
 .avatar.pending .avatar-initial { animation: avatar-pulse 1.4s ease-in-out infinite; }
@@ -394,6 +458,13 @@ dl.suspended { opacity: .5; }
 .menu-email span { min-width: 0; }
 .menu button:hover { background: var(--surface-2); }
 .menu .danger { color: var(--danger); }
+.voice-item .switch { margin-left: auto; width: 34px; height: 20px; padding: 2px; border-radius: 999px; background: var(--line-2); transition: background-color .15s ease-out; }
+.voice-item .switch span { display: block; width: 16px; height: 16px; border-radius: 999px; background: var(--text-muted); transition: transform .15s ease-out, background-color .15s ease-out; }
+.voice-item .switch.on { background: var(--text-muted); }
+.voice-item .switch.on span { transform: translateX(14px); background: var(--text-strong); }
+.menu-kbd { min-width: 22px; padding: 1px 6px; color: var(--text-muted); font-size: var(--fs-caption); }
+@media (pointer: coarse) { .menu-kbd { display: none; } }
+@media (prefers-reduced-motion: reduce) { .voice-item .switch, .voice-item .switch span { transition: none; } }
 .theme-field { display: flex; flex-direction: column; gap: 6px; padding: 6px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .theme-label { display: flex; align-items: center; gap: 10px; font-size: var(--fs-caption); color: var(--text-muted); }
 .theme-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line-2); }
@@ -421,7 +492,20 @@ dl.suspended { opacity: .5; }
   display: flex; flex-direction: column; gap: 14px;
 }
 .dialog h2 { font-family: var(--font-display); font-size: var(--fs-title-lg); }
-.dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; font-size: var(--fs-body); color: var(--text-soft); }
+.dialog { max-height: calc(100dvh - 32px); }
+.shortcut-groups { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; margin-inline: -4px; padding-inline: 4px; }
+.shortcut-group h3 {
+  margin: 0 0 4px; font-size: var(--fs-caption); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted);
+}
+.shortcut-group dl { margin: 0; }
+.shortcut-row {
+  display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 12px; min-height: 36px;
+  border-top: 1px solid var(--line-2);
+}
+.shortcut-row:first-child { border-top: 0; }
+.shortcut-row dt { margin: 0; }
+.shortcut-row dd { margin: 0; font-size: var(--fs-body); color: var(--text); }
+.shortcut-row kbd { color: var(--text); border-bottom-width: 2px; }
 kbd {
   display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-2);
   color: var(--accent-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); text-align: center;
@@ -432,16 +516,17 @@ kbd {
 /* Telas bem estreitas: a saudação cede espaço às ações (o logo fica) */
 @media (max-width: 480px) { .greet { display: none; } }
 /* Com os atalhos de afinador e metrônomo, o logo cede espaço em telas muito estreitas */
-@media (max-width: 420px) { .brand { display: none; } .app-header .actions { gap: 6px; } .app-header.app-header { padding-inline: 10px; } }
+@media (max-width: 420px) { .brand { display: none; } .app-header .actions { gap: 8px; } .app-header.app-header { padding-inline: 12px; } }
 @media (max-width: 640px) {
   .app-header { padding: 10px 14px; gap: 10px; }
   .hide-sm { display: none; }
-  .actions { gap: 8px; }
+  /* Mobile: ações centralizadas no espaço livre (sem logo, no centro do cabeçalho) */
+  .actions { gap: 10px; margin-inline: auto; }
   .greet { font-size: var(--fs-body); }
-  .streak-pill { gap: 6px; padding: 0 12px; }
+  .streak-pill { gap: 6px; padding: 0 14px 0 12px; }
   .streak-pill .today { padding-left: 6px; }
   .icon-btn { padding: 0 10px; }
-  .icon-btn.mode-btn { min-width: 40px; padding: 0; justify-content: center; }
+  .mode-btn { width: 36px; }
   /* Mobile: menu e ofensiva viram a mesma folha, ancorada no cabeçalho e
      alinhada às margens dele — nada de caixas soltas em alturas diferentes. */
   .account { position: static; }

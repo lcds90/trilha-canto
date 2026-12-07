@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
+import FullPage from '@/components/FullPage.vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import {
   deleteChannel, isAdmin, saveChannel, saveSettings, watchSettings, setSuggestionStatus, submitSuggestion, watchChannels, watchPendingSuggestions,
@@ -52,30 +53,17 @@ const busy = ref(false)
 const quota = ref<number | null>(null)
 
 const unsubs: (() => void)[] = []
-const dialogEl = ref<HTMLElement | null>(null)
-let prevOverflow = ''
-// Esc fecha e nenhuma tecla chega aos atalhos globais da prática
-function onKeydown(e: KeyboardEvent) {
-  e.stopPropagation()
-  if (e.key === 'Escape') { e.preventDefault(); emit('close') }
-}
+// Esc, foco inicial e trava de scroll ficam com a casca FullPage
 onMounted(async () => {
-  window.addEventListener('keydown', onKeydown, true)
-  prevOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
   unsubs.push(watchChannels(l => (channels.value = l)))
   if (admin) {
     unsubs.push(watchSettings(st => { perStage.value = st.perStage; savedPerStage.value = st.perStage }))
     unsubs.push(watchPendingSuggestions(l => (suggestions.value = l)))
     quota.value = await quotaUsed().catch(() => null)
   }
-  await nextTick()
-  dialogEl.value?.querySelector<HTMLElement>('input, button')?.focus({ preventScroll: true })
 })
 onUnmounted(() => {
-  window.removeEventListener('keydown', onKeydown, true)
   unsubs.forEach(u => u())
-  document.body.style.overflow = prevOverflow
 })
 
 const byStage = computed(() =>
@@ -169,31 +157,33 @@ function sendSuggestion() {
 </script>
 
 <template>
-  <Teleport to="body">
-  <div ref="dialogEl" class="sheet" role="dialog" aria-modal="true" aria-labelledby="curator-title">
-  <div class="curator">
-    <header class="head">
-      <button type="button" class="close" aria-label="Fechar curadoria" @click="emit('close')">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
-      </button>
-      <div class="head-text">
-        <h2 id="curator-title">Curadoria de canais</h2>
-        <small>Canais do YouTube que alimentam as sugestões diárias de cada etapa</small>
-      </div>
-    </header>
+  <FullPage
+    title="Curadoria de canais"
+    bar-title="Curadoria"
+    title-id="curator-title"
+    subtitle="Canais do YouTube que alimentam as sugestões diárias de cada etapa."
+    @close="emit('close')"
+  >
+    <template #aside>
+      <dl class="totals">
+        <div><dt>Canais</dt><dd><span class="num">{{ channels.length }}</span></dd></div>
+        <div v-if="admin && hasYouTubeKey" :aria-busy="quota === null"><dt>Cota do YouTube hoje</dt><dd><span class="num" :class="{ pending: quota === null }">{{ quota ?? '—' }}</span> / {{ QUOTA_CAP }}</dd></div>
+      </dl>
+    </template>
 
-    <div class="body">
-      <p v-if="error" class="msg err" role="alert">{{ error }}</p>
-      <p v-else-if="info" class="msg ok" role="status">{{ info }}</p>
+    <div class="body" :class="admin ? 'admin' : 'reader'">
+      <p v-if="error" class="msg err full" role="alert">{{ error }}</p>
+      <p v-else-if="info" class="msg ok full" role="status">{{ info }}</p>
 
       <template v-if="admin">
+        <aside class="side">
         <section class="box quota" aria-label="Cota do YouTube hoje">
           <div>
             <strong>Cota do YouTube hoje</strong>
             <span v-if="!hasYouTubeKey">Sem YOUTUBE_API_KEY: só o modo sem cota (oEmbed/player).</span>
-            <span v-else-if="quota !== null">{{ quota }} / {{ QUOTA_CAP }} unidades</span>
+            <span v-else>{{ quota ?? '…' }} / {{ QUOTA_CAP }} unidades</span>
           </div>
-          <meter v-if="quota !== null" :value="quota" min="0" :max="QUOTA_CAP" :high="QUOTA_CAP * 0.8" />
+          <div v-if="hasYouTubeKey" class="bar" role="meter" aria-label="Uso da cota" :aria-valuenow="quota ?? 0" aria-valuemin="0" :aria-valuemax="QUOTA_CAP" :class="{ high: (quota ?? 0) >= QUOTA_CAP * 0.8 }"><i :style="{ width: `${Math.min(100, ((quota ?? 0) / QUOTA_CAP) * 100)}%` }" /></div>
           <button type="button" class="btn-ghost" :disabled="busy || !channels.length" @click="regenerate">Regerar sugestões de hoje</button>
         </section>
 
@@ -207,6 +197,22 @@ function sendSuggestion() {
           <button type="submit" class="btn-primary" :disabled="busy || clampPerStage(perStage) === savedPerStage">Salvar</button>
         </form>
 
+        <form class="box add" @submit.prevent="addChannel()">
+          <h3>Adicionar canal</h3>
+          <label class="field-label" for="ch-input">Link, @handle ou ID do canal</label>
+          <input id="ch-input" v-model="form.input" placeholder="https://youtube.com/@canal" :disabled="busy" />
+          <fieldset class="chips">
+            <legend class="field-label">Etapas</legend>
+            <label v-for="s in stages" :key="s.id" class="chip" :class="{ on: form.sections.includes(s.id) }">
+              <input v-model="form.sections" type="checkbox" :value="s.id" />{{ s.title }}
+            </label>
+          </fieldset>
+          <button type="submit" class="btn-primary" :disabled="busy || !form.input.trim() || !hasYouTubeKey">Adicionar</button>
+        </form>
+        </aside>
+
+        <section class="main">
+
         <div class="tabs" role="tablist" aria-label="Seções da curadoria">
           <button type="button" role="tab" :aria-selected="tab === 'channels'" @click="tab = 'channels'">Canais · {{ channels.length }}</button>
           <button type="button" role="tab" :aria-selected="tab === 'suggestions'" @click="tab = 'suggestions'">
@@ -218,18 +224,6 @@ function sendSuggestion() {
         </div>
 
         <template v-if="tab === 'channels'">
-          <form class="box add" @submit.prevent="addChannel()">
-            <label class="field-label" for="ch-input">Adicionar canal (link, @handle ou ID)</label>
-            <input id="ch-input" v-model="form.input" placeholder="https://youtube.com/@canal" :disabled="busy" />
-            <fieldset class="chips">
-              <legend class="field-label">Etapas</legend>
-              <label v-for="s in stages" :key="s.id" class="chip" :class="{ on: form.sections.includes(s.id) }">
-                <input v-model="form.sections" type="checkbox" :value="s.id" />{{ s.title }}
-              </label>
-            </fieldset>
-            <button type="submit" class="btn-primary" :disabled="busy || !form.input.trim() || !hasYouTubeKey">Adicionar</button>
-          </form>
-
           <ul class="list">
             <li v-for="c in channels" :key="c.channelId" class="item" :class="{ off: !c.active }">
               <img v-if="c.thumb" :src="c.thumb" alt="" referrerpolicy="no-referrer" />
@@ -295,9 +289,11 @@ function sendSuggestion() {
           </li>
           <li v-if="!suggestions.length" class="empty">Nenhuma sugestão pendente.</li>
         </ul>
+        </section>
       </template>
 
       <template v-else>
+        <div class="stage-grid">
         <section v-for="s in byStage" :key="s.id" class="box">
           <h3>{{ s.title }}</h3>
           <ul v-if="s.channels.length" class="mini">
@@ -308,8 +304,9 @@ function sendSuggestion() {
           </ul>
           <p v-else class="empty-inline">Nenhum canal nesta etapa ainda.</p>
         </section>
+        </div>
 
-        <form class="box add" @submit.prevent="sendSuggestion">
+        <form class="box add side" @submit.prevent="sendSuggestion">
           <h3>Sugerir um canal</h3>
           <label class="field-label" for="sug-input">Link ou @handle do canal</label>
           <input id="sug-input" v-model="sug.input" maxlength="300" placeholder="https://youtube.com/@canal" :disabled="busy" />
@@ -325,35 +322,36 @@ function sendSuggestion() {
         </form>
       </template>
     </div>
-
-    <footer class="foot">
-      <button type="button" class="btn-back" @click="emit('close')">Voltar</button>
-    </footer>
-  </div>
-  </div>
-  </Teleport>
+  </FullPage>
 </template>
 
 <style scoped>
-.sheet { position: fixed; inset: 0; z-index: 200; background: var(--bg, #080816); display: flex; justify-content: center; animation: sheet-in .22s cubic-bezier(0.16, 1, 0.3, 1); }
-@keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } }
-@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
-.curator { width: 100%; max-width: 760px; height: 100%; display: flex; flex-direction: column; }
-.head { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(14px + env(safe-area-inset-top)) 20px 14px; border-bottom: 1px solid var(--line-2); }
-.head-text { min-width: 0; display: flex; flex-direction: column; }
-.head-text small { font-size: var(--fs-label); color: var(--text-muted); }
-h2 { font-family: var(--font-display); font-size: var(--fs-title-lg); color: var(--text-strong); }
-h3 { font-size: var(--fs-body); color: var(--text-strong); margin-bottom: 8px; }
-.close { width: 44px; height: 44px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; background: transparent; border: 1px solid var(--line-strong); color: var(--text-soft); }
-.foot { flex: none; display: flex; justify-content: flex-end; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line-2); background: var(--surface-0); }
-.btn-back { height: 44px; padding: 0 24px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700; font-size: var(--fs-body); }
-@media (max-width: 600px) { .btn-back { flex: 1; } }
-.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-.box { padding: 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); display: flex; flex-direction: column; gap: 8px; }
+h3 { font-family: var(--font-display); font-size: 1.1rem; color: var(--text-strong); margin-bottom: 4px; }
+.num { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-strong); }
+.totals { display: flex; gap: 40px; margin: 0; }
+.totals div { display: flex; flex-direction: column; gap: 4px; }
+.totals dt { font-size: var(--fs-caption); color: var(--text-muted); font-weight: 600; }
+.totals div:last-child { min-width: 7.5em; }
+.totals dd { margin: 0; color: var(--text-soft); font-size: var(--fs-body); }
+.totals .num { font-size: 2rem; line-height: 1; }
+
+/* Desktop: ajustes e formulário numa coluna fixa; listas ocupam o resto */
+.body { display: grid; gap: 16px 40px; align-items: start; }
+.body.admin { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }
+.body.reader { grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); }
+.full { grid-column: 1 / -1; }
+.side { position: sticky; top: 92px; display: flex; flex-direction: column; gap: 14px; }
+.main { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.stage-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.box { padding: 16px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface-1); display: flex; flex-direction: column; gap: 8px; }
 .quota { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
 .quota > div { display: flex; flex-direction: column; flex: 1; min-width: 180px; font-size: var(--fs-label); color: var(--text-soft); }
 .quota strong { color: var(--text-strong); }
-meter { width: 140px; height: 10px; }
+.bar { width: 100%; height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; order: 1; }
+.bar i { display: block; height: 100%; min-width: 4px; border-radius: inherit; background: var(--ok); transition: width .4s ease; }
+.bar.high i { background: var(--danger); }
+.quota .btn-ghost { order: 2; }
+.num.pending { color: var(--text-muted); }
 .per-stage { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; }
 .per-stage label { flex: 1; min-width: 180px; display: flex; flex-direction: column; font-size: var(--fs-label); color: var(--text-soft); }
 .per-stage label strong { color: var(--text-strong); }
@@ -374,12 +372,13 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--text-soft); font-size: var(--fs-label); cursor: pointer; }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
 .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.chip.on { background: var(--accent-tint); border-color: var(--accent); color: var(--text-strong); }
+.chip.on { background: var(--accent-tint); border-color: color-mix(in oklab, var(--accent) 35%, transparent); color: var(--accent-ink); }
 .btn-primary, .btn-ghost, .btn-danger { min-height: 40px; padding: 0 14px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
 .btn-primary { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); align-self: flex-start; }
 .btn-ghost { background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); }
 .btn-danger { background: var(--danger-tint); border: 1px solid var(--danger-line); color: var(--danger); }
 button:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary:disabled { opacity: 1; background: var(--surface-2); border-color: var(--line-2); color: var(--text-muted); }
 .list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .item { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 12px; border: 1px solid var(--line-3); background: var(--surface-1); }
 .item.col { flex-direction: column; align-items: stretch; }
@@ -397,5 +396,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .msg { padding: 10px 12px; border-radius: 10px; font-size: var(--fs-label); }
 .msg.err { background: var(--danger-tint); color: var(--danger); }
 .msg.ok { background: var(--ok-tint); color: var(--ok); }
-@media (max-width: 600px) { .item:not(.col) { flex-wrap: wrap; } .row-actions { width: 100%; } }
+@media (max-width: 900px) {
+  .body.admin, .body.reader { grid-template-columns: 1fr; }
+  .side { position: static; }
+}
+@media (max-width: 600px) { .item:not(.col) { flex-wrap: wrap; } .row-actions { width: 100%; } .totals { gap: 28px; } .totals .num { font-size: 1.6rem; } }
 </style>

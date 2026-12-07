@@ -268,7 +268,7 @@ onUnmounted(() => {
         <button
           type="button"
           class="replay-sound-btn"
-          title="Tocar som de vitória novamente"
+          v-tooltip="'Tocar som de vitória novamente'"
           @click="handlePlaySoundAgain"
         >
           <span>🔔</span>
@@ -286,7 +286,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Barra de progresso para auto-close -->
-      <div class="auto-close-bar-track" title="Fechamento automático">
+      <div class="auto-close-bar-track" v-tooltip="'Fechamento automático'">
         <div class="auto-close-bar-fill" :style="{ width: `${autoCloseProgress}%` }"></div>
       </div>
     </div>

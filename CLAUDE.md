@@ -30,7 +30,7 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 
 **LER `GEMINI.md` quando:**
 1. A tarefa criar uma **nova funcionalidade**, alterar fluxos de usuário ou cruzar **múltiplos domínios** (ex.: integrar Player, Metrônomo, Voice Coach, Roadmap, Celebração ou Firestore).
-2. Precisar validar **regras globais de produto ou UX**: estrutura das 5 seções do roadmap, atalhos de teclado globais (`Space`, setas, `C`, `M`, `T`, `V`, `H`, `E`, `Esc`), comportamento responsivo/Bottom Sheet no mobile, limites de rate-limit da IA no plano Spark (`1500 req/dia`, `10 req/min`) ou paleta visual.
+2. Precisar validar **regras globais de produto ou UX**: estrutura das 5 seções do roadmap, atalhos de teclado globais (`Space`, setas, `C`, `M`, `T`, `V`, `H`, `E`, `1`/`2`/`3`, `Esc`), comportamento responsivo/Bottom Sheet no mobile, limites de rate-limit da IA no plano Spark (`1500 req/dia`, `10 req/min`) ou paleta visual.
 3. Precisar **mapear rapidamente** onde uma funcionalidade vive na arquitetura do projeto antes de sair explorando `src/`.
 4. **Antes de executar `git commit` ou abrir Pull Request**, para revisar e garantir que `GEMINI.md` reflita todas as mudanças realizadas.
 

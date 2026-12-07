@@ -230,7 +230,7 @@ function onDrop(i: number) {
         @dragend="dragFrom = null; dragOver = null"
       >
         <div class="row">
-          <span v-if="editing" class="grip" aria-hidden="true" title="Arraste para reordenar">⋮⋮</span>
+          <span v-if="editing" class="grip" aria-hidden="true" v-tooltip="'Arraste para reordenar'">⋮⋮</span>
           <button type="button" class="pick" @click="playerStore.selectCard(i)">
             <span class="thumb" :style="thumb(c) ? { backgroundImage: `url(${thumb(c)})` } : undefined">
               <span v-if="(c.kind ?? 'video') === 'video'" class="yt"><svg width="9" height="9" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></span>

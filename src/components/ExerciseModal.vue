@@ -205,10 +205,10 @@ function onHide(): void {
                 <div v-if="exercise.notes" class="exercise-notes-view" v-html="exercise.notes"></div>
               </div>
               <div class="exercise-actions">
-                <button class="icon-btn reorder-btn" :disabled="index === 0" @click.prevent="moveExerciseUp(index)" title="Mover para cima">▲</button>
-                <button class="icon-btn reorder-btn" :disabled="index === node.exercises.length - 1" @click.prevent="moveExerciseDown(index)" title="Mover para baixo">▼</button>
-                <button class="icon-btn" @click.prevent="startEdit(exercise)" title="Editar">✏️</button>
-                <button class="remove-btn" @click.prevent="removeExercise(exercise.id)" title="Remover">×</button>
+                <button class="icon-btn reorder-btn" :disabled="index === 0" @click.prevent="moveExerciseUp(index)" v-tooltip="'Mover para cima'">▲</button>
+                <button class="icon-btn reorder-btn" :disabled="index === node.exercises.length - 1" @click.prevent="moveExerciseDown(index)" v-tooltip="'Mover para baixo'">▼</button>
+                <button class="icon-btn" @click.prevent="startEdit(exercise)" v-tooltip="'Editar'">✏️</button>
+                <button class="remove-btn" @click.prevent="removeExercise(exercise.id)" v-tooltip="'Remover'">×</button>
               </div>
             </label>
 
