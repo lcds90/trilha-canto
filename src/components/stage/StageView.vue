@@ -4,6 +4,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import gsap from 'gsap'
 import { usePlayerStore } from '@/stores/player'
 import { useRoutineStore } from '@/stores/routine'
+import { useTrailsStore } from '@/stores/trails'
 import { useMetronomeStore } from '@/stores/metronome'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import DailyAdvice from '@/components/DailyAdvice.vue'
@@ -21,6 +22,7 @@ const props = defineProps<{ shortcutsOpen: boolean }>()
 const emit = defineEmits<{ (e: 'update:shortcutsOpen', v: boolean): void }>()
 
 const playerStore = usePlayerStore()
+const isCantoTrail = computed(() => useTrailsStore().activeTrail?.instrument === 'canto')
 const routineStore = useRoutineStore()
 const metronome = useMetronomeStore()
 const voiceCoach = useVoiceCoach()
@@ -419,7 +421,7 @@ const TUNER_STAGES = ['vocalizes', 'pratica']
           <CardForm :key="playerStore.editingCardId" />
         </template>
         <!-- O CardDetail organiza o palco (toolbar + vídeo) e os painéis reordenáveis, incluindo o afinador -->
-        <CardDetail v-else-if="playerStore.activeExercise" :show-tuner="TUNER_STAGES.includes(node.id)">
+        <CardDetail v-else-if="playerStore.activeExercise" :show-tuner="isCantoTrail && TUNER_STAGES.includes(node.id)">
           <template #toolbar="{ section }"><PracticeToolbar class="toolbar-desktop" :section="section" @practice="onPractice" /></template>
           <template #tuner><VocalizePitchModule /></template>
         </CardDetail>

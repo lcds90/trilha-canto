@@ -8,15 +8,20 @@ import { useMidiInput } from '@/composables/useMidiInput'
 import { useTunerTarget } from '@/composables/useTunerTarget'
 import { useComputerKeyboardPiano } from '@/composables/useComputerKeyboardPiano'
 import { KEY_ROW, noteToKey } from '@/lib/computerKeyboard'
-import { VOICE_PARTS, midiToNote, noteToMidi, voiceRange, type NoteName } from '@/lib/notes'
-import { loadTunerPrefs, saveTunerPrefs, type NotePickerMode } from '@/lib/tunerPrefs'
+import { VOICE_PARTS, midiToNote, noteFrequency, noteToMidi, voiceRange, type NoteName } from '@/lib/notes'
+import { loadTunerPrefs, saveTunerPrefs, type NotePickerMode, type TunerTuning } from '@/lib/tunerPrefs'
+import { GUITAR_STRINGS, nearestChromatic, nearestString } from '@/lib/guitarTuning'
+import { useTrailsStore } from '@/stores/trails'
 import VoicePartPicker from '@/components/tuner/VoicePartPicker.vue'
 import PianoKeyboard from '@/components/tuner/PianoKeyboard.vue'
 
 // ============ PREFERÊNCIAS ============
-const prefs = ref(loadTunerPrefs())
+// Padrão ao abrir: voz no Canto, cromático nos demais; a escolha manual persiste
+const trails = useTrailsStore()
+const prefs = ref(loadTunerPrefs(localStorage, trails.activeTrail?.instrument === 'canto' ? 'voz' : 'cromatico'))
+const isVoice = computed(() => prefs.value.tuning === 'voz')
 // Salva mesclando: o modo (livre/vocalizes) e o naipe também são gravados por outras telas
-watch(prefs, p => saveTunerPrefs({ ...loadTunerPrefs(), voice: p.voice, instrument: p.instrument, picker: p.picker }), { deep: true })
+watch(prefs, p => saveTunerPrefs({ ...loadTunerPrefs(), voice: p.voice, instrument: p.instrument, picker: p.picker, tuning: p.tuning }), { deep: true })
 
 const voice = computed(() => VOICE_PARTS.find(v => v.id === prefs.value.voice)!)
 const gridNotes = computed(() => voiceRange(prefs.value.voice))
@@ -92,10 +97,22 @@ const midiLabel = computed(() => {
 
 // ============ AFINADOR ============
 const mic = useMicDevices()
+const dynTarget = ref(440)
+const trackerTarget = computed(() => (isVoice.value ? targetFrequency.value : dynTarget.value))
 const {
   isListening, permissionError, detectedFrequency, detectedNoteName, centsOff, clampedCents,
   isAboveNoiseGate, accuracyStatus, feedbackColor, inTuneStreakPercent, toggleListening, stopListening,
-} = usePitchTracker({ targetFrequency, deviceId: mic.selectedId })
+} = usePitchTracker({ targetFrequency: trackerTarget, deviceId: mic.selectedId })
+// Violão/cromático: o alvo acompanha a nota detectada (corda ou semitom mais próximo)
+const nearest = computed(() => {
+  const f = detectedFrequency.value
+  if (f === null || isVoice.value) return null
+  return prefs.value.tuning === 'violao' ? nearestString(f) : nearestChromatic(f)
+})
+watch(nearest, n => { if (n) dynTarget.value = noteFrequency(n.note) })
+const TUNINGS: { id: TunerTuning; label: string }[] = [
+  { id: 'voz', label: 'Voz' }, { id: 'violao', label: 'Violão' }, { id: 'cromatico', label: 'Cromático' },
+]
 // Com a permissão concedida, os nomes reais dos microfones ficam disponíveis
 watch(isListening, on => { if (on) void mic.refresh() })
 // Ponteiro em transform (0–100% da régua), sem animar propriedade de layout
@@ -119,17 +136,23 @@ onUnmounted(() => {
 
 <template>
   <div class="free-tuner">
-    <VoicePartPicker v-model="prefs.voice" />
+    <div class="seg" role="radiogroup" aria-label="Tipo de afinação">
+      <button v-for="t in TUNINGS" :key="t.id" type="button" role="radio" :aria-checked="prefs.tuning === t.id" :class="{ on: prefs.tuning === t.id }" @click="prefs.tuning = t.id">{{ t.label }}</button>
+    </div>
+    <VoicePartPicker v-if="isVoice" v-model="prefs.voice" />
+    <div v-else-if="prefs.tuning === 'violao'" class="strings" aria-label="Cordas do violão">
+      <span v-for="n in GUITAR_STRINGS" :key="n" :class="{ on: nearest?.note === n, ok: nearest?.note === n && inTune }">{{ n }}</span>
+    </div>
 
     <!-- Medidor: o momento autoral é "afinado" — leitura e ponteiro acendem e respiram enquanto você sustenta -->
     <section class="meter" :class="{ live: isListening, 'in-tune': inTune }">
       <div class="readouts">
         <div class="ro">
-          <span class="lbl">Alvo</span>
+          <span class="lbl">{{ isVoice ? 'Alvo' : 'Nota' }}</span>
           <!-- Nota e Hz trocam juntos e só com entrada: nunca mostra nota antiga com frequência nova -->
-          <div :key="target" class="target-swap">
-            <strong class="target-note">{{ target }}</strong>
-            <small>{{ targetFrequency.toFixed(2) }} Hz</small>
+          <div :key="isVoice ? target : nearest?.note" class="target-swap">
+            <strong class="target-note">{{ isVoice ? target : (nearest?.note ?? '—') }}</strong>
+            <small>{{ (isVoice ? targetFrequency : trackerTarget).toFixed(2) }} Hz</small>
           </div>
         </div>
         <div class="ro center" :style="{ '--fb': feedbackColor }">
@@ -162,7 +185,7 @@ onUnmounted(() => {
     </section>
 
     <!-- Controles de som e modo -->
-    <section class="controls">
+    <section v-if="isVoice" class="controls">
       <div class="seg" role="radiogroup" aria-label="Modo de escolha das notas">
         <button type="button" role="radio" :aria-checked="prefs.picker === 'grade'" :class="{ on: prefs.picker === 'grade' }" @click="setPicker('grade')">Notas</button>
         <button type="button" role="radio" :aria-checked="prefs.picker === 'teclado'" :class="{ on: prefs.picker === 'teclado' }" @click="setPicker('teclado')">Teclado</button>
@@ -182,7 +205,7 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section class="picker">
+    <section v-if="isVoice" class="picker">
       <p class="range">Faixa {{ voice.label }}: {{ voice.low }}–{{ voice.high }}</p>
       <p v-if="keyboardMode" class="kbd-hint">
         Toque também pelo teclado do computador: <kbd>A</kbd>…<kbd>;</kbd> tocam {{ kbdSpan }} ·
@@ -244,6 +267,12 @@ onUnmounted(() => {
 .mic.on { background: var(--surface-2); color: var(--text); border: 1px solid var(--line-2); }
 .hint { font-size: var(--fs-caption); color: var(--text-muted); }
 .err { color: var(--danger); font-size: var(--fs-caption); margin: 0; }
+
+/* Cordas do violão: a mais próxima fica amarela; afinada, verde */
+.strings { display: flex; gap: 8px; flex-wrap: wrap; }
+.strings span { min-width: 52px; padding: 10px 12px; text-align: center; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface-1); font-family: var(--font-display); font-weight: 700; color: var(--text-muted); transition: color .2s, border-color .2s; }
+.strings span.on { color: #ffe500; border-color: #ffe500; }
+.strings span.ok { color: #22c55e; border-color: #22c55e; }
 
 /* ---- Controles (seleção neutra: amarelo fica para alvo e ação principal) ---- */
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

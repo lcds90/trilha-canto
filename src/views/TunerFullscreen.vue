@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useTrailsStore } from '@/stores/trails'
 import { loadTunerPrefs, saveTunerPrefs, type TunerMode } from '@/lib/tunerPrefs'
 import FullscreenNav from '@/components/FullscreenNav.vue'
 import FreeTuner from '@/components/tuner/FreeTuner.vue'
@@ -7,8 +8,10 @@ import VocalizePitchModule from '@/components/VocalizePitchModule.vue'
 
 // Livre (naipes, teclado, MIDI, piano) ou o mesmo exercício guiado do card de Vocalizes.
 // Só um fica montado: trocar desmonta o outro e libera microfone e áudio.
-const mode = ref<TunerMode>(loadTunerPrefs().mode)
-watch(mode, m => saveTunerPrefs({ ...loadTunerPrefs(), mode: m }))
+// Vocalizes guiados são só do Canto
+const isCanto = computed(() => useTrailsStore().activeTrail?.instrument === 'canto')
+const mode = ref<TunerMode>(isCanto.value ? loadTunerPrefs().mode : 'livre')
+watch(mode, m => isCanto.value && saveTunerPrefs({ ...loadTunerPrefs(), mode: m }))
 
 const MODES: { id: TunerMode; label: string; hint: string }[] = [
   { id: 'livre', label: 'Livre', hint: 'Teclado, MIDI e piano' },
@@ -19,7 +22,7 @@ const MODES: { id: TunerMode; label: string; hint: string }[] = [
 <template>
   <main class="tuner-fs">
     <FullscreenNav title="Afinador">
-      <div class="modes" role="tablist" aria-label="Modo do afinador">
+      <div v-if="isCanto" class="modes" role="tablist" aria-label="Modo do afinador">
         <button
           v-for="m in MODES"
           :key="m.id"
@@ -35,7 +38,7 @@ const MODES: { id: TunerMode; label: string; hint: string }[] = [
       </div>
     </FullscreenNav>
 
-    <FreeTuner v-if="mode === 'livre'" key="livre" class="mode-view" />
+    <FreeTuner v-if="mode === 'livre' || !isCanto" key="livre" class="mode-view" />
     <section v-else key="vocalizes" class="mode-view vocalizes" aria-label="Vocalizes guiados">
       <VocalizePitchModule />
     </section>
