@@ -21,7 +21,7 @@ export interface VideoTimestamp {
 }
 
 /** Tipo do card: vídeo do YouTube com marcadores, ou sem vídeo (foto de referência + mídias). */
-export type CardKind = 'video' | 'media'
+export type CardKind = 'video' | 'media' | 'intervals'
 
 export interface Exercise {
   id: string              // Gerado com `${nodeId}-${Date.now()}`
@@ -41,6 +41,7 @@ export interface Exercise {
   breath?: BreathTimerConfig
   cadence?: CadenceConfig       // Cadência: metrônomo de prática do card (opcional)
   instruction?: string          // Instrução do card (o que fazer durante a Cadência)
+  intervals?: { direction: 'asc' | 'desc' | 'harmonic' | 'mixed' } // Card de treino de intervalos
 }
 
 /** Cadência — metrônomo de prática configurado por card. */
@@ -154,3 +155,26 @@ export interface PitchTrackerSnapshot {
   isAboveNoiseGate: boolean
 }
 
+
+export type Instrument = 'canto' | 'violao' | 'teoria'
+export type TrailOrigin = 'default' | 'manual' | 'ai'
+export type DefaultTrailKey = 'canto-essencial' | 'violao-essencial' | 'teoria-musical'
+
+export interface Trail {
+  id: string
+  name: string
+  instrument: Instrument
+  origin: TrailOrigin
+  defaultKey?: DefaultTrailKey
+  hidden: boolean
+  nodes: RoadmapNode[]
+  createdAt: number
+  updatedAt: number
+  aiPrompt?: string
+}
+
+export const INSTRUMENTS: readonly { id: Instrument; label: string }[] = [
+  { id: 'canto', label: 'Canto' },
+  { id: 'violao', label: 'Violão' },
+  { id: 'teoria', label: 'Teoria' },
+]
