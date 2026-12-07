@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { noteHighlights, sumByNote, useStreakStore } from '@/stores/streak'
-import { useRoutineStore } from '@/stores/routine'
+import { useTrailsStore } from '@/stores/trails'
+import { dayInstruments, groupCardsByTrail, parseCardKey } from '@/lib/historyKeys'
+import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 import { useAuthStore } from '@/stores/auth'
 import { fillName, phrasesForDay } from '@/data/streakPhrases'
 import { getLocalDayISO } from '@/lib/date'
+import type { Instrument } from '@/types'
 import FullPage from '@/components/FullPage.vue'
 
 /**
@@ -14,7 +17,7 @@ import FullPage from '@/components/FullPage.vue'
  */
 const emit = defineEmits<{ (e: 'close'): void }>()
 const streakStore = useStreakStore()
-const routineStore = useRoutineStore()
+const trailsStore = useTrailsStore()
 
 const todayISO = getLocalDayISO()
 const selected = ref(todayISO)
@@ -120,7 +123,7 @@ const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const cells = computed(() => {
   const first = new Date(viewYear.value, viewMonth.value, 1)
   const daysInMonth = new Date(viewYear.value, viewMonth.value + 1, 0).getDate()
-  const out: Array<null | { iso: string; day: number; practiced: boolean; future: boolean; runL: boolean; runR: boolean }> = []
+  const out: Array<null | { iso: string; day: number; practiced: boolean; future: boolean; icons: Instrument[]; runL: boolean; runR: boolean }> = []
   for (let i = 0; i < first.getDay(); i++) out.push(null)
   for (let d = 1; d <= daysInMonth; d++) {
     const iso = getLocalDayISO(new Date(viewYear.value, viewMonth.value, d))
@@ -128,6 +131,7 @@ const cells = computed(() => {
     out.push({
       iso, day: d, practiced,
       future: iso > todayISO,
+      icons: dayInstruments(records.value.get(iso)),
       // Liga visualmente dias seguidos praticados (sem atravessar a quebra de semana)
       runL: practiced && records.value.has(addDays(iso, -1)) && (out.length % 7) !== 0,
       runR: practiced && records.value.has(addDays(iso, 1)) && (out.length % 7) !== 6 && d < daysInMonth,
@@ -165,16 +169,32 @@ const tuner30 = computed(() => {
 const detail = computed(() => {
   const iso = selected.value
   const rec = records.value.get(iso)
-  const titles = new Map(routineStore.nodes.map(n => [n.id, n.title]))
   const done = new Set(rec?.completedNodes ?? [])
-  // Cards concluídos no dia, agrupados por etapa (só existe em registros a partir da v1.24)
-  const cards = new Map(Object.entries(rec?.cards ?? {}))
-  const stages = routineStore.nodes.map(n => ({ id: n.id, title: n.title, done: done.has(n.id), cards: cards.get(n.id) ?? [] }))
-  // Etapas que existiam no dia mas não existem mais na rotina
-  for (const id of done) if (!titles.has(id)) stages.push({ id, title: id, done: true, cards: cards.get(id) ?? [] })
+  const cards = groupCardsByTrail(rec?.cards ?? {})
+  // Etapas concluídas por trilha (chaves legadas sem '/' pertencem à trilha de canto)
+  const doneBy: Record<string, Set<string>> = {}
+  for (const k of done) {
+    const { trailId, nodeId } = parseCardKey(k)
+    ;(doneBy[trailId] ??= new Set()).add(nodeId)
+  }
+  const trailIds = [...new Set([...Object.keys(cards), ...Object.keys(doneBy)])]
+  const groups = trailIds.map(id => {
+    const trail = trailsStore.trails.find(t => t.id === id)
+    const titles = new Map((trail?.nodes ?? []).map(n => [n.id, n.title]))
+    const dn = doneBy[id] ?? new Set<string>()
+    const cs = cards[id] ?? {}
+    const stages = (trail?.nodes ?? []).map(n => ({ id: `${id}/${n.id}`, title: n.title, done: dn.has(n.id), cards: cs[n.id] ?? [] }))
+    // Etapas que existiam no dia mas não existem mais na trilha
+    for (const nid of new Set([...dn, ...Object.keys(cs)])) {
+      if (!titles.has(nid)) stages.push({ id: `${id}/${nid}`, title: nid, done: dn.has(nid), cards: cs[nid] ?? [] })
+    }
+    return { id, name: trail?.name ?? 'Trilha removida', stages }
+  })
+  const stages = groups.flatMap(g => g.stages)
   const run = runOf.value.get(iso)
   return {
     rec,
+    groups,
     stages,
     doneCount: stages.filter(s => s.done).length,
     // Registros antigos somavam a rotina inteira: o tempo deles não é confiável
@@ -287,7 +307,7 @@ const plural = (n: number) => (n === 1 ? 'dia' : 'dias')
                   :tabindex="c.iso === selected ? 0 : -1"
                   :disabled="c.future"
                   @click="select(c.iso)"
-                >{{ c.day }}</button>
+                ><span>{{ c.day }}</span><span v-if="c.icons.length" class="inst" aria-hidden="true"><svg v-for="ins in c.icons" :key="ins" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path :d="INSTRUMENT_ICONS[ins]" /></svg></span></button>
               </template>
             </div>
             <button v-if="selected !== todayISO" type="button" class="link-btn" @click="select(todayISO); focusSelected()">Voltar para hoje</button>
@@ -312,7 +332,9 @@ const plural = (n: number) => (n === 1 ? 'dia' : 'dias')
                 <span v-if="detail.tunerNotes.hard.length">Dificuldade: <strong class="hard">{{ detail.tunerNotes.hard.join(', ') }}</strong></span>
               </p>
               <ul class="stages">
-                <li v-for="s in detail.stages" :key="s.id" :class="{ done: s.done }">
+                <template v-for="g in detail.groups" :key="g.id">
+                <li class="trail-head" data-testid="trail-head">{{ g.name }}</li>
+                <li v-for="s in g.stages" :key="s.id" :class="{ done: s.done }">
                   <svg v-if="s.done" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
                   <span v-else class="dot" aria-hidden="true" />
                   <div class="stage-text">
@@ -338,6 +360,7 @@ const plural = (n: number) => (n === 1 ? 'dia' : 'dias')
                     </ul>
                   </div>
                 </li>
+                </template>
               </ul>
               <p v-if="detail.run && detail.run.length > 1" class="run-note">
                 Sequência de {{ fmtShort(detail.run.start) }} a {{ detail.run.end === todayISO ? 'hoje' : fmtShort(detail.run.end) }}.
@@ -401,6 +424,9 @@ const plural = (n: number) => (n === 1 ? 'dia' : 'dias')
 .weekdays span { text-align: center; font-size: var(--fs-label); color: var(--text-muted); font-weight: 600; padding: 4px 0; }
 .grid { row-gap: 4px; }
 .cell { position: relative; aspect-ratio: 1; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-soft); font-family: var(--font-display); font-variant-numeric: tabular-nums; font-size: clamp(.85rem, .6rem + .6vw, 1.1rem); font-weight: 600; border-radius: 12px; cursor: pointer; z-index: 0; }
+.cell { flex-direction: column; gap: 1px; }
+.cell .inst { display: flex; gap: 2px; color: var(--text-muted); }
+.stages > li.trail-head { font-size: var(--fs-label); font-weight: 700; color: var(--text-muted); padding: 10px 2px 6px; text-transform: uppercase; letter-spacing: .04em; }
 .cell.empty { cursor: default; }
 .cell.future { color: var(--text-dim); opacity: .45; cursor: default; }
 .cell.practiced { color: var(--ok-ink); }

@@ -8,6 +8,10 @@ describe('frases de incentivo da ofensiva', () => {
     for (const p of STREAK_PHRASES) expect(p).toContain('{nome}')
   })
 
+  it('usa linguagem neutra de prática musical, sem tratar canto como atividade exclusiva', () => {
+    for (const p of STREAK_PHRASES) expect(p).not.toMatch(/cant|voz|vocal|garganta|diafragma|barítono|lábios|grave/i)
+  })
+
   it('dá 3 frases por dia, fixas, sem repetir em 30 dias', () => {
     expect(phrasesForDay('2026-12-05')).toEqual(phrasesForDay('2026-12-05'))
     const seen = new Set<string>()

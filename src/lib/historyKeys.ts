@@ -39,3 +39,9 @@ export function buildTodayCards(trails: Trail[]): { cards: DayCards; instruments
   }
   return { cards, instruments, completedNodes }
 }
+
+/** Até 3 instrumentos do dia para o calendário; registro legado sem `instruments` conta como canto. */
+export function dayInstruments(rec: { instruments?: Instrument[] } | undefined): Instrument[] {
+  if (!rec) return []
+  return rec.instruments?.length ? rec.instruments.slice(0, 3) : ['canto']
+}
