@@ -36,6 +36,24 @@ function readJSON<T>(key: string): T | null {
   }
 }
 
+/** Zera os concluídos e retorna as trilhas que mudaram. */
+function clearCompletion(list: Trail[]): Trail[] {
+  const dirty: Trail[] = []
+  for (const t of list) {
+    let changed = false
+    for (const node of t.nodes) {
+      if (node.completed) changed = true
+      node.completed = false
+      for (const ex of node.exercises) {
+        if (ex.completed) changed = true
+        ex.completed = false
+      }
+    }
+    if (changed) dirty.push(t)
+  }
+  return dirty
+}
+
 export const useTrailsStore = defineStore('trails', () => {
   const trails = ref<Trail[]>([])
   const storedActive = readJSON<ActiveState>(ACTIVE_KEY)
@@ -171,18 +189,7 @@ export const useTrailsStore = defineStore('trails', () => {
 
   /** Reset diário: zera os concluídos de todas as trilhas. */
   function resetAllCompletion(): void {
-    for (const t of trails.value) {
-      let dirty = false
-      for (const node of t.nodes) {
-        if (node.completed) dirty = true
-        node.completed = false
-        for (const ex of node.exercises) {
-          if (ex.completed) dirty = true
-          ex.completed = false
-        }
-      }
-      if (dirty) scheduleCloud(t.id)
-    }
+    for (const t of clearCompletion(trails.value)) scheduleCloud(t.id)
     persistLocal()
   }
 
@@ -213,6 +220,7 @@ export const useTrailsStore = defineStore('trails', () => {
         routine?: RoadmapNode[]; lastActiveDate?: string
         activeInstrument?: Instrument; lastTrailByInstrument?: Partial<Record<Instrument, string>>
       }
+      const stale = data.lastActiveDate !== getLocalDayISO()
       if (trailSnap.empty) {
         const localCanto = trails.value.find(t => t.id === 'canto-essencial')
         const legacyNodes = data.routine
@@ -222,21 +230,30 @@ export const useTrailsStore = defineStore('trails', () => {
         for (const t of migrated) if (!(legacyNodes && t.id === 'canto-essencial')) normalizeTrail(t, false)
         // Trilhas criadas antes do login sobem junto
         const extras = trails.value.filter(t => t.origin !== 'default')
+        // Reset diário antes de subir: a nuvem nunca recebe concluídos de ontem
+        if (stale) clearCompletion([...migrated, ...extras])
         trails.value = [...migrated, ...extras]
         await Promise.all([...trails.value.map(writeTrail), touchActiveDate()])
       } else {
         const remote = trailSnap.docs.map(d => normalizeTrail(d.data() as Trail))
         // Garante as 3 padrão mesmo se alguma faltar na nuvem
         const missing = migrateLegacy(null, remote).map(t => normalizeTrail(t, false))
-        trails.value = [...remote, ...missing]
-        await Promise.all(missing.map(writeTrail))
+        // Trilhas locais não padrão ausentes da nuvem (criadas offline) são preservadas e sobem
+        const remoteIds = new Set(remote.map(t => t.id))
+        const localOnly = trails.value.filter(t => t.origin !== 'default' && !remoteIds.has(t.id))
+        const toWrite = [...missing, ...localOnly]
+        if (stale) {
+          for (const t of clearCompletion(remote)) scheduleCloud(t.id)
+          clearCompletion(toWrite)
+        }
+        trails.value = [...remote, ...toWrite]
+        await Promise.all(toWrite.map(writeTrail))
       }
       if (data.activeInstrument) activeInstrument.value = data.activeInstrument
       if (data.lastTrailByInstrument) lastTrailByInstrument.value = data.lastTrailByInstrument
       localStorage.setItem(ACTIVE_KEY, JSON.stringify({
         activeInstrument: activeInstrument.value, lastTrailByInstrument: lastTrailByInstrument.value,
       }))
-      if (data.lastActiveDate !== getLocalDayISO()) resetAllCompletion()
       persistLocal()
     } catch (err) {
       console.error('Failed to sync trails from cloud', err)

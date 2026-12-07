@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { CANTO_NODES } from '@/data/trailTemplates'
 
@@ -24,6 +24,7 @@ async function setup() {
 }
 
 describe('trails store', () => {
+  afterEach(() => { vi.useRealTimers() })
   beforeEach(async () => {
     localStorage.clear()
     setActivePinia(createPinia())
@@ -43,10 +44,11 @@ describe('trails store', () => {
   })
 
   it('syncFromCloud migra users/{uid}.routine de forma idempotente', async () => {
+    vi.useFakeTimers()
     const firebase = await import('@/lib/firebase')
     const fs = await import('firebase/firestore')
     ;(firebase.auth as { currentUser: unknown }).currentUser = { uid: 'u' }
-    vi.mocked(fs.getDoc).mockResolvedValue({ exists: () => true, data: () => ({ routine: legacy() }) } as never)
+    vi.mocked(fs.getDoc).mockResolvedValue({ exists: () => true, data: () => ({ routine: legacy(), lastActiveDate: '2000-01-01' }) } as never)
     vi.mocked(fs.getDocs).mockResolvedValueOnce({ empty: true, docs: [] } as never)
     const store = await setup()
     await store.syncFromCloud()
@@ -54,12 +56,33 @@ describe('trails store', () => {
     expect(trailWrites().map(c => String(c[0]).split('/').pop()).sort())
       .toEqual(['canto-essencial', 'teoria-musical', 'violao-essencial'])
     expect(store.trails.find(t => t.id === 'canto-essencial')!.nodes[0]!.title).toBe('Meu aquecimento')
+    // Dia anterior: o que sobe já vai sem concluídos
+    const cantoWrite = trailWrites().find(c => String(c[0]).endsWith('canto-essencial'))![1] as { nodes: { completed: boolean; exercises: { completed: boolean }[] }[] }
+    expect(cantoWrite.nodes.every(n => !n.completed && n.exercises.every(e => !e.completed))).toBe(true)
+    await vi.runAllTimersAsync()
 
     const written = trailWrites().map(c => c[1])
     vi.mocked(fs.setDoc).mockClear()
     vi.mocked(fs.getDocs).mockResolvedValueOnce({ empty: false, docs: written.map(d => ({ data: () => d })) } as never)
     await store.syncFromCloud()
+    await vi.runAllTimersAsync()
     expect(trailWrites()).toHaveLength(0)
+  })
+
+  it('syncFromCloud preserva e sobe trilhas manuais locais ausentes da nuvem', async () => {
+    const firebase = await import('@/lib/firebase')
+    const fs = await import('firebase/firestore')
+    const { createTrail, createDefaultTrail } = await import('@/lib/trails')
+    const store = await setup()
+    const mine = createTrail({ name: 'Offline', instrument: 'violao', origin: 'manual' })
+    store.add(mine)
+    ;(firebase.auth as { currentUser: unknown }).currentUser = { uid: 'u' }
+    const remote = (['canto-essencial', 'violao-essencial', 'teoria-musical'] as const).map(k => createDefaultTrail(k))
+    vi.mocked(fs.getDoc).mockResolvedValue({ exists: () => true, data: () => ({}) } as never)
+    vi.mocked(fs.getDocs).mockResolvedValueOnce({ empty: false, docs: remote.map(d => ({ data: () => d })) } as never)
+    await store.syncFromCloud()
+    expect(store.trails.some(t => t.id === mine.id)).toBe(true)
+    expect(vi.mocked(fs.setDoc).mock.calls.some(c => String(c[0]).endsWith(`/trails/${mine.id}`))).toBe(true)
   })
 
   it('setInstrument lembra a última trilha de cada instrumento', async () => {
