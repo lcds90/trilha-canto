@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { useAIUsageStore } from '@/stores/aiUsage'
 import { analyzeSection } from '@/lib/ai'
+import AiQuotaHint from '@/components/AiQuotaHint.vue'
 import RichTextEditor from './RichTextEditor.vue'
 import type { AIAnalysis } from '@/types'
 
@@ -127,9 +128,9 @@ function moveExerciseDown(index: number): void {
 }
 
 async function analyzeWithAI(): Promise<void> {
-  if (!aiUsageStore.canCall) {
-    if (aiUsageStore.isBlocked) {
-      aiError.value = 'Limite diário atingido. Tente amanhã.'
+  if (!aiUsageStore.canCall || aiUsageStore.isNearLimit) {
+    if (aiUsageStore.blockReason === 'daily' || aiUsageStore.isBlocked) {
+      aiError.value = 'Limite diário de IA quase no fim para evitar cobrança. Volta amanhã.'
     } else {
       aiError.value = 'Muitas chamadas por minuto. Aguarde.'
     }
@@ -282,16 +283,16 @@ function onHide(): void {
         </div>
         
         <div class="ai-section">
-          <button 
-            class="native-button ai-button"
-            @click="analyzeWithAI" 
-            :disabled="!aiUsageStore.canCall || aiLoading" 
-          >
-            {{ aiLoading ? 'Analisando...' : '🤖 Analisar seção com IA' }}
-          </button>
-          <div class="ai-usage" :class="{ warning: aiUsageStore.isWarning, critical: aiUsageStore.isCritical, blocked: aiUsageStore.isBlocked }">
-            {{ aiUsageStore.requestCount }} / {{ aiUsageStore.DAILY_LIMIT }} chamadas hoje ({{ aiUsageStore.usagePercent }}%)
-          </div>
+          <AiQuotaHint v-slot="{ disabled, title }">
+            <button
+              class="native-button ai-button"
+              @click="analyzeWithAI"
+              :disabled="disabled || !aiUsageStore.canCall || aiLoading"
+              :title="title"
+            >
+              {{ aiLoading ? 'Analisando...' : '🤖 Analisar seção com IA' }}
+            </button>
+          </AiQuotaHint>
           <div v-if="aiError" class="ai-error">⚠️ {{ aiError }}</div>
           
           <div v-if="aiAnalysis" class="ai-result">

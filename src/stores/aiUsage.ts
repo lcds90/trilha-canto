@@ -5,6 +5,8 @@ const DAILY_LIMIT = 1500
 const PER_MINUTE_LIMIT = 10
 const WARNING_PERCENT = 80
 const CRITICAL_PERCENT = 95
+/** A partir de quanto % do limite diário as ações de IA ficam bloqueadas (folga contra cobrança). */
+export const NEAR_LIMIT_PERCENT = 90
 const STORAGE_KEY = 'trilha-canto-ai-usage'
 import { getLocalDayISO as getTodayISO } from '@/lib/date'
 
@@ -64,6 +66,40 @@ export const useAIUsageStore = defineStore('aiUsage', () => {
     return requestCount.value >= DAILY_LIMIT
   })
 
+  /** Relógio reativo (1s) para a janela do minuto e o "volta em Xs" expirarem sozinhos. */
+  const now = ref(Date.now())
+  if (typeof window !== 'undefined') setInterval(() => { now.value = Date.now() }, 1000)
+
+  const recentInMinute = computed<number[]>(() => {
+    const t = Math.max(now.value, Date.now())
+    return minuteTimestamps.value.filter(x => t - x < 60000)
+  })
+
+  /**
+   * Motivo do bloqueio das ações de IA: 'daily' com ≥90% do limite diário (para nunca
+   * chegar perto de cobrança), 'minute' com a janela de 1 minuto cheia; null = liberado.
+   */
+  const blockReason = computed<null | 'daily' | 'minute'>(() => {
+    if (requestCount.value * 100 >= DAILY_LIMIT * NEAR_LIMIT_PERCENT) return 'daily'
+    if (recentInMinute.value.length >= PER_MINUTE_LIMIT) return 'minute'
+    return null
+  })
+
+  /** Ações de IA usam `!isNearLimit` (não só `canCall`). */
+  const isNearLimit = computed<boolean>(() => blockReason.value !== null)
+
+  /** Quanto falta (ms) para liberar: até a meia-noite local, ou até a chamada mais antiga sair do minuto. */
+  const resetsInMs = computed<number>(() => {
+    const t = Math.max(now.value, Date.now())
+    if (blockReason.value === 'minute') {
+      const oldest = Math.min(...recentInMinute.value)
+      return Math.max(0, oldest + 60000 - t)
+    }
+    const midnight = new Date(t)
+    midnight.setHours(24, 0, 0, 0)
+    return midnight.getTime() - t
+  })
+
   const remainingToday = computed<number>(() => {
     return Math.max(0, DAILY_LIMIT - requestCount.value)
   })
@@ -97,6 +133,9 @@ export const useAIUsageStore = defineStore('aiUsage', () => {
     isCritical,
     isBlocked,
     remainingToday,
+    isNearLimit,
+    blockReason,
+    resetsInMs,
     recordCall,
     checkDayReset,
     DAILY_LIMIT,

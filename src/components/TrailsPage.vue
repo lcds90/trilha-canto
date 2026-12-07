@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import FullPage from '@/components/FullPage.vue'
 import TrailCreatePage from '@/components/TrailCreatePage.vue'
+import TrailAiPage from '@/components/TrailAiPage.vue'
 import { useTrailsStore } from '@/stores/trails'
 import { useUndo } from '@/composables/useUndo'
 import { INSTRUMENTS } from '@/types'
@@ -18,6 +19,7 @@ const { offerUndo } = useUndo()
 const filter = ref<Instrument | 'all'>(props.initialInstrument ?? 'all')
 const showHidden = ref(false)
 const creating = ref(false)
+const creatingAi = ref(false)
 const menuFor = ref<string | null>(null)
 const renaming = ref<string | null>(null)
 const renameValue = ref('')
@@ -63,6 +65,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 
 <template>
   <TrailCreatePage v-if="creating" :initial-instrument="filter === 'all' ? undefined : filter" @close="creating = false" @created="emit('close')" />
+  <TrailAiPage v-else-if="creatingAi" @close="creatingAi = false" @created="emit('close')" />
   <FullPage v-else title="Trilhas" subtitle="Escolha, crie e organize suas rotinas de prática." back-label="Voltar" title-id="tp-title" width="read" @close="emit('close')">
     <div class="tp-filters" role="group" aria-label="Filtrar por instrumento">
       <button type="button" class="chip" :class="{ on: filter === 'all' }" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todas · {{ countAll }}</button>
@@ -111,7 +114,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 
     <template #footer>
       <div class="tp-foot">
-        <button type="button" class="btn-primary" disabled v-tooltip="'Em breve'">Criar com IA</button>
+        <button type="button" class="btn-primary" @click="creatingAi = true">Criar com IA</button>
         <button type="button" class="btn-ghost" @click="creating = true">Criar do zero</button>
       </div>
     </template>
