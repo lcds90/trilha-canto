@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import type { DayRecord, DayCards, TunerDayStats } from '@/types'
+import type { DayRecord, DayCards, Instrument, TunerDayStats } from '@/types'
 
 const STORAGE_KEY = 'trilha-canto-streak'
 const TUNER_KEY = 'trilha-canto-tuner-stats'
@@ -230,7 +230,7 @@ export const useStreakStore = defineStore('streak', () => {
   })
 
   // ============ ACTIONS ============
-  function recordPractice(completedNodes: string[], totalDuration: number, cards?: DayCards): void {
+  function recordPractice(completedNodes: string[], totalDuration: number, cards?: DayCards, instruments?: Instrument[]): void {
     const today = getTodayISO()
     const existing = history.value.find(d => d.date === today)
     if (existing) {
@@ -238,18 +238,19 @@ export const useStreakStore = defineStore('streak', () => {
       existing.totalDuration = totalDuration
       if (cards) existing.cards = cards
       existing.durationFromCards = true
+      if (instruments) existing.instruments = [...new Set([...(existing.instruments ?? []), ...instruments])]
     } else {
-      history.value.push({ date: today, completedNodes, totalDuration, durationFromCards: true, ...(cards ? { cards } : {}) })
+      history.value.push({ date: today, completedNodes, totalDuration, durationFromCards: true, ...(cards ? { cards } : {}), ...(instruments ? { instruments } : {}) })
     }
     history.value.sort((a, b) => a.date.localeCompare(b.date))
     saveHistory()
   }
 
   /** Regra da ofensiva: o dia conta com pelo menos 1 etapa concluída. */
-  function syncToday(completedNodes: string[], totalDuration: number, cards?: DayCards): void {
+  function syncToday(completedNodes: string[], totalDuration: number, cards?: DayCards, instruments?: Instrument[]): void {
     // Sem etapa concluída não grava (nem sobrescreve o registro do dia)
     if (completedNodes.length === 0) return
-    recordPractice(completedNodes, totalDuration, cards)
+    recordPractice(completedNodes, totalDuration, cards, instruments)
   }
 
   return {

@@ -83,6 +83,8 @@ export interface DayRecord {
   cards?: DayCards
   /** true quando totalDuration soma só os vídeos dos cards concluídos (regra da v1.24); antes somava a rotina inteira */
   durationFromCards?: true
+  /** Instrumentos praticados no dia (v3+); ausente em registros legados (= canto) */
+  instruments?: Instrument[]
 }
 
 export type DayCards = Record<string, string[]>

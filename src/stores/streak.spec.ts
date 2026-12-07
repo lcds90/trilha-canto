@@ -156,4 +156,21 @@ describe('streak — notas acertadas e com dificuldade', () => {
     expect(hl.best[0]).toBe('C3')
     expect(hl.hard[0]).toBe('G3')
   })
+
+  it('histórico legado mantém ofensiva atual e recorde', async () => {
+    const d = (n: number) => { const x = new Date(); x.setDate(x.getDate() - n); return x.toLocaleDateString('sv') }
+    localStorage.setItem('trilha-canto-streak', JSON.stringify([10, 9, 8, 5, 2, 1, 0].map(n => ({ date: d(n), completedNodes: ['a'], totalDuration: 1 }))))
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    expect(s.currentStreak).toBe(3)
+    expect(s.longestStreak).toBe(3)
+  })
+
+  it('syncToday repetido une os instrumentos do dia', async () => {
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    s.syncToday(['t/a'], 1, undefined, ['canto'])
+    s.syncToday(['t/a'], 1, undefined, ['violao'])
+    expect(s.todayRecord?.instruments).toEqual(['canto', 'violao'])
+  })
 })

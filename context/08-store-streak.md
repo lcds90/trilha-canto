@@ -166,3 +166,5 @@ Foram adicionadas funções para sincronizar a ofensiva no Firestore quando o us
 - `addTunerStats({ notes?, rounds?, hit?, miss? })` acumula em `localStorage` (`trilha-canto-tuner-stats`, 365 dias) e grava em lote: `flushTunerStats` após `TUNER_FLUSH_MS` (30 s) sem novos acertos, ao esconder o app ou desmontar o afinador. Escrita = `setDoc(users/{uid}, { tunerStats: { [dia]: ... } }, { merge: true })`, só os dias alterados.
 - `syncFromCloud` mescla pelo maior valor por dia/nota. `noteHighlights` e `sumByNote` alimentam "Mais acertadas / Dificuldade" no `StreakHistoryModal` (dia e últimos 30 dias).
 - Erro = segurar nota errada (arpejo) ou ficar fora do verde (nota/contínua) por 1,5 s; acerto = nota do arpejo ou barra completa.
+
+(Task 4) DayRecord.instruments? (união por dia); cards/completedNodes agora em chave `trilha/etapa` via src/lib/historyKeys.ts; chaves legadas sem `/` = canto-essencial.

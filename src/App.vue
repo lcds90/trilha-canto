@@ -3,6 +3,8 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getLocalDayISO } from '@/lib/date'
 import { useRoutineStore, exerciseDuration } from '@/stores/routine'
+import { useTrailsStore } from '@/stores/trails'
+import { buildTodayCards } from '@/lib/historyKeys'
 import { useStreakStore } from '@/stores/streak'
 import { useAuthStore } from '@/stores/auth'
 import { usePlayerStore } from '@/stores/player'
@@ -59,22 +61,15 @@ watch(needRefresh, v => { if (v) refreshVersion() })
 // (e o registro do dia é atualizado a cada nova etapa concluída)
 // Também guarda os cards concluídos no dia, para o detalhe no histórico da ofensiva
 // (só os nomes, agrupados por etapa, para ocupar pouco no Firestore)
-function doneCards(): Record<string, string[]> {
-  const out: Record<string, string[]> = {}
-  for (const n of routineStore.nodes) {
-    const names = n.exercises.filter(e => e.completed && !e.archived).map(e => e.name)
-    if (names.length) out[n.id] = names
-  }
-  return out
-}
+const trailsStore = useTrailsStore()
 watch(
-  () => JSON.stringify([routineStore.nodes.filter(n => n.completed).map(n => n.id), doneCards()]),
+  () => JSON.stringify(buildTodayCards(trailsStore.trails)),
   () => {
-    const nodes = routineStore.nodes.filter(n => n.completed).map(n => n.id)
-    // Tempo estimado: só os vídeos dos cards concluídos (não arquivados)
-    const seconds = routineStore.nodes.reduce((sum, n) =>
-      sum + n.exercises.filter(e => e.completed && !e.archived).reduce((s, e) => s + exerciseDuration(e), 0), 0)
-    streakStore.syncToday(nodes, seconds, doneCards())
+    const { cards, instruments, completedNodes } = buildTodayCards(trailsStore.trails)
+    // Tempo estimado: só os vídeos dos cards concluídos (não arquivados), em todas as trilhas
+    const seconds = trailsStore.trails.reduce((sum, t) => sum + t.nodes.reduce((s2, n) =>
+      s2 + n.exercises.filter(e => e.completed && !e.archived).reduce((s, e) => s + exerciseDuration(e), 0), 0), 0)
+    streakStore.syncToday(completedNodes, seconds, cards, instruments)
   },
   { immediate: true },
 )
