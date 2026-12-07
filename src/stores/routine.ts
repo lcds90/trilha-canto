@@ -1,59 +1,12 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
 import type { Exercise, RoadmapNode } from '@/types'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
-import { db, auth } from '@/lib/firebase'
-import { getLocalDayISO } from '@/lib/date'
-import { migrateExerciseCadence } from '@/lib/cadence'
-import { CANTO_NODES as DEFAULT_NODES, BREATH_GUIDE } from '@/data/trailTemplates'
+import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
+import { isNodeDone } from '@/lib/nodeMigrations'
+import { useTrailsStore } from './trails'
 
-const STORAGE_KEY = 'trilha-canto-routine'
-
-
-/** Preenche cards de respiração já salvos com o conteúdo do guia (sem sobrescrever o que o usuário escreveu). */
-function applyBreathGuide(nodes: RoadmapNode[]): void {
-  try {
-    applyBreathGuideContent(nodes)
-  } finally {
-    // Converte qualquer `breath` legado (local, nuvem ou guia) em Cadência
-    for (const n of nodes) for (const ex of n.exercises) migrateExerciseCadence(ex)
-  }
-}
-
-function applyBreathGuideContent(nodes: RoadmapNode[]): void {
-  const node = nodes.find(n => n.id === 'respiracao')
-  if (!node) return
-  for (const ex of node.exercises) {
-    const g = BREATH_GUIDE[ex.id]
-    if (!g) continue
-    if (!ex.breath && !ex.cadence && g.breath) ex.breath = { ...g.breath }
-    if (!ex.notes?.trim() && g.notes) ex.notes = g.notes
-    if (!ex.tip && g.tip) ex.tip = g.tip
-  }
-  // Insere o card de isometria uma única vez (respeita exclusão posterior pelo usuário)
-  const FLAG = 'trilha-canto-breath-guide-v1'
-  if (localStorage.getItem(FLAG)) return
-  localStorage.setItem(FLAG, '1')
-  if (!node.exercises.some(e => e.id === 'resp-hold' || e.breath?.phase === 'hold' || e.instruction?.startsWith('🛡️'))) {
-    const at = node.exercises.findIndex(e => e.id === 'resp-1')
-    node.exercises.splice(at + 1, 0, {
-      id: 'resp-hold', name: 'Isometria e sustentação', kind: 'video', media: [], timestamps: [], completed: false,
-      ...structuredClone(BREATH_GUIDE['resp-hold']),
-    })
-    node.completed = false
-  }
-}
-
-
-/** Uma etapa conta como concluída quando tem pelo menos 1 card concluído (etapa vazia nunca conclui). */
-export function isNodeDone(node: Pick<RoadmapNode, 'exercises'>): boolean {
-  return node.exercises.some(e => e.completed && !e.archived)
-}
-
-/** Recalcula `completed` de cada etapa (dados salvos com a regra antiga de "todos os cards"). */
-function recomputeCompletion(list: RoadmapNode[]): void {
-  for (const node of list) node.completed = isNodeDone(node)
-}
+// Helpers de migração/conclusão vivem em `@/lib/nodeMigrations` (compartilhados com as trilhas)
+export { isNodeDone }
 
 /** Duração dos vídeos de um card, em segundos (0 para cards sem vídeo). */
 export function exerciseDuration(exercise: Exercise): number {
@@ -66,83 +19,26 @@ export function exerciseDuration(exercise: Exercise): number {
 }
 
 export const useRoutineStore = defineStore('routine', () => {
-  function loadFromStorage(): RoadmapNode[] {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (stored) {
-        const parsed = JSON.parse(stored) as RoadmapNode[]
-        for (const node of parsed) {
-          for (const ex of node.exercises) {
-            if (!ex.kind) {
-              const hasVideo = (ex.media ?? []).some(m => m.type === 'video') || !!ex.videos?.length || !!ex.videoUrl
-              ex.kind = hasVideo || !(ex.media?.length) ? 'video' : 'media'
-            }
-            if (!ex.timestamps) ex.timestamps = []
-            // Migrar videos antigos para media
-            if (!ex.media) {
-              ex.media = []
-              if (ex.videos && ex.videos.length > 0) {
-                ex.media.push(...ex.videos.map(v => ({ id: `mig-${Date.now()}-${Math.random()}`, type: 'video' as const, url: v.url, duration: v.duration })))
-              } else if (ex.videoUrl) {
-                ex.media.push({ id: `mig-${Date.now()}-${Math.random()}`, type: 'video', url: ex.videoUrl, duration: ex.videoDuration })
-              }
-            }
-          }
-        }
-        applyBreathGuide(parsed)
-        recomputeCompletion(parsed)
-        return parsed
-      }
-    } catch (e) {
-      console.error('Failed to parse routine from storage', e)
-    }
-    const defaults = structuredClone(DEFAULT_NODES)
-    applyBreathGuide(defaults)
-    return defaults
-  }
+  const trails = useTrailsStore()
 
-  const nodes = ref<RoadmapNode[]>(loadFromStorage())
+  /** Visão sobre os nós da trilha ativa (sem trilha visível → lista vazia). */
+  const nodes = computed<RoadmapNode[]>({
+    get: () => trails.activeTrail?.nodes ?? [],
+    set: (v) => {
+      const t = trails.activeTrail
+      if (t) trails.updateNodes(t.id, v)
+    },
+  })
 
+  /** Mantido por compatibilidade: a sincronização agora é das trilhas. */
   async function syncFromCloud() {
-    if (!auth.currentUser) return
-    const docRef = doc(db, 'users', auth.currentUser.uid)
-    try {
-      const snapshot = await getDoc(docRef)
-      if (snapshot.exists() && snapshot.data().routine) {
-        const data = snapshot.data()
-        nodes.value = data.routine
-        applyBreathGuide(nodes.value)
-        recomputeCompletion(nodes.value)
-        
-        const today = getLocalDayISO()
-        if (data.lastActiveDate !== today) {
-          // Os dados da nuvem são de um dia anterior, resetamos
-          resetDaily()
-        } else {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(nodes.value))
-        }
-      } else {
-        await saveToCloud()
-      }
-    } catch (err) {
-      console.error('Failed to sync routine from cloud', err)
-    }
+    await trails.syncFromCloud()
   }
 
-  async function saveToCloud() {
-    if (!auth.currentUser) return
-    const docRef = doc(db, 'users', auth.currentUser.uid)
-    try {
-      const today = getLocalDayISO()
-      await setDoc(docRef, { routine: nodes.value, lastActiveDate: today }, { merge: true })
-    } catch (err) {
-      console.error('Failed to save routine to cloud', err)
-    }
-  }
-
+  /** Persiste a trilha ativa (local + nuvem com debounce). */
   function saveToStorage(): void {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(nodes.value))
-    saveToCloud()
+    const t = trails.activeTrail
+    if (t) trails.updateNodes(t.id, t.nodes)
   }
 
   const totalDuration = computed<number>(() => {
@@ -217,9 +113,12 @@ export const useRoutineStore = defineStore('routine', () => {
   }
 
 
+  /** Restaura a etapa a partir do template da trilha ativa (no-op se não for trilha padrão). */
   function resetSectionToDefault(nodeId: string): void {
+    const key = trails.activeTrail?.defaultKey
+    if (!key) return
     const node = nodes.value.find(n => n.id === nodeId)
-    const defaultNode = DEFAULT_NODES.find(n => n.id === nodeId)
+    const defaultNode = TRAIL_TEMPLATES[key].nodes.find(n => n.id === nodeId)
     if (!node || !defaultNode) return
     node.title = defaultNode.title
     node.exercises = JSON.parse(JSON.stringify(defaultNode.exercises))
@@ -227,15 +126,10 @@ export const useRoutineStore = defineStore('routine', () => {
     saveToStorage()
   }
 
+  /** Reset diário: zera os concluídos de todas as trilhas. */
   function resetDaily(): void {
-    for (const node of nodes.value) {
-      node.completed = false
-      for (const exercise of node.exercises) {
-        exercise.completed = false
-      }
-    }
+    trails.resetAllCompletion()
     showCompletionCelebration.value = false
-    saveToStorage()
   }
 
   function reorderExercises(nodeId: string, fromIndex: number, toIndex: number): void {

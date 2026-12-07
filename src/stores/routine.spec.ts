@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 
 vi.mock('@/lib/firebase', () => ({ db: {}, auth: { currentUser: null } }))
-vi.mock('firebase/firestore', () => ({ doc: vi.fn(), getDoc: vi.fn(), setDoc: vi.fn() }))
+vi.mock('firebase/firestore', () => ({
+  doc: vi.fn(), collection: vi.fn(), getDoc: vi.fn(), setDoc: vi.fn(async () => {}), deleteDoc: vi.fn(async () => {}),
+  getDocs: vi.fn(async () => ({ empty: true, docs: [] })),
+}))
 
 describe('routine — migração para Cadência', () => {
   beforeEach(() => {

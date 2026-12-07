@@ -12,6 +12,11 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
+    // Trilhas de prática (v3): uma por documento, só o dono
+    match /users/{uid}/trails/{trailId} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
     // Favoritos de vídeos da biblioteca: só o dono
     match /users/{uid}/favorites/{videoId} {
       allow read, write: if signedIn() && request.auth.uid == uid;

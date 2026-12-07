@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, type User } from 'firebase/auth'
 import { auth } from '@/lib/firebase'
-import { useRoutineStore } from './routine'
+import { useTrailsStore } from './trails'
 import { useStreakStore } from './streak'
 
 const HYDRATE_TIMEOUT_MS = 4000
@@ -38,9 +38,10 @@ export const useAuthStore = defineStore('auth', () => {
     hydrating.value = true
     user.value = u
     loading.value = false
-    const routineStore = useRoutineStore()
+    // Trilhas (que alimentam a rotina) sincronizam antes da visão da rotina ser usada
+    const trailsStore = useTrailsStore()
     const streakStore = useStreakStore()
-    const sync = Promise.all([routineStore.syncFromCloud(), streakStore.syncFromCloud()])
+    const sync = Promise.all([trailsStore.syncFromCloud(), streakStore.syncFromCloud()])
     await Promise.race([sync, new Promise(r => setTimeout(r, HYDRATE_TIMEOUT_MS))])
     hydrating.value = false
   })
