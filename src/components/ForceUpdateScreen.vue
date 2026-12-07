@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReleaseNoteItem from '@/components/ReleaseNoteItem.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useForceUpdate } from '@/composables/useForceUpdate'
 import AppLogo from '@/components/AppLogo.vue'
@@ -61,7 +62,7 @@ onMounted(() => {
       <section v-if="latestNotes.length" class="update-notes" aria-labelledby="update-notes-title">
         <h2 id="update-notes-title">O que há de novo</h2>
         <ul>
-          <li v-for="(n, i) in latestNotes" :key="i">{{ n }}</li>
+          <ReleaseNoteItem v-for="(n, i) in latestNotes" :key="i" :item="n" />
         </ul>
       </section>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { RELEASE_NOTES } from '@/data/releaseNotes'
+import ReleaseNoteItem from '@/components/ReleaseNoteItem.vue'
 import FullPage from '@/components/FullPage.vue'
 
 /** Novidades: notas de versão (src/data/releaseNotes.ts), da mais recente para a mais antiga. */
@@ -61,7 +62,7 @@ onUnmounted(() => {
           <span v-if="n.version === current" class="tag">Atual</span>
         </div>
         <ul class="rel-items">
-          <li v-for="(it, i) in n.items" :key="i">{{ it }}</li>
+          <ReleaseNoteItem v-for="(it, i) in n.items" :key="i" :item="it" />
         </ul>
       </li>
     </ol>
@@ -86,7 +87,7 @@ onUnmounted(() => {
               <time :datetime="n.date">{{ fmtDate(n.date) }}</time>
             </h3>
             <ul>
-              <li v-for="(it, i) in n.items" :key="i">{{ it }}</li>
+              <ReleaseNoteItem v-for="(it, i) in n.items" :key="i" :item="it" />
             </ul>
           </section>
         </div>

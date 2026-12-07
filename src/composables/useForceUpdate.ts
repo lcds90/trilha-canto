@@ -1,3 +1,4 @@
+import { parseReleaseItems, type ReleaseItem } from '@/data/releaseNotes'
 import { ref } from 'vue'
 import { compareVersions } from '@/lib/version'
 
@@ -12,7 +13,7 @@ const requiredVersion = ref<string | null>(null)
 // Versão publicada no servidor (para mostrar "→ nova versão" no aviso de atualização)
 const latestVersion = ref<string | null>(null)
 // Novidades da versão publicada (version.json), exibidas na tela de atualização
-const latestNotes = ref<string[]>([])
+const latestNotes = ref<ReleaseItem[]>([])
 const mustUpdate = ref(false)
 const updating = ref(false)
 const updateError = ref<string | null>(null)
@@ -24,7 +25,7 @@ async function check() {
     if (!res.ok) return
     const { version, minVersion, notes } = (await res.json()) as { version?: string; minVersion?: string; notes?: unknown }
     if (version) latestVersion.value = version
-    latestNotes.value = Array.isArray(notes) ? notes.filter((n): n is string => typeof n === 'string') : []
+    latestNotes.value = parseReleaseItems(notes)
     if (!minVersion) return
     requiredVersion.value = minVersion
     mustUpdate.value = compareVersions(currentVersion, minVersion) < 0

@@ -157,6 +157,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Versão e Novidades (Release Notes)
 - **Fonte única:** `src/data/releaseNotes.ts` (`RELEASE_NOTES`, mais recente primeiro). A primeira entrada é sempre a versão do `package.json` (garantido por `src/data/releaseNotes.spec.ts`). Texto voltado ao usuário.
+- **Itens tipados por cor:** cada item é `{ kind: 'feat' | 'fix', text }`. `feat` aparece em verde (etiqueta "Novo") e `fix` em vermelho (etiqueta "Correção"), via `ReleaseNoteItem.vue`, no modal de Novidades e na tela de atualização (`/version.json` leva os itens tipados). O teste exige `kind` em todos os itens.
 - **Menu da conta › Novidades** (`ReleaseNotesModal.vue`, antes de "Sair"): histórico completo, versão atual destacada com a tag "Atual".
 - **Após atualizar:** na primeira abertura da nova versão o modal abre sozinho em modo `latestOnly` ("O que há de novo", só a versão mais recente). Ao fechar, grava `trilha-canto-seen-version` no `localStorage` e não abre mais. Não abre na primeira instalação; o item do menu mostra um ponto amarelo até ser visto.
 - **Tela de atualização** (`ForceUpdateScreen.vue`): o plugin `appVersionManifest` (`vite.config.ts`) publica em `/version.json` os `notes` da versão nova; `useForceUpdate` expõe `latestNotes` e a tela mostra "O que há de novo" antes do botão Atualizar. Pré-visualização em dev: `/?nova-versao`.
@@ -206,7 +207,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 └── src/
     ├── lib/firebase.ts, ai.ts, trails.ts, trailAi.ts, intervals.ts, guitarTuning.ts, historyKeys.ts, instrumentPicker.ts, nodeMigrations.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts
     ├── types/index.ts
-    ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades)
+    ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades), itens feat (verde) / fix (vermelho)
     ├── stores/trails.ts, routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
     ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useMicDevices.ts, useSoundInstrument.ts, useMidiInput.ts, useTunerTarget.ts
     ├── views/TunerFullscreen.vue, MetronomeFullscreen.vue   # Modos em tela cheia
@@ -237,4 +238,4 @@ Para atender múltiplos agentes de IA (Gemini/Antigravity e Claude Code) sem inf
 
 ## Regras de Workflow do Agente (CRITICAL)
 - **ATENÇÃO ANTES DE COMMITAR:** Sempre antes de realizar qualquer `git commit` ou criar pull requests, o agente DEVE revisar e atualizar a documentação presente na pasta `/context`, o arquivo `GEMINI.md` e o arquivo `CLAUDE.md`. É responsabilidade do agente garantir que a documentação de arquitetura, estados (stores), componentes, rotas de contexto e regras esteja sempre sincronizada com o código atual antes de persistir as mudanças no repositório.
-- **Versão + Release Notes:** em todo commit `feat`/`fix` na main, incrementar a versão (`npm version <patch|minor|major> --no-git-tag-version`) e adicionar a entrada correspondente no topo de `src/data/releaseNotes.ts` com a mesma versão do `package.json` (ver seção "Versão e Novidades").
+- **Versão + Release Notes:** em todo commit `feat`/`fix` na main, incrementar a versão (`npm version <patch|minor|major> --no-git-tag-version`) e adicionar a entrada correspondente no topo de `src/data/releaseNotes.ts` com a mesma versão do `package.json`, cada item com `kind: 'feat'` (verde) ou `kind: 'fix'` (vermelho) (ver seção "Versão e Novidades").

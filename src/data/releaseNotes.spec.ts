@@ -15,4 +15,10 @@ describe('RELEASE_NOTES', () => {
       expect(n.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
     }
   })
+  it('todos os itens são tipados (feat verde / fix vermelho)', () => {
+    for (const it of RELEASE_NOTES.flatMap(n => n.items)) {
+      expect(typeof it).toBe('object')
+      expect(['feat', 'fix']).toContain((it as { kind: string }).kind)
+    }
+  })
 })

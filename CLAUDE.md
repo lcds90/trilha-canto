@@ -95,7 +95,8 @@ Sempre antes de executar `git commit`, `git push` ou abrir Pull Request:
    - Demais tipos (`docs`, `chore`, `refactor`, `style`, `test`, `ci`) → não alteram a versão.
    - A versão exibida no app (`__APP_VERSION__` em `vite.config.ts`) vem direto desse campo. Só alterar `minAppVersion` quando a mudança exigir bloquear versões antigas.
 4. **Release notes (obrigatório junto com o passo 3):** adicionar no topo de `RELEASE_NOTES` em `src/data/releaseNotes.ts` uma entrada com **exatamente a mesma `version` do `package.json`**, a data (`YYYY-MM-DD`) e itens em linguagem de usuário (o que mudou para ele, sem jargão técnico). Vários commits até a próxima versão podem somar itens na mesma entrada.
-   - O teste `src/data/releaseNotes.spec.ts` falha se a primeira entrada não for a versão do `package.json` ou se a ordem não for decrescente.
+   - **Cada item é tipado pelo tipo do commit:** `{ kind: 'feat', text: '...' }` (exibido em **verde**, com a etiqueta "Novo") ou `{ kind: 'fix', text: '...' }` (exibido em **vermelho**, etiqueta "Correção"). Uma mesma entrada pode misturar os dois. `docs`/`chore`/etc. não geram item. O componente `src/components/ReleaseNoteItem.vue` aplica as cores no modal de Novidades e na tela de atualização.
+   - O teste `src/data/releaseNotes.spec.ts` falha se a primeira entrada não for a versão do `package.json`, se a ordem não for decrescente ou se algum item não tiver `kind` (`feat`/`fix`).
    - Sem entrada para a versão, o modal pós-atualização não abre e a tela de atualização não lista novidades.
    - `context/19-recent-updates.md` continua sendo o changelog técnico (para devs); `releaseNotes.ts` é o que o usuário vê.
 5. Atualizar este `CLAUDE.md` caso haja novos arquivos em `context/`, novos domínios, mudança nos comandos de build/test/lint ou novos invariantes arquiteturais.

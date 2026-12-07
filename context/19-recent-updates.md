@@ -71,6 +71,8 @@ Item **Novidades** no menu da conta (antes de "Sair") abre `ReleaseNotesModal.vu
 
 **Regra:** todo commit `feat:`/`fix:` na `main` que incrementa a versão deve adicionar uma entrada em `src/data/releaseNotes.ts` (mais recente primeiro) com a mesma versão do `package.json` e texto voltado ao usuário; `src/data/releaseNotes.spec.ts` garante isso.
 
+**Itens tipados (2026-12-07):** `ReleaseItem = { kind: 'feat' | 'fix'; text }` (texto puro ainda é aceito como legado, sem cor). `ReleaseNoteItem.vue` renderiza o item com marcador e etiqueta verde (`--ok`, "Novo") ou vermelha (`--danger`, "Correção"); usado em `ReleaseNotesModal.vue` e `ForceUpdateScreen.vue`. `useForceUpdate` valida os itens de `/version.json` com `parseReleaseItems`. Todas as entradas antigas foram tipadas.
+
 ## YouTube: metadados, saúde, capítulos e sugestões curadas (2026-12-05)
 Orçamento compartilhado de cota (`ytQuota`, teto 9.000), cache `ytVideos` + fallback oEmbed/iframe, auto-preenchimento e capítulos no CardForm, selo de vídeo indisponível, contexto de vídeo na IA, atualizar playlist importada, guias Rotina | Sugestões com sugestões diárias (`ytDaily`) a partir de canais curados e painel "Curadoria de canais" (CRUD só admin). Regras em `firestore.rules`. Spec: `docs/superpowers/specs/2026-12-05-youtube-curadoria-design.md`.
 
