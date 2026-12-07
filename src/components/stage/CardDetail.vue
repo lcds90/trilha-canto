@@ -6,6 +6,7 @@ import { useVoiceCoach } from '@/composables/useVoiceCoach'
 import { usePanelLayout, type PanelId } from '@/composables/usePanelLayout'
 import YouTubePlayer from '@/components/YouTubePlayer.vue'
 import PanelFrame from './PanelFrame.vue'
+import IntervalTrainerModule from '@/components/IntervalTrainerModule.vue'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import { useDebouncedSave } from '@/composables/useDebouncedSave'
 import { MEDIA_LABEL, extraMedia, extractYouTubeId, formatTime, mainVideo } from '@/lib/media'
@@ -18,6 +19,7 @@ const voiceCoach = useVoiceCoach()
 const node = computed(() => playerStore.activeNode)
 const card = computed(() => playerStore.activeExercise)
 const isVideo = computed(() => (card.value?.kind ?? 'video') === 'video')
+const isIntervals = computed(() => card.value?.kind === 'intervals')
 const video = computed(() => mainVideo(card.value))
 const videoId = computed(() => extractYouTubeId(video.value?.url))
 const media = computed(() => extraMedia(card.value))
@@ -262,7 +264,7 @@ const visiblePanels = computed<PanelId[]>(() =>
   panelLayout.layout.value.order.filter(id => {
     if (id === 'metronome') return !!slots.toolbar
     if (id === 'markers') return isVideo.value && !!videoId.value
-    if (id === 'media') return !isVideo.value
+    if (id === 'media') return !isVideo.value && !isIntervals.value
     if (id === 'tuner') return !!props.showTuner && !!slots.tuner
     return true
   }),
@@ -380,6 +382,9 @@ function collapse(el: Element, done: () => void) {
           <span v-for="m in timestamps" :key="m.id" class="tick" :style="{ left: tickLeft(m.t) }"></span>
         </div>
       </template>
+
+      <!-- CARD DE TREINO DE INTERVALOS -->
+      <IntervalTrainerModule v-else-if="isIntervals && node" :key="card.id" :node-id="node.id" :exercise="card" />
 
       <!-- CARD SEM VÍDEO -->
       <figure v-else class="ref-photo" :class="{ empty: !card.referencePhotoUrl }">

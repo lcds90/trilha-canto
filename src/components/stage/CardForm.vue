@@ -31,6 +31,7 @@ const form = reactive({
   ts: (src?.timestamps ?? []).map(m => ({ id: m.id, t: formatTime(m.t), label: m.label })) as TsRow[],
   instruction: src?.instruction ?? '',
   cadenceOn: !!src?.cadence,
+  intervalDir: (src?.intervals?.direction ?? 'mixed') as NonNullable<Exercise['intervals']>['direction'],
   cadence: {
     bpm: src?.cadence?.bpm ?? 60,
     beatsPerMeasure: src?.cadence?.beatsPerMeasure ?? 4,
@@ -110,6 +111,7 @@ function save() {
     media,
     instruction: form.instruction.trim() || undefined,
     cadence: form.cadenceOn ? clampCadence(form.cadence) : undefined,
+    intervals: form.kind === 'intervals' ? { direction: form.intervalDir } : undefined,
   }
   if (isNew.value) {
     const id = routineStore.createCard(node.value.id, data)
@@ -151,6 +153,18 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
     <div role="group" aria-label="Tipo de card" class="seg">
       <button type="button" :aria-pressed="form.kind === 'video'" :class="{ on: form.kind === 'video' }" @click="form.kind = 'video'">Vídeo do YouTube</button>
       <button type="button" :aria-pressed="form.kind === 'media'" :class="{ on: form.kind === 'media' }" @click="form.kind = 'media'">Sem vídeo · foto e mídias</button>
+      <button type="button" :aria-pressed="form.kind === 'intervals'" :class="{ on: form.kind === 'intervals' }" @click="form.kind = 'intervals'">Treino de intervalos</button>
+    </div>
+
+    <div v-if="form.kind === 'intervals'" class="group">
+      <label>Direção dos intervalos
+        <select v-model="form.intervalDir">
+          <option value="mixed">Conforme o progresso (recomendado)</option>
+          <option value="asc">Só subindo</option>
+          <option value="desc">Só descendo</option>
+          <option value="harmonic">Notas juntas</option>
+        </select>
+      </label>
     </div>
 
     <div v-if="form.kind === 'video'" class="group">

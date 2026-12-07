@@ -4,10 +4,12 @@ import type { DayRecord, DayCards, Instrument, TunerDayStats } from '@/types'
 
 const STORAGE_KEY = 'trilha-canto-streak'
 const TUNER_KEY = 'trilha-canto-tuner-stats'
+const EAR_KEY = 'trilha-canto-ear-stats'
 /** Pausa sem novos acertos antes de gravar na nuvem (agrupa a sessão em poucas escritas). */
 export const TUNER_FLUSH_MS = 30_000
 /** Dias de estatística do afinador mantidos. */
 export const TUNER_RETENTION_DAYS = 365
+import { DEFAULT_EAR_PROGRESS, mergeEarProgress, type EarProgress } from '@/lib/intervals'
 import { getLocalDayISO as getTodayISO, getLocalDayISO } from '@/lib/date'
 
 function getDaysDiff(date1: string, date2: string): number {
@@ -116,6 +118,42 @@ export const useStreakStore = defineStore('streak', () => {
     }
   }
 
+  // ============ TREINO DE INTERVALOS (earStats) ============
+  // Mesmo padrão do afinador: local imediato, nuvem em lote (campo `earStats` em users/{uid}).
+  function loadEar(): EarProgress {
+    try {
+      const raw = JSON.parse(localStorage.getItem(EAR_KEY) ?? 'null') as EarProgress | null
+      return raw ? mergeEarProgress(DEFAULT_EAR_PROGRESS, raw) : { ...DEFAULT_EAR_PROGRESS, unlocked: [...DEFAULT_EAR_PROGRESS.unlocked], directions: [...DEFAULT_EAR_PROGRESS.directions] }
+    } catch {
+      return { ...DEFAULT_EAR_PROGRESS }
+    }
+  }
+  const earStats = ref<EarProgress>(loadEar())
+  let earDirty = false
+  let earFlushTimer: ReturnType<typeof setTimeout> | null = null
+
+  function setEarProgress(p: EarProgress): void {
+    earStats.value = p
+    try { localStorage.setItem(EAR_KEY, JSON.stringify(p)) } catch { /* indisponível */ }
+    earDirty = true
+    if (earFlushTimer) clearTimeout(earFlushTimer)
+    earFlushTimer = setTimeout(() => void flushEarStats(), TUNER_FLUSH_MS)
+  }
+
+  async function flushEarStats(): Promise<void> {
+    if (earFlushTimer) { clearTimeout(earFlushTimer); earFlushTimer = null }
+    if (!earDirty) return
+    const { auth, db } = await import('@/lib/firebase')
+    const { doc, setDoc } = await import('firebase/firestore')
+    if (!auth.currentUser) return
+    earDirty = false
+    try {
+      await setDoc(doc(db, 'users', auth.currentUser.uid), { earStats: earStats.value }, { merge: true })
+    } catch (err) {
+      console.error('Failed to save ear stats to cloud', err)
+    }
+  }
+
   async function syncFromCloud() {
     const { auth, db } = await import('@/lib/firebase')
     const { doc, getDoc } = await import('firebase/firestore')
@@ -139,6 +177,11 @@ export const useStreakStore = defineStore('streak', () => {
         }
         tunerStats.value = merged
         localStorage.setItem(TUNER_KEY, JSON.stringify(merged))
+      }
+      const cloudEar = (snapshot.exists() && snapshot.data().earStats) as EarProgress | undefined
+      if (cloudEar) {
+        earStats.value = mergeEarProgress(earStats.value, cloudEar)
+        localStorage.setItem(EAR_KEY, JSON.stringify(earStats.value))
       }
       if (snapshot.exists() && snapshot.data().streak) {
         // Mescla em vez de sobrescrever: dias registrados localmente antes do
@@ -266,5 +309,8 @@ export const useStreakStore = defineStore('streak', () => {
     tunerToday,
     addTunerStats,
     flushTunerStats,
+    earStats,
+    setEarProgress,
+    flushEarStats,
   }
 })
