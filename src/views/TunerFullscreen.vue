@@ -11,7 +11,7 @@ import VocalizePitchModule from '@/components/VocalizePitchModule.vue'
 // Vocalizes guiados são só do Canto
 const isCanto = computed(() => useTrailsStore().activeTrail?.instrument === 'canto')
 const mode = ref<TunerMode>(isCanto.value ? loadTunerPrefs().mode : 'livre')
-watch(mode, m => isCanto.value && saveTunerPrefs({ ...loadTunerPrefs(), mode: m }))
+watch(mode, m => { if (isCanto.value) saveTunerPrefs({ ...loadTunerPrefs(), mode: m }) })
 
 const MODES: { id: TunerMode; label: string; hint: string }[] = [
   { id: 'livre', label: 'Livre', hint: 'Teclado, MIDI e piano' },

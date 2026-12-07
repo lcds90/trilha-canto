@@ -9,7 +9,7 @@ import { useTunerTarget } from '@/composables/useTunerTarget'
 import { useComputerKeyboardPiano } from '@/composables/useComputerKeyboardPiano'
 import { KEY_ROW, noteToKey } from '@/lib/computerKeyboard'
 import { VOICE_PARTS, midiToNote, noteFrequency, noteToMidi, voiceRange, type NoteName } from '@/lib/notes'
-import { loadTunerPrefs, saveTunerPrefs, type NotePickerMode, type TunerTuning } from '@/lib/tunerPrefs'
+import { loadTunerPrefs, saveTunerPrefs, saveTuningChoice, tuningFor, type NotePickerMode, type TunerTuning } from '@/lib/tunerPrefs'
 import { GUITAR_STRINGS, nearestChromatic, nearestString } from '@/lib/guitarTuning'
 import { useTrailsStore } from '@/stores/trails'
 import VoicePartPicker from '@/components/tuner/VoicePartPicker.vue'
@@ -18,10 +18,18 @@ import PianoKeyboard from '@/components/tuner/PianoKeyboard.vue'
 // ============ PREFERÊNCIAS ============
 // Padrão ao abrir: voz no Canto, cromático nos demais; a escolha manual persiste
 const trails = useTrailsStore()
-const prefs = ref(loadTunerPrefs(localStorage, trails.activeTrail?.instrument === 'canto' ? 'voz' : 'cromatico'))
-const isVoice = computed(() => prefs.value.tuning === 'voz')
+const trailInstrument = computed(() => trails.activeTrail?.instrument)
+const prefs = ref(loadTunerPrefs())
+const tuning = ref<TunerTuning>(tuningFor(prefs.value, trailInstrument.value))
+// Acompanha a troca de trilha enquanto montado
+watch(trailInstrument, i => { tuning.value = tuningFor(loadTunerPrefs(), i) })
+function chooseTuning(t: TunerTuning) {
+  tuning.value = t
+  if (trailInstrument.value) saveTuningChoice(trailInstrument.value, t)
+}
+const isVoice = computed(() => tuning.value === 'voz')
 // Salva mesclando: o modo (livre/vocalizes) e o naipe também são gravados por outras telas
-watch(prefs, p => saveTunerPrefs({ ...loadTunerPrefs(), voice: p.voice, instrument: p.instrument, picker: p.picker, tuning: p.tuning }), { deep: true })
+watch(prefs, p => saveTunerPrefs({ ...loadTunerPrefs(), voice: p.voice, instrument: p.instrument, picker: p.picker }), { deep: true })
 
 const voice = computed(() => VOICE_PARTS.find(v => v.id === prefs.value.voice)!)
 const gridNotes = computed(() => voiceRange(prefs.value.voice))
@@ -107,9 +115,9 @@ const {
 const nearest = computed(() => {
   const f = detectedFrequency.value
   if (f === null || isVoice.value) return null
-  return prefs.value.tuning === 'violao' ? nearestString(f) : nearestChromatic(f)
+  return tuning.value === 'violao' ? nearestString(f) : nearestChromatic(f)
 })
-watch(nearest, n => { if (n) dynTarget.value = noteFrequency(n.note) })
+watch(() => nearest.value?.note, n => { if (n) dynTarget.value = noteFrequency(n) })
 const TUNINGS: { id: TunerTuning; label: string }[] = [
   { id: 'voz', label: 'Voz' }, { id: 'violao', label: 'Violão' }, { id: 'cromatico', label: 'Cromático' },
 ]
@@ -137,10 +145,10 @@ onUnmounted(() => {
 <template>
   <div class="free-tuner">
     <div class="seg" role="radiogroup" aria-label="Tipo de afinação">
-      <button v-for="t in TUNINGS" :key="t.id" type="button" role="radio" :aria-checked="prefs.tuning === t.id" :class="{ on: prefs.tuning === t.id }" @click="prefs.tuning = t.id">{{ t.label }}</button>
+      <button v-for="t in TUNINGS" :key="t.id" type="button" role="radio" :aria-checked="tuning === t.id" :class="{ on: tuning === t.id }" @click="chooseTuning(t.id)">{{ t.label }}</button>
     </div>
     <VoicePartPicker v-if="isVoice" v-model="prefs.voice" />
-    <div v-else-if="prefs.tuning === 'violao'" class="strings" aria-label="Cordas do violão">
+    <div v-else-if="tuning === 'violao'" class="strings" aria-label="Cordas do violão">
       <span v-for="n in GUITAR_STRINGS" :key="n" :class="{ on: nearest?.note === n, ok: nearest?.note === n && inTune }">{{ n }}</span>
     </div>
 
@@ -160,7 +168,7 @@ onUnmounted(() => {
           <small>{{ inTune ? 'afinado' : 'cents' }}</small>
         </div>
         <div class="ro">
-          <span class="lbl">Sua voz</span>
+          <span class="lbl">{{ isVoice ? 'Sua voz' : 'Detectado' }}</span>
           <strong :style="{ color: detectedNoteName ? feedbackColor : 'var(--text-dim)' }">{{ detectedNoteName ?? '—' }}</strong>
           <small>{{ detectedFrequency !== null ? `${detectedFrequency.toFixed(1)} Hz` : '--- Hz' }}</small>
         </div>
