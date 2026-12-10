@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createDefaultTrail, cloneTrail, restoreDefault, migrateLegacy, pickActiveTrail, createTrail, availableDefaultTrails } from './trails'
+import { noteToMidi } from '@/lib/notes'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
 
 const ids = (t: { nodes: { id: string; exercises: { id: string }[] }[] }) =>
@@ -41,6 +42,15 @@ describe('trails', () => {
     expect(cards).toHaveLength(14)
     expect(cards.every(c => c.kind === 'midi' && c.midi && c.media?.length === 1)).toBe(true)
     expect(migrateLegacy(null, []).map(t => t.id)).not.toContain('piano-essencial')
+  })
+  it('acordes do piano estão em ordem ascendente', () => {
+    const chords = TRAIL_TEMPLATES['piano-essencial'].nodes.flatMap(n => n.exercises)
+      .filter(c => c.midi?.mode === 'chord').flatMap(c => c.midi!.steps)
+    expect(chords.length).toBeGreaterThan(0)
+    for (const step of chords) {
+      const m = step.map(noteToMidi)
+      expect(m.every((v, i) => i === 0 || v > m[i - 1]!)).toBe(true)
+    }
   })
   it('availableDefaultTrails', () => {
     const three = migrateLegacy(null, [])

@@ -169,7 +169,7 @@ export const PIANO_NODES: RoadmapNode[] = [
   ]),
   stage('pia-harmonia', 'Harmonia e ouvido', [
     midiCard('pia-ha-1', 'H9e_1DTm-VQ', 'Progressão I-V-vi-IV', 'Toque os acordes de Dó, Sol, Lá menor e Fá em sequência.', 'chord', [['C4', 'E4', 'G4'], ['G3', 'B3', 'D4'], ['A3', 'C4', 'E4'], ['F3', 'A3', 'C4']]),
-    midiCard('pia-ha-2', 'djyz9Ga1e8w', 'Campo harmônico de Dó', 'Monte a tríade de cada grau do campo harmônico de Dó maior.', 'chord', [['C4', 'E4', 'G4'], ['D4', 'F4', 'A4'], ['E4', 'G4', 'B4'], ['F4', 'A4', 'C4'], ['G4', 'B4', 'D4'], ['A4', 'C4', 'E4'], ['B4', 'D4', 'F4']]),
+    midiCard('pia-ha-2', 'djyz9Ga1e8w', 'Campo harmônico de Dó', 'Monte a tríade de cada grau do campo harmônico de Dó maior.', 'chord', [['C4', 'E4', 'G4'], ['D4', 'F4', 'A4'], ['E4', 'G4', 'B4'], ['F4', 'A4', 'C5'], ['G4', 'B4', 'D5'], ['A4', 'C5', 'E5'], ['B4', 'D5', 'F5']]),
     midiCard('pia-ha-3', 'fvwtclFZ7Uc', 'Ouvido no teclado', 'Descubra de ouvido as notas de uma melodia simples e toque.', 'free'),
   ]),
   stage('pia-repertorio', 'Repertório', [
