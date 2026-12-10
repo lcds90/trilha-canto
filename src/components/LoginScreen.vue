@@ -2,10 +2,13 @@
 import { onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import AppLogo from '@/components/AppLogo.vue'
+import TrailShowcaseCard from '@/components/login/TrailShowcaseCard.vue'
+import type { DefaultTrailKey } from '@/types'
+import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
+import { clearPendingTrail, setPendingTrail } from '@/lib/pendingTrail'
 
 const authStore = useAuthStore()
 
-// As cinco seções fixas da rotina: a trilha que espera do outro lado do login
 // O logo "canta" uma vez ao abrir a tela; depois, a cada passada do mouse
 const logoPlay = ref(false)
 onMounted(() => {
@@ -13,13 +16,21 @@ onMounted(() => {
   setTimeout(() => { logoPlay.value = false }, 2200)
 })
 
-const sections = [
-  'Respiração e Suporte',
-  'Aquecimento Corporal',
-  'Aquecimento Vocal',
-  'Vocalizes',
-  'Aplicação na Música',
-]
+// Vitrine: as trilhas padrão (só templates estáticos, nada do Firestore antes do login)
+const showcase = Object.keys(TRAIL_TEMPLATES) as DefaultTrailKey[]
+const NEW_TRAILS: readonly DefaultTrailKey[] = ['piano-essencial']
+
+// A escolha fica pendente e é aplicada depois que o usuário entra
+const selected = ref<DefaultTrailKey | null>(null)
+function toggle(key: DefaultTrailKey): void {
+  if (selected.value === key) {
+    selected.value = null
+    clearPendingTrail()
+  } else {
+    selected.value = key
+    setPendingTrail(key)
+  }
+}
 </script>
 
 <template>
@@ -33,12 +44,19 @@ const sections = [
         <p class="login-lead">Entre para abrir sua rotina do dia e manter a ofensiva sincronizada entre os aparelhos.</p>
       </header>
 
-      <ol class="trail" aria-label="Seções da rotina">
-        <li v-for="(name, i) in sections" :key="name" class="trail-step">
-          <span class="trail-node" aria-hidden="true">{{ i + 1 }}</span>
-          <span class="trail-name">{{ name }}</span>
-        </li>
-      </ol>
+      <section class="showcase" aria-labelledby="showcase-title">
+        <h2 id="showcase-title" class="showcase-title">Escolha por onde começar</h2>
+        <ul class="showcase-list">
+          <li v-for="key in showcase" :key="key" class="showcase-item">
+            <TrailShowcaseCard
+              :trail-key="key"
+              :selected="selected === key"
+              :is-new="NEW_TRAILS.includes(key)"
+              @select="toggle"
+            />
+          </li>
+        </ul>
+      </section>
 
       <div class="login-action">
         <button
@@ -113,50 +131,24 @@ const sections = [
   max-width: 34ch;
 }
 
-/* Trilha: os nós ligados por uma linha tracejada, como no mapa de etapas */
-.trail {
-  list-style: none;
+.showcase {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  position: relative;
+  gap: 12px;
 }
 
-.trail::before {
-  content: '';
-  position: absolute;
-  left: 15px;
-  top: 16px;
-  bottom: 16px;
-  border-left: 2px dashed var(--line-2);
-}
-
-.trail-step {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  position: relative;
-}
-
-.trail-node {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 999px;
-  display: grid;
-  place-items: center;
-  background: var(--surface-2);
-  border: 1px solid var(--line-2);
-  font-family: var(--font-display);
-  font-weight: 700;
+.showcase-title {
   font-size: var(--fs-label);
-  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-dim);
 }
 
-.trail-name {
-  font-size: var(--fs-body);
-  color: var(--text-soft);
+.showcase-list {
+  list-style: none;
+  display: grid;
+  gap: 10px;
 }
 
 .login-action {

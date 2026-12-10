@@ -4,8 +4,9 @@ import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/fi
 import type { Instrument, RoadmapNode, Trail } from '@/types'
 import { db, auth } from '@/lib/firebase'
 import { getLocalDayISO } from '@/lib/date'
-import { cloneTrail, migrateLegacy, pickActiveTrail, restoreDefault } from '@/lib/trails'
+import { cloneTrail, createDefaultTrail, migrateLegacy, pickActiveTrail, restoreDefault } from '@/lib/trails'
 import { normalizeNodes } from '@/lib/nodeMigrations'
+import { takePendingTrail } from '@/lib/pendingTrail'
 import { useDebouncedSave } from '@/composables/useDebouncedSave'
 
 export const TRAILS_KEY = 'trilha-musical-trails:v1'
@@ -210,6 +211,20 @@ export const useTrailsStore = defineStore('trails', () => {
     persistLocal()
   }
 
+  /** Trilha escolhida na vitrine do login: cria se faltar e a deixa ativa. */
+  function applyPendingTrail(): void {
+    const key = takePendingTrail()
+    if (!key) return
+    let t = trails.value.find(x => x.id === key)
+    if (!t) {
+      t = normalizeTrail(createDefaultTrail(key), false)
+      add(t)
+    }
+    if (t.hidden) hide(t.id, false)
+    setInstrument(t.instrument)
+    activate(t.id)
+  }
+
   /**
    * Lê a subcoleção `users/{uid}/trails`. Vazia → migra `users/{uid}.routine` (ou a trilha
    * de canto local) com ids determinísticos, então é idempotente entre aparelhos.
@@ -258,6 +273,7 @@ export const useTrailsStore = defineStore('trails', () => {
       }
       if (data.activeInstrument) activeInstrument.value = data.activeInstrument
       if (data.lastTrailByInstrument) lastTrailByInstrument.value = data.lastTrailByInstrument
+      applyPendingTrail()
       localStorage.setItem(ACTIVE_KEY, JSON.stringify({
         activeInstrument: activeInstrument.value, lastTrailByInstrument: lastTrailByInstrument.value,
       }))
