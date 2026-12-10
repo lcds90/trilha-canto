@@ -1,5 +1,6 @@
+import { effectScope } from 'vue'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { useMidiInput } from '../useMidiInput'
+import { useMidiInput } from './useMidiInput'
 
 describe('useMidiInput', () => {
   afterEach(() => { vi.unstubAllGlobals() })
@@ -11,8 +12,8 @@ describe('useMidiInput', () => {
     vi.stubGlobal('navigator', {
       requestMIDIAccess: () => new Promise(r => { resolve = r }),
     })
-    const midi = useMidiInput({ onNoteOn() {}, onNoteOff() {} })
-    if (!midi.supported) return
+    const midi = effectScope().run(() => useMidiInput({ onNoteOn() {}, onNoteOff() {} }))!
+    expect(midi.supported).toBe(true)
     const p = midi.connect()
     midi.disconnect()
     resolve(access)
