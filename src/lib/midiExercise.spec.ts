@@ -30,9 +30,13 @@ describe('midiExercise', () => {
     it('não avança sem o acorde completo', () => {
       let p = startMidi(cfg)
       p = pressMidi(cfg, p, set('C4'), m('C4'))
+      expect(p.last).toBeNull()
       p = pressMidi(cfg, p, set('C4', 'E4'), m('E4'))
       expect(p.step).toBe(0)
       expect(p.done).toBe(false)
+      expect(p.last).toBeNull()
+      p = pressMidi(cfg, p, set('C4', 'E4', 'A4'), m('A4'))
+      expect(p).toEqual({ step: 0, done: false, last: 'miss' })
     })
     it('avança com C4 E4 G4', () => {
       const p = pressMidi(cfg, startMidi(cfg), set('C4', 'E4', 'G4'), m('G4'))

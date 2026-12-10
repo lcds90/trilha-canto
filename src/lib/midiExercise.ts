@@ -13,7 +13,7 @@ export function startMidi(cfg: MidiExerciseConfig): MidiProgress {
 
 export function expectedNotes(cfg: MidiExerciseConfig, p: MidiProgress): number[] {
   if (cfg.mode === 'free' || p.done) return []
-  return (cfg.steps[p.step] ?? []).map((n) => noteToMidi(n as never))
+  return (cfg.steps[p.step] ?? []).map((n) => noteToMidi(n))
 }
 
 export function pressMidi(
@@ -28,7 +28,7 @@ export function pressMidi(
     cfg.mode === 'sequence'
       ? expected.includes(note)
       : expected.every((n) => held.has(n))
-  if (!hit) return { ...p, last: 'miss' }
+  if (!hit) return { ...p, last: cfg.mode === 'chord' && expected.includes(note) ? null : 'miss' }
   const step = p.step + 1
   return { step, done: step >= cfg.steps.length, last: 'hit' }
 }
