@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FALLBACK_MSG, inputMode } from './midiPractice'
+import { FALLBACK_MSG, inputMode, micAccepts } from './midiPractice'
 
 describe('inputMode', () => {
   it('sem suporte usa a tela', () => expect(inputMode(false, 'unsupported')).toBe('screen'))
@@ -11,4 +11,10 @@ describe('inputMode', () => {
   it('conectado usa o MIDI', () => expect(inputMode(true, 'connected')).toBe('midi'))
   it('aviso de fallback', () =>
     expect(FALLBACK_MSG).toBe('Seu navegador não suporta teclado MIDI; use o piano na tela ou o microfone.'))
+})
+
+describe('micAccepts', () => {
+  it('ignora enquanto o exemplo toca', () => expect(micAccepts(1000, 0, true)).toBe(false))
+  it('ignora dentro da janela após uma nota do app', () => expect(micAccepts(1000, 1200, false)).toBe(false))
+  it('aceita depois da janela', () => expect(micAccepts(1200, 1200, false)).toBe(true))
 })

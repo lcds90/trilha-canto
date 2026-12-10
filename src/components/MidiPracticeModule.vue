@@ -2,11 +2,11 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Exercise, MidiExerciseConfig } from '@/types'
 import { useRoutineStore } from '@/stores/routine'
-import { useMidiInput } from '@/composables/useMidiInput'
+import { useMidiInput, type MidiStatus } from '@/composables/useMidiInput'
 import { useSoundInstrument } from '@/composables/useSoundInstrument'
 import { usePitchTracker } from '@/composables/usePitchTracker'
 import { expectedNotes, pressMidi, startMidi, type MidiProgress } from '@/lib/midiExercise'
-import { FALLBACK_MSG, inputMode } from '@/lib/midiPractice'
+import { FALLBACK_MSG, MIC_MUTE_MS, inputMode, micAccepts } from '@/lib/midiPractice'
 import { midiToNote, noteFrequency, noteToMidi, type NoteName } from '@/lib/notes'
 import PianoKeyboard from '@/components/PianoKeyboard.vue'
 
@@ -35,6 +35,11 @@ function later(fn: () => void, ms: number) {
 // ============ SOM ============
 const instrument = useSoundInstrument()
 const audioError = ref(false)
+/** Até quando o microfone ignora notas (o app acabou de tocar algo). */
+let micMutedUntil = 0
+function muteMic(ms = MIC_MUTE_MS) {
+  micMutedUntil = Math.max(micMutedUntil, Date.now() + ms)
+}
 onMounted(async () => {
   try { await instrument.setKind('piano') } catch { audioError.value = true }
 })
@@ -63,6 +68,7 @@ function check(midi: number) {
 function press(midi: number, source: 'screen' | 'device') {
   const target = source === 'screen' ? screenHeld : deviceHeld
   target.value = new Set(target.value).add(midi)
+  muteMic()
   void instrument.noteOn(midiToNote(midi))
   check(midi)
 }
@@ -80,14 +86,14 @@ const midi = useMidiInput({
   onNoteOff: (n: NoteName) => release(noteToMidi(n), 'device'),
 })
 const mode = computed(() => inputMode(midi.supported, midi.status.value))
-const MIDI_STATUS_LABEL: Record<string, string> = {
+const MIDI_STATUS_LABEL: Record<MidiStatus, string> = {
   idle: '',
   connected: 'Teclado MIDI conectado',
   'no-devices': 'Nenhum teclado MIDI encontrado. Conecte um ou use o piano na tela.',
   denied: 'Acesso ao MIDI negado. Use o piano na tela ou o microfone.',
   unsupported: FALLBACK_MSG,
 }
-const midiMessage = computed(() => MIDI_STATUS_LABEL[midi.status.value] ?? '')
+const midiMessage = computed(() => MIDI_STATUS_LABEL[midi.status.value])
 /** No modo MIDI, o piano na tela também mostra as teclas seguradas no teclado. */
 const keyboardHeld = computed(() => [...screenHeld.value, ...(mode.value === 'midi' ? deviceHeld.value : [])])
 
@@ -105,6 +111,7 @@ watch(pitch.detectedNoteName, n => {
   if (n === micLast) return
   later(() => {
     if (micCandidate !== n || n === micLast) return
+    if (!micAccepts(Date.now(), micMutedUntil, playing.value)) return
     micLast = n
     const m = noteToMidi(n)
     check(m)
@@ -124,9 +131,12 @@ async function playExample() {
   const STEP_MS = cfg.value.mode === 'chord' ? 1400 : 700
   for (let i = 0; i < steps.length; i++) {
     const notes = steps[i]!
-    later(() => { for (const n of notes) void instrument.playNote(n, STEP_MS / 1000) }, i * STEP_MS)
+    later(() => {
+      muteMic(STEP_MS + MIC_MUTE_MS)
+      for (const n of notes) void instrument.playNote(n, STEP_MS / 1000)
+    }, i * STEP_MS)
   }
-  later(() => { playing.value = false }, steps.length * STEP_MS)
+  later(() => { playing.value = false; muteMic() }, steps.length * STEP_MS)
 }
 
 function restart() {
