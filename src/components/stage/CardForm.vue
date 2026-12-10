@@ -112,6 +112,8 @@ function save() {
     instruction: form.instruction.trim() || undefined,
     cadence: form.cadenceOn ? clampCadence(form.cadence) : undefined,
     intervals: form.kind === 'intervals' ? { direction: form.intervalDir } : undefined,
+    // Passos do teclado não são editáveis: mantém os do card (ou livre, se novo)
+    midi: form.kind === 'midi' ? (src?.midi ?? { mode: 'free', steps: [] }) : undefined,
   }
   if (isNew.value) {
     const id = routineStore.createCard(node.value.id, data)
@@ -154,6 +156,7 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
       <button type="button" :aria-pressed="form.kind === 'video'" :class="{ on: form.kind === 'video' }" @click="form.kind = 'video'">Vídeo do YouTube</button>
       <button type="button" :aria-pressed="form.kind === 'media'" :class="{ on: form.kind === 'media' }" @click="form.kind = 'media'">Sem vídeo · foto e mídias</button>
       <button type="button" :aria-pressed="form.kind === 'intervals'" :class="{ on: form.kind === 'intervals' }" @click="form.kind = 'intervals'">Treino de intervalos</button>
+      <button type="button" :aria-pressed="form.kind === 'midi'" :class="{ on: form.kind === 'midi' }" @click="form.kind = 'midi'">Teclado (MIDI)</button>
     </div>
 
     <div v-if="form.kind === 'intervals'" class="group">
@@ -167,7 +170,7 @@ const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
       </label>
     </div>
 
-    <div v-if="form.kind === 'video'" class="group">
+    <div v-if="form.kind === 'video' || form.kind === 'midi'" class="group">
       <label>Link do YouTube
         <input v-model="form.url" type="url" placeholder="https://youtube.com/watch?v=…" @change="lookupVideo" @blur="lookupVideo" @paste="onPaste" />
       </label>

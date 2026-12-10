@@ -8,6 +8,7 @@ import { usePanelLayout, type PanelId } from '@/composables/usePanelLayout'
 import YouTubePlayer from '@/components/YouTubePlayer.vue'
 import PanelFrame from './PanelFrame.vue'
 import IntervalTrainerModule from '@/components/IntervalTrainerModule.vue'
+import MidiPracticeModule from '@/components/MidiPracticeModule.vue'
 import RichTextEditor from '@/components/RichTextEditor.vue'
 import { useDebouncedSave } from '@/composables/useDebouncedSave'
 import { MEDIA_LABEL, extraMedia, extractYouTubeId, formatTime, mainVideo } from '@/lib/media'
@@ -21,6 +22,8 @@ const node = computed(() => playerStore.activeNode)
 const card = computed(() => playerStore.activeExercise)
 const isVideo = computed(() => (card.value?.kind ?? 'video') === 'video')
 const isIntervals = computed(() => card.value?.kind === 'intervals')
+/** Card de teclado: vídeo do YouTube + prática no piano (MIDI, tela ou microfone). */
+const isMidi = computed(() => card.value?.kind === 'midi')
 const video = computed(() => mainVideo(card.value))
 const videoId = computed(() => extractYouTubeId(video.value?.url))
 const media = computed(() => extraMedia(card.value))
@@ -275,8 +278,8 @@ const PANEL_TITLE: Record<PanelId, string> = { metronome: 'Metrônomo', notes: '
 const visiblePanels = computed<PanelId[]>(() =>
   panelLayout.layout.value.order.filter(id => {
     if (id === 'metronome') return !!slots.toolbar
-    if (id === 'markers') return isVideo.value && !!videoId.value
-    if (id === 'media') return !isVideo.value && !isIntervals.value
+    if (id === 'markers') return (isVideo.value || isMidi.value) && !!videoId.value
+    if (id === 'media') return !isVideo.value && !isIntervals.value && !isMidi.value
     if (id === 'tuner') return !!props.showTuner && !!slots.tuner
     return true
   }),
@@ -360,7 +363,7 @@ function collapse(el: Element, done: () => void) {
       <slot name="toolbar" section="head" />
 
       <!-- CARD DE VÍDEO -->
-      <template v-if="isVideo">
+      <template v-if="isVideo || isMidi">
         <div class="video-box" data-practice-video>
           <YouTubePlayer
             v-if="videoId"
@@ -393,6 +396,8 @@ function collapse(el: Element, done: () => void) {
           <div class="seek-fill" :style="{ width: seekPct + '%' }"></div>
           <span v-for="m in timestamps" :key="m.id" class="tick" :style="{ left: tickLeft(m.t) }"></span>
         </div>
+        <!-- CARD DE TECLADO: prática junto com o vídeo -->
+        <MidiPracticeModule v-if="isMidi && node" :key="card.id" :node-id="node.id" :exercise="card" />
       </template>
 
       <!-- CARD DE TREINO DE INTERVALOS -->
