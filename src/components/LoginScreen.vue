@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import gsap from 'gsap'
 import { useAuthStore } from '@/stores/auth'
 import AppLogo from '@/components/AppLogo.vue'
+import LoginStage from '@/components/login/LoginStage.vue'
 import TrailShowcaseCard from '@/components/login/TrailShowcaseCard.vue'
 import type { DefaultTrailKey } from '@/types'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
+import { motionLevel } from '@/lib/loginMotion'
 import { clearPendingTrail, setPendingTrail } from '@/lib/pendingTrail'
 
 const authStore = useAuthStore()
@@ -14,6 +17,67 @@ const logoPlay = ref(false)
 onMounted(() => {
   requestAnimationFrame(() => { logoPlay.value = true })
   setTimeout(() => { logoPlay.value = false }, 2200)
+})
+
+// Nível de animação: reduced-motion fica só com fades; aba oculta pausa as timelines
+const reducedQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+const reduced = ref(reducedQuery?.matches ?? false)
+const hidden = ref(document.hidden)
+const level = computed(() => motionLevel(reduced.value, hidden.value))
+function onReducedChange(e: MediaQueryListEvent) { reduced.value = e.matches }
+function onVisibility() { hidden.value = document.hidden }
+
+const inner = ref<HTMLElement | null>(null)
+let entrance: gsap.core.Timeline | null = null
+
+// Entrada em cascata: título → lead → cards; em 'minimal' só a opacidade
+function playEntrance() {
+  const el = inner.value
+  if (!el) return
+  const y = level.value === 'full' ? 24 : 0
+  entrance = gsap.timeline({ defaults: { ease: 'power3.out', duration: 0.6, clearProps: 'opacity,transform' } })
+    .from(el.querySelector('.login-title'), { opacity: 0, y })
+    .from(el.querySelector('.login-lead'), { opacity: 0, y }, '-=0.4')
+    .from(el.querySelectorAll('.showcase-card'), { opacity: 0, y, stagger: 0.08 }, '-=0.35')
+}
+
+watch(level, (l) => {
+  if (l === 'paused') entrance?.pause()
+  else entrance?.resume()
+  if (l !== 'full') resetTilt()
+})
+
+// Tilt de até 6° nos cards, só com mouse de verdade
+const finePointer = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false
+const MAX_TILT = 6
+function onTilt(e: PointerEvent) {
+  if (!finePointer || level.value !== 'full') return
+  const card = (e.target as Element).closest<HTMLElement>('.showcase-card')
+  if (!card) return
+  const r = card.getBoundingClientRect()
+  const px = (e.clientX - r.left) / r.width - 0.5
+  const py = (e.clientY - r.top) / r.height - 0.5
+  gsap.to(card, { rotationY: px * 2 * MAX_TILT, rotationX: -py * 2 * MAX_TILT, transformPerspective: 700, duration: 0.3, ease: 'power2.out', overwrite: 'auto' })
+}
+function onTiltLeave(e: PointerEvent) {
+  const card = (e.target as Element).closest<HTMLElement>('.showcase-card')
+  if (!card || card.contains(e.relatedTarget as Node | null)) return
+  gsap.to(card, { rotationX: 0, rotationY: 0, duration: 0.5, ease: 'power3.out', overwrite: 'auto' })
+}
+function resetTilt() {
+  inner.value?.querySelectorAll('.showcase-card').forEach(c => gsap.set(c, { rotationX: 0, rotationY: 0 }))
+}
+
+onMounted(() => {
+  reducedQuery?.addEventListener('change', onReducedChange)
+  document.addEventListener('visibilitychange', onVisibility)
+  playEntrance()
+})
+onUnmounted(() => {
+  reducedQuery?.removeEventListener('change', onReducedChange)
+  document.removeEventListener('visibilitychange', onVisibility)
+  entrance?.kill()
+  inner.value?.querySelectorAll('.showcase-card').forEach(c => gsap.killTweensOf(c))
 })
 
 // Vitrine: as trilhas padrão (só templates estáticos, nada do Firestore antes do login)
@@ -35,18 +99,19 @@ function toggle(key: DefaultTrailKey): void {
 
 <template>
   <main class="login">
-    <div class="login-inner">
+    <div ref="inner" class="login-inner">
       <header class="login-head">
         <div class="login-logo" @mouseenter="logoPlay = true" @mouseleave="logoPlay = false">
           <AppLogo :size="64" :play="logoPlay" />
         </div>
+        <LoginStage :level="level" class="login-stage" />
         <h1 class="login-title">Trilha de Aprendizado Musical</h1>
         <p class="login-lead">Entre para abrir sua rotina do dia e manter a ofensiva sincronizada entre os aparelhos.</p>
       </header>
 
       <section class="showcase" aria-labelledby="showcase-title">
         <h2 id="showcase-title" class="showcase-title">Escolha por onde começar</h2>
-        <ul class="showcase-list">
+        <ul class="showcase-list" @pointermove="onTilt" @pointerout="onTiltLeave">
           <li v-for="key in showcase" :key="key" class="showcase-item">
             <TrailShowcaseCard
               :trail-key="key"
@@ -101,6 +166,8 @@ function toggle(key: DefaultTrailKey): void {
 }
 
 .login-inner {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 400px;
   display: flex;
@@ -114,6 +181,8 @@ function toggle(key: DefaultTrailKey): void {
 }
 
 .login-logo :deep(.logo-tile) { border-radius: 16px; }
+
+.login-stage { margin-bottom: 24px; }
 
 .login-title {
   font-family: var(--font-display);
