@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "space grotesk",
+        "createdAt": "2026-12-10T02:57:55.161Z",
+        "reason": "project design system: Space Grotesk is the app's self-hosted heading font declared in src/App.vue @font-face"
+      }
+    ]
+  }
+}

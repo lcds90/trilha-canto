@@ -19,6 +19,8 @@ import AppHeader from '@/components/stage/AppHeader.vue'
 import StageMap from '@/components/stage/StageMap.vue'
 import StageView from '@/components/stage/StageView.vue'
 import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
+import TrailLauncher from '@/components/TrailLauncher.vue'
+import { useStartScreen } from '@/composables/useStartScreen'
 
 // Liga o tema cedo (inclusive na tela de login) e acompanha o sistema
 useTheme()
@@ -32,6 +34,8 @@ const streakStore = useStreakStore()
 const authStore = useAuthStore() // inicia o listener de autenticação (sync com Firestore ao logar)
 
 const showShortcuts = ref(false)
+// Página inicial: escolha da trilha ao abrir o app (pulada com "sempre a última")
+const { launcherOpen } = useStartScreen()
 
 // ============ PWA: aviso de atualização ============
 const { needRefresh, offlineReady } = usePwa()
@@ -88,6 +92,7 @@ watch(
     <Transition name="route" mode="out-in">
       <TunerFullscreen v-if="route.name === 'afinador'" key="afinador" />
       <MetronomeFullscreen v-else-if="route.name === 'metronomo'" key="metronomo" />
+      <TrailLauncher v-else-if="launcherOpen" key="launcher" />
       <div v-else key="home" class="app-body">
         <StageMap />
         <StageView v-model:shortcuts-open="showShortcuts" />

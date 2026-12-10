@@ -12,6 +12,7 @@ O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrument
 ## UI
 - `components/stage/InstrumentPicker.vue` no `AppHeader`, ao lado do avatar; atalho global `I` (também na ajuda). Ícones em `lib/instrumentIcons.ts`; lógica em `lib/instrumentPicker.ts`.
 - `TrailsPage.vue` ("Minhas trilhas"), `TrailCreatePage.vue` (do zero) e `TrailAiPage.vue` (com IA), todas em `FullPage`.
+- `TrailLauncher.vue` (página inicial): escolhe a trilha ao abrir o app; com "Sempre abrir na última trilha" (`useStartScreen`, também toggle no menu da conta) a página é pulada.
 - Módulos vocais (respiração, vocalize/afinação) só existem em trilhas de Canto (`CardForm`/`ExerciseModal`).
 
 ## IA

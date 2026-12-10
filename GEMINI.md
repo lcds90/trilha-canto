@@ -35,6 +35,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Instrumentos e Trilhas (v3.0.0, ver `context/26`)
 - Seletor de instrumento (Canto/Violão/Teoria musical/Piano) ao lado do avatar; atalho global `I`.
+- Página inicial (`TrailLauncher.vue` + `useStartScreen.ts`): escolha da trilha ao abrir o app, com opção "Sempre abrir na última trilha" (também como toggle no menu da conta, junto do item "Página inicial").
 - Várias trilhas por usuário em `users/{uid}/trails/{id}`; padrões Canto Essencial, Violão Essencial e Teoria Musical (ocultar/restaurar); migração automática da rotina antiga; página "Minhas trilhas" (`TrailsPage.vue`), criar do zero (`TrailCreatePage.vue`) e com IA (`TrailAiPage.vue`, cota sempre visível; ações de IA bloqueadas a partir de 90% do limite diário ou no limite por minuto).
 - Piano (v4.0.0): trilha Piano Essencial (14 aulas, oferta "Novo", nunca semeada). Card MIDI (`kind: 'midi'`, `MidiPracticeModule.vue`, ver `context/28`) com teclado MIDI, piano na tela ou microfone. Login com vitrine de trilhas e pré-seleção (`pendingTrail.ts`) e palco animado (`LoginStage.vue`).
 - Ofensiva global entre instrumentos; histórico por trilha; calendário mostra os instrumentos do dia.
@@ -213,7 +214,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
     ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useMicDevices.ts, useSoundInstrument.ts, useMidiInput.ts, useTunerTarget.ts
     ├── views/TunerFullscreen.vue, MetronomeFullscreen.vue   # Modos em tela cheia
     ├── components/tuner/PianoKeyboard.vue, VoicePartPicker.vue
-    ├── components/TrailsPage.vue, TrailCreatePage.vue, TrailAiPage.vue, AiQuotaHint.vue, IntervalTrainerModule.vue, stage/InstrumentPicker.vue, RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakHistoryModal.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
+    ├── components/TrailLauncher.vue, TrailsPage.vue, TrailCreatePage.vue, TrailAiPage.vue, AiQuotaHint.vue, IntervalTrainerModule.vue, stage/InstrumentPicker.vue, RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakHistoryModal.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue
     ├── App.vue, main.ts, router/index.ts
 ```
 

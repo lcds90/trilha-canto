@@ -2,6 +2,12 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v4.1.0 — Página inicial de escolha de trilha (2026-12-10)
+
+- `src/components/TrailLauncher.vue`: página inicial após o login (rota `/`), trilhas visíveis agrupadas por instrumento, destaque da última (`activeTrail`), progresso do dia, entrada escalonada e clique com ripple + saída animada antes de `trails.activate()`; respeita `prefers-reduced-motion`.
+- `src/composables/useStartScreen.ts`: preferência `alwaysLast` (localStorage `trilha-musical-start-last:v1`, só local) e estado `launcherOpen` (aberto a cada abertura do app, salvo com `alwaysLast`).
+- `AppHeader.vue`: toggle "Abrir na última trilha" (mesmo estilo da Voz do coach) e item "Página inicial" no menu da conta.
+
 ## v4.0.0 — Trilha de piano com MIDI e nova entrada (2026-12-09)
 - Instrumento `piano` e trilha Piano Essencial (14 aulas, oferta "Novo", nunca semeada sozinha).
 - Cards `kind: 'midi'` (`MidiPracticeModule.vue`, `PianoKeyboard.vue`, `midiExercise.ts`, `midiPractice.ts`): correção nota a nota por teclado MIDI, piano na tela ou microfone. Ver `context/28-teclado-midi.md`.
