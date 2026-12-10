@@ -31,6 +31,15 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '4.0.0',
+    date: '2026-12-09',
+    items: [
+      { kind: 'feat', text: 'Nova trilha Piano Essencial com 14 aulas.' },
+      { kind: 'feat', text: 'Conecte seu teclado MIDI e receba correção nota a nota.' },
+      { kind: 'feat', text: 'Nova tela de entrada com todas as trilhas.' },
+    ],
+  },
+  {
     version: '3.2.0',
     date: '2026-12-07',
     items: [

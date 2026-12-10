@@ -1,6 +1,6 @@
 # Contexto: Trilha de Aprendizado Musical (v3.0.0)
 
-Este documento registra o escopo e contexto para o aplicativo "Trilha de Aprendizado Musical" (curto: "Trilha Musical"), um app de rotina de estudo de Canto, Violão e Teoria musical com roadmap animado.
+Este documento registra o escopo e contexto para o aplicativo "Trilha de Aprendizado Musical" (curto: "Trilha Musical"), um app de rotina de estudo de Canto, Violão, Teoria musical e Piano com roadmap animado.
 
 ## Objetivo do Projeto
 App de rotina interativa para guiar a prática diária de canto. O usuário navega entre seções (nós do roadmap) num ambiente 3D, marca exercícios como concluídos, adiciona novos exercícios com links de vídeo, recebe análise personalizada via IA generativa (Gemini), e rastreia sua ofensiva (streak) de dias consecutivos.
@@ -34,8 +34,9 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ## Funcionalidades Principais
 
 ### Instrumentos e Trilhas (v3.0.0, ver `context/26`)
-- Seletor de instrumento (Canto/Violão/Teoria musical) ao lado do avatar; atalho global `I`.
+- Seletor de instrumento (Canto/Violão/Teoria musical/Piano) ao lado do avatar; atalho global `I`.
 - Várias trilhas por usuário em `users/{uid}/trails/{id}`; padrões Canto Essencial, Violão Essencial e Teoria Musical (ocultar/restaurar); migração automática da rotina antiga; página "Minhas trilhas" (`TrailsPage.vue`), criar do zero (`TrailCreatePage.vue`) e com IA (`TrailAiPage.vue`, cota sempre visível; ações de IA bloqueadas a partir de 90% do limite diário ou no limite por minuto).
+- Piano (v4.0.0): trilha Piano Essencial (14 aulas, oferta "Novo", nunca semeada). Card MIDI (`kind: 'midi'`, `MidiPracticeModule.vue`, ver `context/28`) com teclado MIDI, piano na tela ou microfone. Login com vitrine de trilhas e pré-seleção (`pendingTrail.ts`) e palco animado (`LoginStage.vue`).
 - Ofensiva global entre instrumentos; histórico por trilha; calendário mostra os instrumentos do dia.
 - Card "Treino de intervalos" (`IntervalTrainerModule.vue`, ver `context/27`); afinador com modos Voz, Violão (cordas E2 A2 D3 G3 B3 E4) e Cromático, salvo por instrumento; módulos vocais só em trilhas de Canto.
 

@@ -1,6 +1,6 @@
 # Contexto 26 — Trilhas e Instrumentos (v3.0.0)
 
-O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrumentos: `Instrument = 'canto' | 'violao' | 'teoria'`.
+O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrumentos: `Instrument = 'canto' | 'violao' | 'teoria' | 'piano'`.
 
 ## Modelo
 - `Trail` (`src/types/index.ts`): `id`, `name`, `instrument`, `nodes: RoadmapNode[]`, `hidden`, `defaultKey?` e timestamps. Trilhas padrão: Canto Essencial, Violão Essencial, Teoria Musical (`src/data/trailTemplates.ts`); podem ser ocultadas e restauradas.
@@ -28,3 +28,8 @@ O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrument
 ## Trocar trilha no seletor (v3.1.0)
 - `InstrumentPicker.vue` mostra, na linha do instrumento ativo, a ação "Trocar trilha" (pill "Trocar" + tooltip no desktop, menu de 320px com borda `--line-strong` e sem blur; em ≤640px o seletor vira tela cheia abaixo do header — mede a borda do `<header>`, header sobe para z-index 45 via `.picker-open` e a classe `html.instrument-picker-open` esconde a `.mobile-bar` — com título "Instrumento" e pill "Trocar trilha" na linha ativa). Teclado: → foca a ação, ← volta, Enter abre `TrailsPage` filtrada (`trailsStore.openTrailsPage`). Lógica pura em `src/lib/instrumentPicker.ts` (`{ type: 'side' }`).
 - `PlaylistImportModal.vue` permite escolher o instrumento de destino; isso troca o instrumento ativo (os vídeos entram na trilha ativa).
+
+## Piano e vitrine de login (v4.0.0)
+- Novo instrumento `piano` e trilha `piano-essencial` ("Piano Essencial", 14 aulas, `trailTemplates.ts`). Não é semeada automaticamente: aparece como oferta com selo "Novo" para o usuário adicionar.
+- Login com vitrine de todas as trilhas (`TrailShowcaseCard.vue`): a escolha fica em `src/lib/pendingTrail.ts` e é aplicada após entrar por `applyPendingTrail` (store de trilhas). Palco animado em `LoginStage.vue` (`src/lib/loginMotion.ts`). `minAppVersion` = `4.0.0`.
+- Cards de teclado: ver `context/28-teclado-midi.md`.

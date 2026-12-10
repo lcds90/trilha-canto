@@ -82,5 +82,8 @@ import type { Exercise, RoadmapNode, DayRecord, AIAnalysis, MetronomeSoundType, 
 - `RoadmapNode.completed` é derivado: `exercises.every(e => e.completed)`
 - `DayRecord.date` usa formato ISO sem horário com ajuste de fuso local: `getLocalDayISO()`
 
+## v4.0.0
+`Instrument` ganha `'piano'`; `MidiMode = 'sequence' | 'chord' | 'free'`; `MidiExerciseConfig { mode; steps: string[][] }` (cada passo é uma nota ou acorde em notação científica, ex. `C4`); `Exercise.midi?` no card `kind: 'midi'`. Ver contexto 28.
+
 ## v3.0.0
 `Instrument = 'canto' | 'violao' | 'teoria'`; `Trail` (id, name, instrument, nodes, hidden, defaultKey, timestamps); `DayRecord.instruments?`; progresso de intervalos (`EarProgress`). Ver contexto 26.

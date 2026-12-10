@@ -2,6 +2,12 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v4.0.0 — Trilha de piano com MIDI e nova entrada (2026-12-09)
+- Instrumento `piano` e trilha Piano Essencial (14 aulas, oferta "Novo", nunca semeada sozinha).
+- Cards `kind: 'midi'` (`MidiPracticeModule.vue`, `PianoKeyboard.vue`, `midiExercise.ts`, `midiPractice.ts`): correção nota a nota por teclado MIDI, piano na tela ou microfone. Ver `context/28-teclado-midi.md`.
+- Login com vitrine de trilhas e pré-seleção (`pendingTrail.ts`, `TrailShowcaseCard.vue`, `applyPendingTrail`) e palco animado (`LoginStage.vue`, `loginMotion.ts`).
+- Breaking: `minAppVersion` = `4.0.0`; clientes 3.x são forçados a atualizar.
+
 ## v3.1.0 — Curadoria por instrumento e ajustes de UX (2026-12-07)
 - `CuratorPanel.vue`: abas Canto/Violão/Teoria (`kind`); etapas vêm de `pickActiveTrail` do instrumento; lista só os canais do tipo; "Adicionar canal" vira combobox (↓/↑, →/Enter) que sugere canais ainda fora do tipo e mescla as etapas. "Regerar" usa as etapas da trilha ativa.
 - `InstrumentPicker.vue`: ação lateral "Trocar trilha" (ícone + tooltip no desktop, por extenso no mobile), alcançável por →/← (`pickerKeyAction` ganhou `{ type: 'side' }`) e Enter; emite `trails` → `openTrailsPage`.
