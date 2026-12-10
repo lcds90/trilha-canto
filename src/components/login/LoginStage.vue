@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import gsap from 'gsap'
+import * as Tone from 'tone'
 import type { MotionLevel } from '@/lib/loginMotion'
 import { isBlackKey, midiToNote, noteToMidi } from '@/lib/notes'
 import { useSoundInstrument, type UseInstrumentReturn } from '@/composables/useSoundInstrument'
@@ -114,7 +115,8 @@ async function toggleSound() {
     stopSound()
     return
   }
-  // Tone.js só nasce aqui, depois do toque do usuário
+  // Tone.js só nasce aqui, depois do toque do usuário; o contexto é retomado dentro do gesto (iOS)
+  await Tone.start()
   instrument = useSoundInstrument()
   soundOn.value = true
 }
