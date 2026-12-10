@@ -8,6 +8,8 @@ import { useUndo } from '@/composables/useUndo'
 import { INSTRUMENTS } from '@/types'
 import type { Instrument, Trail } from '@/types'
 import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
+import { availableDefaultTrails, createDefaultTrail } from '@/lib/trails'
+import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
 
 /** "Minhas trilhas": lista, filtra por instrumento e gerencia as trilhas (padrão, IA e próprias). */
 const props = defineProps<{ initialInstrument?: Instrument | null }>()
@@ -29,6 +31,8 @@ const instrumentLabel = (i: Instrument) => INSTRUMENTS.find(x => x.id === i)?.la
 const visibleTrails = computed(() => trails.trails.filter(t => (showHidden.value || !t.hidden)
   && (filter.value === 'all' || t.instrument === filter.value)))
 const countAll = computed(() => trails.trails.filter(t => showHidden.value || !t.hidden).length)
+const offers = computed(() => availableDefaultTrails(trails.trails)
+  .filter(k => filter.value === 'all' || TRAIL_TEMPLATES[k].instrument === filter.value))
 const hasHidden = computed(() => trails.trails.some(t => t.hidden))
 const isActive = (t: Trail) => trails.activeTrail?.id === t.id
 const done = (t: Trail) => t.nodes.filter(n => n.completed).length
@@ -102,6 +106,20 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
       </li>
     </ul>
 
+    <ul v-if="offers.length" class="tp-list tp-offers" aria-label="Trilhas disponíveis">
+      <li v-for="k in offers" :key="k" class="tp-card" :data-offer="k">
+        <svg class="tp-ico" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[TRAIL_TEMPLATES[k].instrument]" /></svg>
+        <div class="tp-main">
+          <div class="tp-name-row">
+            <strong class="tp-name">{{ TRAIL_TEMPLATES[k].name }}</strong>
+            <span class="badge b-new">Novo</span>
+          </div>
+          <div class="tp-meta">{{ instrumentLabel(TRAIL_TEMPLATES[k].instrument) }} · {{ TRAIL_TEMPLATES[k].nodes.length }} etapas</div>
+        </div>
+        <button type="button" class="tp-activate" @click="trails.add(createDefaultTrail(k))">Adicionar</button>
+      </li>
+    </ul>
+
     <div v-if="confirmRestore" class="tp-confirm" role="alertdialog" aria-label="Restaurar padrão">
       <div class="tp-confirm-box">
         <p>Restaurar esta trilha ao padrão? Suas edições nas etapas serão substituídas (dá para desfazer).</p>
@@ -142,6 +160,8 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 .b-default { color: #22c55e; border-color: #22c55e; }
 .b-ai { color: #8b5cf6; border-color: #8b5cf6; }
 .b-own { color: var(--text-soft); border-color: var(--line-strong); }
+.b-new { background: #8b5cf6; color: #fff; }
+.tp-offers { margin-top: 12px; }
 .b-muted { color: var(--text-muted); border-color: var(--line-strong); }
 .tp-meta { margin-top: 4px; color: var(--text-soft); font-size: var(--fs-caption); }
 .tp-bar { margin-top: 8px; height: 6px; border-radius: 999px; background: var(--line-2); overflow: hidden; }

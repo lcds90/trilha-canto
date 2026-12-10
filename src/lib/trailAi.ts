@@ -21,7 +21,7 @@ export interface TrailAiInput {
   minutesPerDay: 10 | 20 | 30
 }
 
-const FOCUS_LABEL: Record<Instrument, string> = { canto: 'canto', violao: 'violão', teoria: 'teoria musical' }
+const FOCUS_LABEL: Record<Instrument, string> = { canto: 'canto', violao: 'violão', teoria: 'teoria musical', piano: 'piano' }
 const LEVEL_LABEL: Record<TrailLevel, string> = { iniciante: 'iniciante', intermediario: 'intermediário', avancado: 'avançado' }
 
 export function buildTrailPrompt(input: TrailAiInput): string {

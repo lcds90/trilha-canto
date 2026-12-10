@@ -35,6 +35,7 @@ const SUGGESTIONS: Record<Instrument, string[]> = {
   canto: ['Alcançar notas agudas', 'Mais fôlego nas frases', 'Afinação', 'Voz mais firme'],
   violao: ['Trocas de acorde mais rápidas', 'Batidas e ritmo', 'Pestana', 'Dedilhado'],
   teoria: ['Ler partitura', 'Reconhecer intervalos', 'Montar acordes', 'Campo harmônico'],
+  piano: ['Independência das mãos', 'Escalas mais limpas', 'Ler partitura no teclado', 'Acompanhar com acordes'],
 }
 const LEVELS: { id: TrailLevel; label: string }[] = [
   { id: 'iniciante', label: 'Iniciante' }, { id: 'intermediario', label: 'Intermediário' }, { id: 'avancado', label: 'Avançado' },

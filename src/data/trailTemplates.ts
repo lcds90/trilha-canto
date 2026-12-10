@@ -1,4 +1,4 @@
-import type { Exercise, Instrument, DefaultTrailKey, RoadmapNode } from '@/types'
+import type { Exercise, MidiMode, Instrument, DefaultTrailKey, RoadmapNode } from '@/types'
 
 /**
  * Conteúdo do antigo guia de respiração passo a passo, destrinchado em cards.
@@ -141,8 +141,47 @@ export const TEORIA_NODES: RoadmapNode[] = [
   ]),
 ]
 
+/** Card de teclado: vídeo do YouTube + conferência MIDI (cada passo é uma nota ou um acorde). */
+function midiCard(id: string, videoId: string, name: string, instruction: string, mode: MidiMode, steps: string[][] = []): Exercise {
+  return card(id, name, instruction, {
+    kind: 'midi',
+    midi: { mode, steps },
+    media: [{ id: `${id}-v`, type: 'video', url: `https://www.youtube.com/watch?v=${videoId}` }],
+  })
+}
+
+const seq = (notes: string): string[][] => notes.split(' ').map(n => [n])
+
+export const PIANO_NODES: RoadmapNode[] = [
+  stage('pia-aquecimento', 'Aquecimento e rotina', [
+    midiCard('pia-aq-1', 'BRO9aBbpi8I', 'Escala de Dó subindo e descendo', 'Toque a escala de Dó maior com a mão direita, subindo e descendo, devagar e com os dedos relaxados.', 'sequence', seq('C4 D4 E4 F4 G4 F4 E4 D4 C4')),
+    midiCard('pia-aq-2', 'e-NaDz913bs', 'Postura e posição das mãos', 'Ajuste a postura, o punho e a curvatura dos dedos antes de tocar.', 'free'),
+    midiCard('pia-aq-3', 'wwm2RI8fBeQ', 'Aquecimento dos dedos', 'Faça o aquecimento do vídeo com calma, sem forçar a mão.', 'free'),
+  ]),
+  stage('pia-leitura', 'Leitura de partitura', [
+    midiCard('pia-le-1', 'ftoXQsJtKPs', 'Notas na pauta', 'Leia cada nota na pauta e toque no teclado, uma por vez.', 'sequence', seq('C4 G4 E4 A4 D4 F4 B4 C5')),
+  ]),
+  stage('pia-tecnica', 'Técnica diária', [
+    midiCard('pia-te-1', 'CiWU-6ACuS8', 'Exercícios de dedos', 'Pratique o exercício do vídeo com pulso firme e dedos independentes.', 'free'),
+    midiCard('pia-te-2', 'ZLN6Zjyhku4', 'Arpejo de Dó maior', 'Toque o arpejo de Dó maior subindo e descendo, com som uniforme.', 'sequence', seq('C4 E4 G4 C5 G4 E4 C4')),
+    midiCard('pia-te-3', 'JEzi8gX4eOg', 'Escala de Dó em uma oitava', 'Toque a escala de Dó maior ida e volta, passando o polegar com suavidade.', 'sequence', seq('C4 D4 E4 F4 G4 A4 B4 C5 B4 A4 G4 F4 E4 D4 C4')),
+    midiCard('pia-te-4', 'NEKr4yNv_Cg', 'Independência das mãos', 'Pratique devagar cada mão separada e depois juntas.', 'free'),
+  ]),
+  stage('pia-harmonia', 'Harmonia e ouvido', [
+    midiCard('pia-ha-1', 'H9e_1DTm-VQ', 'Progressão I-V-vi-IV', 'Toque os acordes de Dó, Sol, Lá menor e Fá em sequência.', 'chord', [['C4', 'E4', 'G4'], ['G3', 'B3', 'D4'], ['A3', 'C4', 'E4'], ['F3', 'A3', 'C4']]),
+    midiCard('pia-ha-2', 'djyz9Ga1e8w', 'Campo harmônico de Dó', 'Monte a tríade de cada grau do campo harmônico de Dó maior.', 'chord', [['C4', 'E4', 'G4'], ['D4', 'F4', 'A4'], ['E4', 'G4', 'B4'], ['F4', 'A4', 'C4'], ['G4', 'B4', 'D4'], ['A4', 'C4', 'E4'], ['B4', 'D4', 'F4']]),
+    midiCard('pia-ha-3', 'fvwtclFZ7Uc', 'Ouvido no teclado', 'Descubra de ouvido as notas de uma melodia simples e toque.', 'free'),
+  ]),
+  stage('pia-repertorio', 'Repertório', [
+    midiCard('pia-rep-1', 'jKasM3jYBa4', 'Música do dia 1', 'Toque a música do vídeo, trecho por trecho, em andamento lento.', 'free'),
+    midiCard('pia-rep-2', 'l9akXEh6hWE', 'Música do dia 2', 'Toque a música do vídeo, trecho por trecho, em andamento lento.', 'free'),
+    midiCard('pia-rep-3', 'SrWOUHqQ8Ws', 'Música do dia 3', 'Toque a música do vídeo, trecho por trecho, em andamento lento.', 'free'),
+  ]),
+]
+
 export const TRAIL_TEMPLATES: Record<DefaultTrailKey, { name: string; instrument: Instrument; nodes: RoadmapNode[] }> = {
   'canto-essencial': { name: 'Canto Essencial', instrument: 'canto', nodes: CANTO_NODES },
   'violao-essencial': { name: 'Violão Essencial', instrument: 'violao', nodes: VIOLAO_NODES },
   'teoria-musical': { name: 'Teoria Musical', instrument: 'teoria', nodes: TEORIA_NODES },
+  'piano-essencial': { name: 'Piano Essencial', instrument: 'piano', nodes: PIANO_NODES },
 }

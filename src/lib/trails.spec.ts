@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createDefaultTrail, cloneTrail, restoreDefault, migrateLegacy, pickActiveTrail, createTrail } from './trails'
+import { createDefaultTrail, cloneTrail, restoreDefault, migrateLegacy, pickActiveTrail, createTrail, availableDefaultTrails } from './trails'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
 
 const ids = (t: { nodes: { id: string; exercises: { id: string }[] }[] }) =>
@@ -33,6 +33,19 @@ describe('trails', () => {
     expect(migrateLegacy(null, [createDefaultTrail('canto-essencial')]).map(t => t.id))
       .toEqual(['violao-essencial', 'teoria-musical'])
     expect(migrateLegacy(routine, r)).toEqual([])
+  })
+  it('trilha piano-essencial: 5 etapas, 14 cards midi, fora do seed', () => {
+    const nodes = TRAIL_TEMPLATES['piano-essencial'].nodes
+    expect(nodes).toHaveLength(5)
+    const cards = nodes.flatMap(n => n.exercises)
+    expect(cards).toHaveLength(14)
+    expect(cards.every(c => c.kind === 'midi' && c.midi && c.media?.length === 1)).toBe(true)
+    expect(migrateLegacy(null, []).map(t => t.id)).not.toContain('piano-essencial')
+  })
+  it('availableDefaultTrails', () => {
+    const three = migrateLegacy(null, [])
+    expect(availableDefaultTrails(three)).toEqual(['piano-essencial'])
+    expect(availableDefaultTrails([...three, createDefaultTrail('piano-essencial')])).toEqual([])
   })
   it('pickActiveTrail', () => {
     const a = createTrail({ name: 'a', instrument: 'canto', origin: 'manual' }, 1)

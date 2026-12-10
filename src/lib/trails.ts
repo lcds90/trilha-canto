@@ -1,7 +1,8 @@
 import type { DefaultTrailKey, Instrument, RoadmapNode, Trail } from '@/types'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
 
-const DEFAULT_KEYS: DefaultTrailKey[] = ['canto-essencial', 'violao-essencial', 'teoria-musical']
+/** Trilhas padrão criadas automaticamente na migração; as demais ficam como oferta opcional. */
+export const SEEDED_KEYS: DefaultTrailKey[] = ['canto-essencial', 'violao-essencial', 'teoria-musical']
 
 function rand(): string {
   return Math.random().toString(36).slice(2, 8)
@@ -58,13 +59,19 @@ export function restoreDefault(t: Trail): Trail {
 export function migrateLegacy(legacyRoutine: RoadmapNode[] | null, existing: Trail[], now = Date.now()): Trail[] {
   const have = new Set(existing.map(t => t.id))
   const out: Trail[] = []
-  for (const key of DEFAULT_KEYS) {
+  for (const key of SEEDED_KEYS) {
     if (have.has(key)) continue
     const t = createDefaultTrail(key, now)
     if (key === 'canto-essencial' && legacyRoutine) t.nodes = clone(legacyRoutine)
     out.push(t)
   }
   return out
+}
+
+/** Trilhas padrão que o usuário ainda não tem. */
+export function availableDefaultTrails(existing: Trail[]): DefaultTrailKey[] {
+  const have = new Set(existing.map(t => t.id))
+  return (Object.keys(TRAIL_TEMPLATES) as DefaultTrailKey[]).filter(k => !have.has(k))
 }
 
 export function pickActiveTrail(

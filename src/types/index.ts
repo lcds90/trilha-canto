@@ -21,7 +21,16 @@ export interface VideoTimestamp {
 }
 
 /** Tipo do card: vídeo do YouTube com marcadores, ou sem vídeo (foto de referência + mídias). */
-export type CardKind = 'video' | 'media' | 'intervals'
+export type CardKind = 'video' | 'media' | 'intervals' | 'midi'
+
+/** Modo de conferência do card MIDI: notas em ordem, acordes simultâneos ou livre (sem correção). */
+export type MidiMode = 'sequence' | 'chord' | 'free'
+
+/** Exercício de teclado (Web MIDI, piano na tela ou microfone). Cada passo é uma nota ou um acorde, em notação científica (C4). */
+export interface MidiExerciseConfig {
+  mode: MidiMode
+  steps: string[][]
+}
 
 export interface Exercise {
   id: string              // Gerado com `${nodeId}-${Date.now()}`
@@ -42,6 +51,7 @@ export interface Exercise {
   cadence?: CadenceConfig       // Cadência: metrônomo de prática do card (opcional)
   instruction?: string          // Instrução do card (o que fazer durante a Cadência)
   intervals?: { direction: 'asc' | 'desc' | 'harmonic' | 'mixed' } // Card de treino de intervalos
+  midi?: MidiExerciseConfig     // Card de teclado (kind 'midi')
 }
 
 /** Cadência — metrônomo de prática configurado por card. */
@@ -158,9 +168,9 @@ export interface PitchTrackerSnapshot {
 }
 
 
-export type Instrument = 'canto' | 'violao' | 'teoria'
+export type Instrument = 'canto' | 'violao' | 'teoria' | 'piano'
 export type TrailOrigin = 'default' | 'manual' | 'ai'
-export type DefaultTrailKey = 'canto-essencial' | 'violao-essencial' | 'teoria-musical'
+export type DefaultTrailKey = 'canto-essencial' | 'violao-essencial' | 'teoria-musical' | 'piano-essencial'
 
 export interface Trail {
   id: string
@@ -179,4 +189,5 @@ export const INSTRUMENTS: readonly { id: Instrument; label: string }[] = [
   { id: 'canto', label: 'Canto' },
   { id: 'violao', label: 'Violão' },
   { id: 'teoria', label: 'Teoria musical' },
+  { id: 'piano', label: 'Piano' },
 ]

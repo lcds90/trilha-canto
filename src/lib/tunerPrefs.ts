@@ -31,7 +31,7 @@ export function defaultTuning(inst: Instrument | undefined): TunerTuning {
 function sanitizeTunings(raw: unknown): Partial<Record<Instrument, TunerTuning>> {
   const out: Partial<Record<Instrument, TunerTuning>> = {}
   if (raw && typeof raw === 'object') {
-    for (const inst of ['canto', 'violao', 'teoria'] as const) {
+    for (const inst of ['canto', 'violao', 'teoria', 'piano'] as const) {
       const t = (raw as Record<string, unknown>)[inst] as TunerTuning
       if (TUNINGS.includes(t) && (t !== 'voz' || inst === 'canto')) out[inst] = t
     }
