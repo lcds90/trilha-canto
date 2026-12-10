@@ -18,6 +18,7 @@ export function useMidiInput(handlers: { onNoteOn(note: NoteName): void; onNoteO
   const status = ref<MidiStatus>(supported ? 'idle' : 'unsupported')
   const deviceNames = ref<string[]>([])
   let access: MIDIAccess | null = null
+  let disposed = false
 
   function onMessage(e: MIDIMessageEvent) {
     if (!e.data) return
@@ -40,8 +41,16 @@ export function useMidiInput(handlers: { onNoteOn(note: NoteName): void; onNoteO
 
   async function connect() {
     if (!supported) return
+    disposed = false
     try {
-      access = await navigator.requestMIDIAccess({ sysex: false })
+      const granted = await navigator.requestMIDIAccess({ sysex: false })
+      if (disposed) {
+        // desmontou (ou desconectou) durante o prompt de permissão: não vincula nada
+        granted.onstatechange = null
+        granted.inputs.forEach(input => { input.onmidimessage = null })
+        return
+      }
+      access = granted
       access.onstatechange = bindInputs
       bindInputs()
     } catch {
@@ -50,6 +59,7 @@ export function useMidiInput(handlers: { onNoteOn(note: NoteName): void; onNoteO
   }
 
   function disconnect() {
+    disposed = true
     if (!access) return
     access.inputs.forEach(input => { input.onmidimessage = null })
     access.onstatechange = null

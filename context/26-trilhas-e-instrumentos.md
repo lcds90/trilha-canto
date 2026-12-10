@@ -1,9 +1,9 @@
-# Contexto 26 — Trilhas e Instrumentos (v3.0.0)
+# Contexto 26 — Trilhas e Instrumentos (v4.0.0)
 
 O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrumentos: `Instrument = 'canto' | 'violao' | 'teoria' | 'piano'`.
 
 ## Modelo
-- `Trail` (`src/types/index.ts`): `id`, `name`, `instrument`, `nodes: RoadmapNode[]`, `hidden`, `defaultKey?` e timestamps. Trilhas padrão: Canto Essencial, Violão Essencial, Teoria Musical (`src/data/trailTemplates.ts`); podem ser ocultadas e restauradas.
+- `Trail` (`src/types/index.ts`): `id`, `name`, `instrument`, `nodes: RoadmapNode[]`, `hidden`, `defaultKey?` e timestamps. Trilhas padrão: Canto Essencial, Violão Essencial, Teoria Musical (auto-semeadas) e uma 4ª, `piano-essencial` (Piano Essencial), que é oferecida mas não é auto-semeada (`src/data/trailTemplates.ts`); podem ser ocultadas e restauradas.
 - Lógica pura em `src/lib/trails.ts` (`createDefaultTrail`, `createTrail`, `cloneTrail`, `restoreDefault`, `migrateLegacy`, `pickActiveTrail`); migrações de nós em `src/lib/nodeMigrations.ts`.
 - Store `src/stores/trails.ts` (`useTrailsStore`): trilhas, instrumento e trilha ativos, `visibleByInstrument`, `activate`, `add`, `rename`, `duplicate`, `hide`, `remove`, `restore`, `updateNodes`, `openTrailsPage`. `routine.ts` agora é apenas uma fachada sobre a trilha ativa (seções/exercícios/celebração).
 - Persistência local: `trilha-musical-trails:v1`, `trilha-musical-active:v1`; legado `trilha-canto-routine` migra automaticamente para "Canto Essencial".

@@ -1,4 +1,4 @@
-# Contexto: Trilha de Aprendizado Musical (v3.0.0)
+# Contexto: Trilha de Aprendizado Musical (v4.0.0)
 
 Este documento registra o escopo e contexto para o aplicativo "Trilha de Aprendizado Musical" (curto: "Trilha Musical"), um app de rotina de estudo de Canto, Violão, Teoria musical e Piano com roadmap animado.
 

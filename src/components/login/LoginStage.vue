@@ -110,18 +110,26 @@ function stopSound() {
   instrument = null
 }
 
+let unmounted = false
+
 async function toggleSound() {
   if (soundOn.value) {
     stopSound()
     return
   }
   // Tone.js só nasce aqui, depois do toque do usuário; o contexto é retomado dentro do gesto (iOS)
-  await Tone.start()
+  try {
+    await Tone.start()
+  } catch {
+    return
+  }
+  if (unmounted) return
   instrument = useSoundInstrument()
   soundOn.value = true
 }
 
 onUnmounted(() => {
+  unmounted = true
   teardown()
   stopSound()
 })
