@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import type { AgendaEvent, CalendarInfo } from '@/types'
-import { CalendarAuthError, createGoogleAuth, type TokenState } from '@/lib/googleAuth'
+import { CalendarAuthError, CONNECTED_MARKER_KEY, createGoogleAuth, type TokenState } from '@/lib/googleAuth'
 import {
   CalendarOfflineError,
   createCalendarApi,
@@ -12,7 +12,6 @@ import { weekWindow } from '@/lib/schedule'
 
 export const CACHE_TTL_MS = 300_000
 const CACHE_KEY = 'trilha-musical-cal-cache:v1'
-const MARKER_KEY = 'trilha-musical-cal-connected:v1'
 const MAX_WINDOWS = 6
 export const OFFLINE_MSG = 'Sem conexão: não dá para alterar a agenda agora.'
 
@@ -39,14 +38,15 @@ interface CacheEntry { at: number; events: AgendaEvent[] }
 interface CacheWindow { used: number; cals: Record<string, CacheEntry> }
 type CacheMap = Record<string, CacheWindow>
 
-function loadCache(): CacheMap {
+function loadCache(uid: string | null): CacheMap {
   try {
-    const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<
+    const payload = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as { uid?: string | null; windows?: Record<
       string,
       { used: number; cals: Record<string, { at: number; events: (Omit<AgendaEvent, 'start' | 'end'> & { start: string; end: string })[] }> }
-    >
+    > }
+    if (!payload.windows || (payload.uid ?? null) !== uid) return {}
     const out: CacheMap = {}
-    for (const [wk, w] of Object.entries(raw)) {
+    for (const [wk, w] of Object.entries(payload.windows)) {
       const cals: Record<string, CacheEntry> = {}
       for (const [cid, e] of Object.entries(w.cals)) {
         cals[cid] = { at: e.at, events: e.events.map((x) => ({ ...x, start: new Date(x.start), end: new Date(x.end) })) }
@@ -59,13 +59,22 @@ function loadCache(): CacheMap {
   }
 }
 
-function persistCache(c: CacheMap): void {
+function persistCache(c: CacheMap, uid: string | null): void {
   const keys = Object.keys(c).sort((a, b) => c[b]!.used - c[a]!.used)
   for (const k of keys.slice(MAX_WINDOWS)) delete c[k]
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(c))
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, windows: c }))
   } catch {
     /* cota cheia: segue só em memória */
+  }
+}
+
+async function currentUid(): Promise<string | null> {
+  try {
+    const { auth } = await import('@/lib/firebase')
+    return auth.currentUser?.uid ?? null
+  } catch {
+    return null
   }
 }
 
@@ -75,7 +84,7 @@ function wkey(w: { timeMin: Date; timeMax: Date }): string {
 
 function wasConnected(): boolean {
   try {
-    return localStorage.getItem(MARKER_KEY) === 'true'
+    return localStorage.getItem(CONNECTED_MARKER_KEY) === 'true'
   } catch {
     return false
   }
@@ -91,7 +100,8 @@ export const useCalendarStore = defineStore('calendar', () => {
   const loading = ref(false)
   const window = ref(weekWindow(new Date()))
 
-  let cache: CacheMap = loadCache()
+  let cache: CacheMap = {}
+  let cacheUid: string | null | undefined
   let anchor = new Date()
   let watched: Auth | null = null
 
@@ -123,6 +133,14 @@ export const useCalendarStore = defineStore('calendar', () => {
     }
   }
 
+  /** Carrega o cache da conta atual (cache de outra conta é descartado). */
+  async function ensureCache(): Promise<void> {
+    const uid = await currentUid()
+    if (cacheUid === uid) return
+    cacheUid = uid
+    cache = loadCache(uid)
+  }
+
   function cachedEvents(): AgendaEvent[] {
     const w = cache[wkey(window.value)]
     if (!w) return []
@@ -137,6 +155,7 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   async function loadWindow(a: Date, opts: { force?: boolean } = {}): Promise<void> {
     bind()
+    await ensureCache()
     anchor = a
     window.value = weekWindow(a)
     const k = wkey(window.value)
@@ -150,9 +169,11 @@ export const useCalendarStore = defineStore('calendar', () => {
       const w = (cache[k] ??= { used: 0, cals: {} })
       w.used = Date.now()
       let wentOffline = false
+      let fetched = false
       for (const id of visibleIds.value) {
         const hit = w.cals[id]
         if (!opts.force && hit && Date.now() - hit.at < CACHE_TTL_MS) continue
+        fetched = true
         try {
           const list = await withRetry(() =>
             getDeps().api.listEvents(id, window.value.timeMin, window.value.timeMax, trailCalendarId.value ?? '', color(id)),
@@ -163,8 +184,8 @@ export const useCalendarStore = defineStore('calendar', () => {
           else if (!(err instanceof CalendarAuthError)) console.error('Falha ao ler a agenda', err)
         }
       }
-      offline.value = wentOffline
-      persistCache(cache)
+      if (fetched) offline.value = wentOffline
+      persistCache(cache, cacheUid ?? null)
       events.value = cachedEvents()
     } finally {
       loading.value = false
@@ -245,7 +266,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       throw err
     }
     const w = cache[wkey(window.value)]
-    if (w) delete w.cals[calendarId]
+    if (w?.cals[calendarId]) w.cals[calendarId].at = 0
     void loadWindow(anchor, { force: true })
   }
 
@@ -291,11 +312,15 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   function disconnect(): void {
     getDeps().auth.disconnect()
+    cache = {}
+    try { localStorage.removeItem(CACHE_KEY) } catch { /* ignora */ }
     tokenState.value = 'disconnected'
     events.value = []
     calendars.value = []
     offline.value = false
   }
+
+  bind()
 
   return {
     tokenState, calendars, visibleIds, trailCalendarId, events, offline, loading, window,

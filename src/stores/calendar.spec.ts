@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref } from 'vue'
 import type { AgendaEvent, CalendarInfo } from '@/types'
-import { CalendarAuthError, type TokenState } from '@/lib/googleAuth'
+import { CalendarAuthError, CONNECTED_MARKER_KEY, type TokenState } from '@/lib/googleAuth'
 import { CalendarOfflineError } from '@/lib/calendarApi'
 
-vi.mock('@/lib/firebase', () => ({ auth: { currentUser: { uid: 'u1' } }, db: {} }))
+const fbAuth = { currentUser: { uid: 'u1' } as { uid: string } | null }
+vi.mock('@/lib/firebase', () => ({ auth: fbAuth, db: {} }))
 const setDocMock = vi.fn(async () => {})
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn(() => ({})),
@@ -29,8 +30,8 @@ function ev(id: string, calendarId: string, start = T): AgendaEvent {
   }
 }
 
-function setup(over: Record<string, unknown> = {}) {
-  const state = ref<TokenState>('connected')
+function setup(over: Record<string, unknown> = {}, initial: TokenState = 'connected') {
+  const state = ref<TokenState>(initial)
   const auth = { state, connect: vi.fn(async () => { state.value = 'connected' }), getToken: vi.fn(), invalidate: vi.fn(), disconnect: vi.fn() }
   const api = {
     listCalendars: vi.fn(async () => cals),
@@ -49,6 +50,7 @@ function setup(over: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   localStorage.clear()
+  fbAuth.currentUser = { uid: 'u1' }
   setActivePinia(createPinia())
   setDocMock.mockClear()
 })
@@ -77,7 +79,8 @@ describe('calendar store', () => {
   })
 
   it('moveSlot com 401 desfaz e vira needsReconnect', async () => {
-    const { store, auth } = setup({ updateSlot: vi.fn(async () => { throw new CalendarAuthError('x') }) })
+    const updateSlot = vi.fn(async () => { throw new CalendarAuthError('x') })
+    const { store, auth } = setup({ updateSlot })
     await store.loadWindow(T)
     const orig = store.events.find((e) => e.id === 'a')!
     const before = store.events
@@ -86,6 +89,7 @@ describe('calendar store', () => {
     expect(store.events.find((e) => e.id === 'a')!.start).toEqual(T)
     expect(store.tokenState).toBe('needsReconnect')
     expect(auth.invalidate).toHaveBeenCalled()
+    expect(updateSlot).toHaveBeenCalledTimes(2)
   })
 
   it('createSlot offline rejeita com a mensagem e não altera events', async () => {
@@ -104,5 +108,75 @@ describe('calendar store', () => {
     expect(store.events.some((e) => e.calendarId === 'other')).toBe(false)
     await store.setVisible('other', true)
     expect(store.events.some((e) => e.calendarId === 'other')).toBe(true)
+  })
+
+  it('retry único: 401 e depois sucesso não desfaz', async () => {
+    const updateSlot = vi.fn().mockRejectedValueOnce(new CalendarAuthError('x')).mockResolvedValueOnce(undefined)
+    const { store, auth } = setup({ updateSlot })
+    await store.loadWindow(T)
+    const ev0 = store.events.find((e) => e.id === 'a')!
+    const ns = new Date(2026, 11, 10, 8)
+    await store.moveSlot(ev0, ns, new Date(2026, 11, 10, 9), 'one')
+    expect(updateSlot).toHaveBeenCalledTimes(2)
+    expect(auth.invalidate).toHaveBeenCalledTimes(1)
+    expect(store.tokenState).toBe('connected')
+    expect(store.events.find((e) => e.id === 'a')!.start).toEqual(ns)
+  })
+
+  it('CalendarOfflineError na mutação rejeita com a mensagem e mantém events', async () => {
+    const { store } = setup({ deleteSlot: vi.fn(async () => { throw new CalendarOfflineError() }) })
+    await store.loadWindow(T)
+    const before = store.events
+    await expect(store.deleteSlot(before[0]!, 'one')).rejects.toThrow('Sem conexão: não dá para alterar a agenda agora.')
+    expect(store.events).toBe(before)
+  })
+
+  it('desconectado mas já conectou antes: mostra o cache', async () => {
+    const { store } = setup()
+    await store.loadWindow(T)
+    localStorage.setItem(CONNECTED_MARKER_KEY, 'true')
+    setActivePinia(createPinia())
+    const s2 = setup({}, 'disconnected').store
+    await s2.loadWindow(T)
+    expect(s2.events.map((e) => e.id).sort()).toEqual(['a', 'p'])
+  })
+
+  it('após mutação, falha offline do reload mantém os eventos (cache stale)', async () => {
+    const listEvents = vi.fn(async (id: string) => (id === 'trail' ? [ev('a', 'trail')] : []))
+    const { store, api } = setup({ listEvents, updateSlot: vi.fn(async () => {}) })
+    await store.loadWindow(T)
+    api.listEvents.mockImplementation(async () => { throw new CalendarOfflineError() })
+    await store.moveSlot(store.events[0]!, new Date(2026, 11, 10, 8), new Date(2026, 11, 10, 9), 'one')
+    await vi.waitFor(() => expect(store.offline).toBe(true))
+    expect(store.events.length).toBe(1)
+  })
+
+  it('load servido só do cache não altera offline', async () => {
+    const { store } = setup()
+    await store.loadWindow(T)
+    store.offline = true
+    await store.loadWindow(T)
+    expect(store.offline).toBe(true)
+  })
+
+  it('tokenState espelha auth.state desde a criação', () => {
+    const { store } = setup({}, 'needsReconnect')
+    expect(store.tokenState).toBe('needsReconnect')
+  })
+
+  it('cache de outra conta é ignorado e disconnect limpa', async () => {
+    const { store } = setup()
+    await store.loadWindow(T)
+    fbAuth.currentUser = { uid: 'u2' }
+    setActivePinia(createPinia())
+    localStorage.setItem(CONNECTED_MARKER_KEY, 'true')
+    const s2 = setup({}, 'disconnected').store
+    await s2.loadWindow(T)
+    expect(s2.events).toEqual([])
+    fbAuth.currentUser = { uid: 'u1' }
+    const s3 = setup().store
+    await s3.loadWindow(T)
+    s3.disconnect()
+    expect(localStorage.getItem('trilha-musical-cal-cache:v1')).toBeNull()
   })
 })

@@ -10,7 +10,7 @@ export const CALENDAR_SCOPES: readonly string[] = [
 export type TokenState = 'disconnected' | 'connected' | 'needsReconnect' | 'unavailable'
 
 /** Marcador de "já conectou antes" (nunca guarda o token). */
-const MARKER_KEY = 'trilha-musical-cal-connected:v1'
+export const CONNECTED_MARKER_KEY = 'trilha-musical-cal-connected:v1'
 const GSI_URL = 'https://accounts.google.com/gsi/client'
 const RENEW_MARGIN_MS = 60_000
 
@@ -59,7 +59,7 @@ function loadGis(): Promise<GisLike> {
 
 function readMarker(): boolean {
   try {
-    return localStorage.getItem(MARKER_KEY) === 'true'
+    return localStorage.getItem(CONNECTED_MARKER_KEY) === 'true'
   } catch {
     return false
   }
@@ -129,7 +129,7 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
       throw e
     }
     try {
-      localStorage.setItem(MARKER_KEY, 'true')
+      localStorage.setItem(CONNECTED_MARKER_KEY, 'true')
     } catch {
       /* armazenamento indisponível: segue só em memória */
     }
@@ -169,7 +169,7 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
     token = null
     expiresAt = 0
     try {
-      localStorage.removeItem(MARKER_KEY)
+      localStorage.removeItem(CONNECTED_MARKER_KEY)
     } catch {
       /* ignora */
     }
