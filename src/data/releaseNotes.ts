@@ -29,7 +29,7 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
       ['feat', 'fix'].includes((n as { kind?: unknown }).kind as string)))
 }
 
-export const RELEASE_NOTES: ReleaseNote[
+export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: '4.1.0',
     date: '2026-12-10',
@@ -37,7 +37,7 @@ export const RELEASE_NOTES: ReleaseNote[
       { kind: 'feat', text: 'Nova página inicial: ao abrir o app, escolha em qual trilha quer praticar, com o progresso de hoje de cada uma.' },
       { kind: 'feat', text: 'Marque "Sempre abrir na última trilha" para pular a escolha; dá para ligar ou desligar depois no menu da conta, que também ganhou o atalho "Página inicial".' },
     ],
-  },] = [
+  },
   {
     version: '4.0.0',
     date: '2026-12-09',
