@@ -10,7 +10,7 @@ import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 /** Página inicial: escolhe em qual trilha entrar (ou deixa sempre abrir na última). */
 const trails = useTrailsStore()
 const auth = useAuthStore()
-const { alwaysLast, setAlwaysLast, closeLauncher } = useStartScreen()
+const { closeLauncher } = useStartScreen()
 
 const lastId = computed(() => trails.activeTrail?.id ?? null)
 const firstName = computed(() => auth.user?.displayName?.split(' ')[0] ?? '')
@@ -118,15 +118,6 @@ const icon = (i: Instrument) => INSTRUMENT_ICONS[i]
         </button>
       </div>
     </section>
-
-    <label class="always">
-      <input type="checkbox" :checked="alwaysLast" @change="setAlwaysLast(($event.target as HTMLInputElement).checked)" />
-      <span class="box" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>
-      </span>
-      Sempre abrir na última trilha
-      <small>Dá para mudar depois no menu da conta</small>
-    </label>
   </main>
 </template>
 
@@ -188,17 +179,8 @@ const icon = (i: Instrument) => INSTRUMENT_ICONS[i]
 
 .ripple { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--accent); opacity: .35; pointer-events: none; animation: ripple .6s ease-out forwards; }
 
-.always { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; cursor: pointer; color: var(--text-soft); animation: rise .5s ease-out both; animation-delay: .5s; user-select: none; }
-.always small { grid-column: 2; color: var(--text-dim); font-size: .75rem; }
-.always input { position: absolute; opacity: 0; pointer-events: none; }
-.box { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--line-strong); color: var(--on-accent); transition: background-color .18s, border-color .18s, transform .18s cubic-bezier(.2,.9,.3,1.5); }
-.box svg { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .25s ease-out .05s; }
-.always input:checked + .box { background: var(--accent); border-color: var(--accent); transform: scale(1.1); }
-.always input:checked + .box svg { stroke-dashoffset: 0; }
-.always input:focus-visible + .box { outline: 2px solid var(--accent); outline-offset: 2px; }
-.always:active .box { transform: scale(.85); }
 
-.leaving .hero, .leaving .always, .leaving .group h2 { opacity: 0; transform: translateY(-10px); transition: opacity .3s, transform .3s; }
+.leaving .hero, .leaving .group h2 { opacity: 0; transform: translateY(-10px); transition: opacity .3s, transform .3s; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.96); } }

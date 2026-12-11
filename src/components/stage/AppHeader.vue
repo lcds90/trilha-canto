@@ -82,8 +82,8 @@ const MODE_LINKS = [
 ] as const
 const { canInstall, isInstalled, promptInstall } = usePwa()
 const { isVoiceEnabled, toggleVoice } = useVoiceCoach()
-// Página inicial: "sempre abrir na última trilha" e voltar para a escolha de trilha
-const { alwaysLast, toggleAlwaysLast, openLauncher } = useStartScreen()
+// Página inicial: voltar para a escolha de trilha
+const { openLauncher } = useStartScreen()
 function goToLauncher() {
   close()
   if (route.name !== 'home') void router.push('/')
@@ -368,18 +368,6 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
             Voz do coach
             <span class="switch" :class="{ on: isVoiceEnabled }" aria-hidden="true"><span /></span>
             <kbd class="menu-kbd">V</kbd>
-          </button>
-          <!-- Página inicial: pula a escolha e abre direto na última trilha usada -->
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            class="voice-item"
-            :aria-checked="alwaysLast"
-            @click="toggleAlwaysLast()"
-          >
-            <svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>
-            Abrir na última trilha
-            <span class="switch" :class="{ on: alwaysLast }" aria-hidden="true"><span /></span>
           </button>
           <button type="button" role="menuitem" @click="goToLauncher"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10" /></svg>Página inicial</button>
           <button type="button" role="menuitem" @click="openTrails"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12" /></svg>Minhas trilhas</button>
