@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
-  addDays, addMonths, addWeeks, endOfWeek, format, isSameMonth, isSameYear, parseISO, startOfWeek, isValid,
+  addDays, addMonths, addWeeks, addMinutes, endOfMonth, endOfWeek, format, isSameMonth, isSameYear, parseISO, startOfMonth, startOfWeek, isValid,
 } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import type { AgendaEvent, SessionRecord } from '@/types'
@@ -36,7 +36,16 @@ const connected = computed(() => calendar.tokenState === 'connected')
 const readonly = computed(() => !connected.value || calendar.offline)
 
 watch(() => route.query.data, () => { date.value = dateFromRoute() })
-watch(date, (d) => { void calendar.loadWindow(d) }, { immediate: true })
+/** Dia/semana: janela da semana (como sempre); mês: a grade visível inteira (até 6 semanas). */
+function loadVisible(from?: Date, to?: Date) {
+  if (view.value === 'month') {
+    const f = from ?? startOfWeek(startOfMonth(date.value), { weekStartsOn: 1 })
+    const t = to ?? endOfWeek(endOfMonth(date.value), { weekStartsOn: 1 })
+    void calendar.loadRange(f, t)
+  } else void calendar.loadWindow(date.value)
+}
+// Trocar data ou visão recarrega (o cache evita refazer a mesma janela)
+watch([date, view], () => loadVisible(), { immediate: true })
 
 // Selos de feito/perdido por evento (id da sessão = id da instância do evento)
 const statusById = computed(() => {
@@ -51,6 +60,7 @@ const statusById = computed(() => {
 })
 
 let rangeSeq = 0
+let rangeTimer: ReturnType<typeof setTimeout> | undefined
 async function loadSessions() {
   if (!range.value) return
   const seq = ++rangeSeq
@@ -61,13 +71,13 @@ async function loadSessions() {
     console.error('Falha ao ler as sessões do período', err)
   }
 }
+/** Só a mudança do período visível lê sessões (cota do Spark), com debounce. */
 function onRange(from: Date, to: Date) {
   range.value = { from, to }
-  void loadSessions()
+  loadVisible(from, to)
+  if (rangeTimer) clearTimeout(rangeTimer)
+  rangeTimer = setTimeout(() => { void loadSessions() }, 300)
 }
-// Quando o estado das sessões muda (ex.: treino concluído), recarrega os selos
-watch(() => sessions.active, () => { void loadSessions() })
-watch(() => calendar.events, () => { void loadSessions() })
 
 // --- Cabeçalho -----------------------------------------------------------------
 const title = computed(() => {
@@ -111,6 +121,16 @@ function onPick(scope: SlotScope) {
   if (run) void run(scope)
 }
 
+function reconnect() {
+  actionError.value = null
+  calendar.connect().catch((e: unknown) => { actionError.value = messageOf(e) })
+}
+/** Caminho de teclado: abre o formulário na próxima meia hora cheia. */
+function newSlot() {
+  const n = new Date()
+  const start = new Date(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes() < 30 ? 30 : 60)
+  onCreate(start, addMinutes(start, 30))
+}
 function onCreate(start: Date, end: Date) {
   if (readonly.value) return
   actionError.value = null
@@ -134,10 +154,10 @@ async function onSubmit(v: { trailId: string; title: string; start: Date; end: D
   const trailChanged = v.trailId !== ev.trailId
   if (!timeChanged && !trailChanged) { form.value = null; return }
   withScope(ev, async (scope) => {
-    const ok = await guarded(async () => {
-      if (trailChanged) await calendar.retrailSlot(ev, v.trailId, scope)
-      if (timeChanged) await calendar.moveSlot(ev, v.start, v.end, scope)
-    })
+    const patch: { start?: Date; end?: Date; trailId?: string; title?: string } = {}
+    if (timeChanged) { patch.start = v.start; patch.end = v.end }
+    if (trailChanged) { patch.trailId = v.trailId; patch.title = v.title }
+    const ok = await guarded(() => calendar.editSlot(ev, patch, scope))
     if (ok) form.value = null
   })
 }
@@ -145,13 +165,14 @@ function onDelete() {
   const ev = form.value?.event
   if (!ev) return
   withScope(ev, async (scope) => {
-    await cal.value?.animateOut(ev)
+    cal.value?.hold(ev)
     const ok = await guarded(() => calendar.deleteSlot(ev, scope))
     if (ok) form.value = null
+    await cal.value?.release(ev, ok)
   })
 }
 
-onBeforeUnmount(() => { rangeSeq++ })
+onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
 </script>
 
 <template>
@@ -169,10 +190,11 @@ onBeforeUnmount(() => { rangeSeq++ })
       <h1 class="ag-title" aria-live="polite">{{ title }}</h1>
       <div class="ag-tools">
         <span v-if="calendar.offline" class="ag-chip warn" role="status">offline</span>
-        <button v-if="calendar.tokenState === 'needsReconnect'" type="button" class="ag-chip action" @click="calendar.connect()">Reconectar agenda</button>
+        <button v-if="calendar.tokenState === 'needsReconnect'" type="button" class="ag-chip action" @click="reconnect">Reconectar agenda</button>
         <div class="ag-seg" role="group" aria-label="Visualização">
           <button v-for="v in VIEWS" :key="v.id" type="button" :class="{ on: view === v.id }" :aria-pressed="view === v.id" @click="view = v.id">{{ v.label }}</button>
         </div>
+        <button type="button" class="ag-new" :disabled="readonly" @click="newSlot">Novo horário</button>
         <RouterLink class="ag-ic" to="/perfil#agenda" aria-label="Preferências da agenda" title="Preferências da agenda">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
         </RouterLink>
@@ -201,7 +223,7 @@ onBeforeUnmount(() => { rangeSeq++ })
           </template>
           <template v-else>
             <p>Conecte o Google Agenda para ver sua rotina e marcar treinos.</p>
-            <button type="button" class="ag-connect" @click="calendar.connect().catch((e: unknown) => (actionError = messageOf(e)))">Conectar Google Agenda</button>
+            <button type="button" class="ag-connect" @click="reconnect">Conectar Google Agenda</button>
           </template>
         </div>
       </div>
@@ -214,6 +236,8 @@ onBeforeUnmount(() => { rangeSeq++ })
       :event="form.event"
       :error="actionError"
       :busy="busy"
+      :offline="calendar.offline"
+      :suspended="!!pending"
       @submit="onSubmit"
       @delete="onDelete"
       @cancel="form = null"
@@ -232,6 +256,9 @@ onBeforeUnmount(() => { rangeSeq++ })
 .ag-ic { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-1) 80%, transparent); color: var(--text-soft); cursor: pointer; transition: border-color .15s, transform .15s; }
 .ag-ic:hover { border-color: var(--accent); color: var(--text-strong); }
 .ag-ic:active { transform: scale(.94); }
+.ag-new { height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
+.ag-new:disabled { opacity: .5; cursor: not-allowed; }
+.ag-new:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ag-today { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .ag-today:hover { border-color: var(--accent); }
 .ag-seg { display: inline-flex; padding: 3px; border-radius: 12px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-1) 80%, transparent); }

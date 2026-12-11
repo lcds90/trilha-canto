@@ -36,7 +36,13 @@ const reduce = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-
 let ctx: gsap.Context | null = null
 let clock: ReturnType<typeof setInterval> | undefined
 
-const vcEvents = computed(() => props.events.map(toVueCalEvent))
+// Eventos mantidos na grade enquanto a exclusão é confirmada e a saída anima
+const leaving = ref<Map<string, AgendaEvent>>(new Map())
+const vcEvents = computed(() => {
+  const inProps = new Set(props.events.map(key))
+  const extra = [...leaving.value].filter(([id]) => !inProps.has(id)).map(([, e]) => e)
+  return [...props.events, ...extra].map(toVueCalEvent)
+})
 const editable = computed(() => (props.readonly ? false : { drag: true, resize: true, create: true, delete: false }))
 const key = (e: AgendaEvent) => `${e.calendarId}::${e.id}`
 const sig = (e: AgendaEvent) => `${e.calendarId}|${e.title}|${e.start.getTime()}`
@@ -75,18 +81,27 @@ function pulse(el: HTMLElement) {
   })
 }
 
-/** Fade + escala antes de remover o evento (a view chama antes de apagar na store). */
-function animateOut(ev: AgendaEvent): Promise<void> {
-  const el = cardEl(key(ev))
-  if (!el) return Promise.resolve()
+/** Segura o evento na grade (mesmo após a remoção otimista) até `release` decidir. */
+function hold(ev: AgendaEvent) {
+  leaving.value = new Map(leaving.value).set(key(ev), ev)
+}
+/** ok: fade + escala e depois solta; falha: limpa o estilo e solta (a store já restaurou o evento). */
+function release(ev: AgendaEvent, ok: boolean): Promise<void> {
+  const id = key(ev)
+  const drop = () => { const m = new Map(leaving.value); m.delete(id); leaving.value = m }
+  const el = cardEl(id)
+  if (!ok || !el || !ctx) {
+    if (el) gsap.set(el, { clearProps: 'opacity,transform' })
+    drop()
+    return Promise.resolve()
+  }
   return new Promise((resolve) => {
-    ctx?.add(() => {
-      gsap.to(el, { opacity: 0, scale: reduce ? 1 : 0.9, duration: 0.2, ease: 'power1.in', onComplete: () => resolve() })
+    ctx!.add(() => {
+      gsap.to(el, { opacity: 0, scale: reduce ? 1 : 0.9, duration: 0.2, ease: 'power1.in', onComplete: () => { drop(); resolve() } })
     })
-    if (!ctx) resolve()
   })
 }
-defineExpose({ animateOut })
+defineExpose({ hold, release })
 
 async function syncAnimations() {
   await nextTick()
@@ -147,14 +162,20 @@ function onResizeEnd({ event }: { event: Raw }) {
   onDrop({ event })
   return false
 }
+// O clique que sucede um arrasto de criação não pode sobrescrever o intervalo arrastado
+let suppressClick = false
+let suppressTimer: ReturnType<typeof setTimeout> | undefined
 function onCreate({ event, resolve }: { event: Raw; resolve: (v: boolean) => void }) {
   resolve(false)
+  suppressClick = true
+  if (suppressTimer) clearTimeout(suppressTimer)
+  suppressTimer = setTimeout(() => { suppressClick = false }, 300)
   if (props.readonly) return
   const { start, end } = fromVueCalChange(event, { start: new Date(), end: new Date(Date.now() + 1800000) } as AgendaEvent)
   emit('create', start, end)
 }
 function onCellClick({ cell, cursor, e }: { cell: { start: Date }; cursor?: { date: Date }; e: Event }) {
-  if (props.readonly || (e.target as HTMLElement | null)?.closest('.vuecal__event')) return
+  if (suppressClick || props.readonly || (e.target as HTMLElement | null)?.closest('.vuecal__event')) return
   let start: Date
   if (props.view === 'month' || !cursor?.date) {
     start = new Date(cell.start)
@@ -172,6 +193,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   if (clock) clearInterval(clock)
+  if (suppressTimer) clearTimeout(suppressTimer)
   ctx?.revert()
   ctx = null
 })
@@ -214,6 +236,8 @@ onBeforeUnmount(() => {
           :status="statusById[`${agendaOf(event)!.calendarId}::${agendaOf(event)!.id}`] ?? null"
           :now="now"
           :compact="view === 'month'"
+          :tabindex="agendaOf(event)!.editable ? 0 : undefined"
+          @keydown.enter.prevent="onEventClick({ event })"
         />
       </template>
     </VueCal>

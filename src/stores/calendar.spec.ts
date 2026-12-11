@@ -36,7 +36,7 @@ function setup(over: Record<string, unknown> = {}, initial: TokenState = 'connec
   const api = {
     listCalendars: vi.fn(async () => cals),
     ensureTrailCalendar: vi.fn(async () => 'trail'),
-    listEvents: vi.fn(async (id: string) => (id === 'trail' ? [ev('a', 'trail')] : id === 'other' ? [ev('o', 'other')] : [ev('p', 'primary')])),
+    listEvents: vi.fn(async (id: string, _from?: Date, _to?: Date) => (id === 'trail' ? [ev('a', 'trail')] : id === 'other' ? [ev('o', 'other')] : [ev('p', 'primary')])),
     createSlot: vi.fn(), updateSlot: vi.fn(), deleteSlot: vi.fn(),
     ...over,
   }
@@ -193,5 +193,30 @@ describe('calendar store', () => {
     store.trailCalendarId = null
     expect(await store.listTrailEventsBetween(T, T)).toBeNull()
     expect(api.listEvents).not.toHaveBeenCalled()
+  })
+
+  it('loadRange: cache por intervalo e mês de 6 semanas', async () => {
+    const { store, api } = setup()
+    const from = new Date(2026, 10, 30)
+    const to = new Date(2027, 0, 10, 23, 59)
+    await store.loadRange(from, to)
+    expect(api.listEvents).toHaveBeenCalledTimes(2)
+    expect(api.listEvents.mock.calls[0]![1]).toEqual(from)
+    expect(api.listEvents.mock.calls[0]![2]).toEqual(to)
+    await store.loadRange(from, to)
+    expect(api.listEvents).toHaveBeenCalledTimes(2)
+    await store.loadRange(new Date(2026, 11, 1), new Date(2026, 11, 8))
+    expect(api.listEvents).toHaveBeenCalledTimes(4)
+    expect(store.window.timeMin).toEqual(new Date(2026, 11, 1))
+  })
+
+  it('editSlot faz um único updateSlot', async () => {
+    const updateSlot = vi.fn(async () => {})
+    const { store } = setup({ updateSlot })
+    await store.loadWindow(T)
+    const a = store.events.find((e) => e.id === 'a')!
+    const start = new Date(2026, 11, 9, 11, 0)
+    await store.editSlot(a, { trailId: 't2', title: 'Violão', start, end: new Date(start.getTime() + 3600_000) }, 'following')
+    expect(updateSlot).toHaveBeenCalledTimes(1)
   })
 })

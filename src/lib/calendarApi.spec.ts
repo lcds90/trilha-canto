@@ -115,6 +115,21 @@ describe('calendarApi', () => {
     expect(writes[1]!.body.summary).toBe('Novo')
   })
 
+  it('updateSlot following com trilha e horário juntos: exatamente 1 PATCH e 1 POST', async () => {
+    const f = fake([{ id: 'm', recurrence: ['RRULE:FREQ=WEEKLY;BYDAY=MO,WE'] }, {}, { id: 'n' }])
+    const ev: AgendaEvent = {
+      id: 'm_20261216T100000Z', calendarId: 'c', title: 'Canto', start: new Date('2026-12-16T10:00:00Z'),
+      end: new Date('2026-12-16T11:00:00Z'), color: '#fff', trailId: 't', extra: false, recurringEventId: 'm', editable: true,
+    }
+    await api(f.fn).updateSlot('c', ev, {
+      trailId: 't2', title: 'Violão', start: new Date('2026-12-16T12:00:00Z'), end: new Date('2026-12-16T13:00:00Z'),
+    }, 'following')
+    const writes = f.calls.filter((c) => c.method !== 'GET')
+    expect(writes.map((w) => w.method)).toEqual(['PATCH', 'POST'])
+    expect(writes[1]!.body.summary).toBe('Violão')
+    expect(writes[1]!.body.start.dateTime).toBe('2026-12-16T12:00:00.000Z')
+  })
+
   it('401 vira CalendarAuthError; rede vira CalendarOfflineError; 500 vira CalendarApiError', async () => {
     await expect(
       api(fake([new Response('', { status: 401 })]).fn).listCalendars(),

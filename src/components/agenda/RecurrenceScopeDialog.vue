@@ -6,13 +6,14 @@ import type { SlotScope } from '@/lib/calendarApi'
 defineProps<{ title?: string }>()
 const emit = defineEmits<{ (e: 'pick', scope: SlotScope): void; (e: 'cancel'): void }>()
 const first = ref<HTMLButtonElement | null>(null)
+const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
 
 function onKey(e: KeyboardEvent) {
   e.stopPropagation()
   if (e.key === 'Escape') { e.preventDefault(); emit('cancel') }
 }
 onMounted(() => { window.addEventListener('keydown', onKey, true); first.value?.focus() })
-onUnmounted(() => window.removeEventListener('keydown', onKey, true))
+onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.focus?.() })
 </script>
 
 <template>

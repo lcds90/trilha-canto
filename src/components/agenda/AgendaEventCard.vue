@@ -26,6 +26,7 @@ const range = computed(() => `${format(props.event.start, 'HH:mm')} – ${format
 <template>
   <div
     class="ag-card"
+    :role="event.editable ? 'button' : undefined"
     :class="[{ personal: !event.editable, compact }, status ? `is-${status}` : '', { 'is-live': live }]"
     :style="{ '--ev-color': event.color }"
     :data-ev-id="`${event.calendarId}::${event.id}`"
@@ -50,6 +51,7 @@ const range = computed(() => `${format(props.event.start, 'HH:mm')} – ${format
   font-size: var(--fs-label); line-height: 1.2; cursor: pointer; transition: box-shadow .15s ease-out, border-color .15s ease-out;
 }
 .ag-card:hover { border-color: var(--ev-color); box-shadow: 0 4px 14px rgb(0 0 0 / 0.28); }
+.ag-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ag-card.personal { background: color-mix(in srgb, var(--ev-color) 9%, var(--surface-1)); border-color: var(--line); color: var(--text-muted); cursor: default; box-shadow: none; }
 .ag-card.personal:hover { border-color: var(--line-strong); box-shadow: none; }
 .ag-stripe { flex: none; width: 4px; background: var(--ev-color); }

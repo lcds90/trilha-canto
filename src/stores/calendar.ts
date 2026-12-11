@@ -102,7 +102,6 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   let cache: CacheMap = {}
   let cacheUid: string | null | undefined
-  let anchor = new Date()
   let watched: Auth | null = null
 
   /** Mantém tokenState espelhando auth.state. */
@@ -154,10 +153,15 @@ export const useCalendarStore = defineStore('calendar', () => {
   }
 
   async function loadWindow(a: Date, opts: { force?: boolean } = {}): Promise<void> {
+    const w = weekWindow(a)
+    await loadRange(w.timeMin, w.timeMax, opts)
+  }
+
+  /** Carrega um intervalo arbitrário (ex.: a grade inteira do mês) com o mesmo cache, TTL e lógica offline. */
+  async function loadRange(from: Date, to: Date, opts: { force?: boolean } = {}): Promise<void> {
     bind()
     await ensureCache()
-    anchor = a
-    window.value = weekWindow(a)
+    window.value = { timeMin: from, timeMax: to }
     const k = wkey(window.value)
     const state = tokenState.value
     if (state === 'disconnected' || state === 'unavailable') {
@@ -234,7 +238,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       visibleIds.value = [primary, trailCalendarId.value].filter((x): x is string => !!x)
     }
     await savePrefs()
-    await loadWindow(anchor, { force: true })
+    await loadRange(window.value.timeMin, window.value.timeMax, { force: true })
   }
 
   async function setVisible(id: string, on: boolean): Promise<void> {
@@ -243,7 +247,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     else set.delete(id)
     visibleIds.value = [...set]
     await savePrefs()
-    await loadWindow(anchor)
+    await loadRange(window.value.timeMin, window.value.timeMax)
   }
 
   /** Aplica a mudança local, chama a API e, em erro, restaura o array exato anterior. */
@@ -267,7 +271,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     }
     const w = cache[wkey(window.value)]
     if (w?.cals[calendarId]) w.cals[calendarId].at = 0
-    void loadWindow(anchor, { force: true })
+    void loadRange(window.value.timeMin, window.value.timeMax, { force: true })
   }
 
   function requireTrail(): string {
@@ -321,6 +325,19 @@ export const useCalendarStore = defineStore('calendar', () => {
     )
   }
 
+  /** Edição única (trilha e/ou horário e/ou título): um só `updateSlot`, sem duplicar a série. */
+  async function editSlot(
+    ev: AgendaEvent,
+    patch: { start?: Date; end?: Date; trailId?: string | null; title?: string },
+    scope: SlotScope,
+  ): Promise<void> {
+    await mutate(
+      (l) => l.map((e) => (e.id === ev.id && e.calendarId === ev.calendarId ? { ...e, ...patch } : e)),
+      () => getDeps().api.updateSlot(ev.calendarId, ev, patch, scope),
+      ev.calendarId,
+    )
+  }
+
   async function deleteSlot(ev: AgendaEvent, scope: SlotScope): Promise<void> {
     await mutate(
       (l) => l.filter((e) => !(e.id === ev.id && e.calendarId === ev.calendarId)),
@@ -345,7 +362,7 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   return {
     tokenState, calendars, visibleIds, trailCalendarId, events, offline, loading, window,
-    connect, loadWindow, setVisible, createSlot, moveSlot, retrailSlot, deleteSlot,
+    connect, loadWindow, loadRange, setVisible, editSlot, createSlot, moveSlot, retrailSlot, deleteSlot,
     trailEvents, listTrailEventsBetween, syncPrefsFromCloud, disconnect,
   }
 })

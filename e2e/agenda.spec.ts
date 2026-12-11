@@ -45,6 +45,29 @@ test.describe('com agenda conectada', () => {
     await expect(page.getByText('Conecte o Google Agenda')).toHaveCount(0)
   })
 
+  test('arrastar na grade cria um único formulário com o intervalo arrastado', async ({ page }) => {
+    await page.goto('/agenda')
+    const cell = page.locator('.vuecal__cell--today').first()
+    const box = (await cell.boundingBox())!
+    const view = (await page.locator('.vuecal__scrollable').first().boundingBox())!
+    const y = view.y + 120
+    await page.mouse.move(box.x + 30, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 30, y + 60, { steps: 6 })
+    await page.mouse.up()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    // eslint-disable-next-line playwright/no-wait-for-timeout -- janela do clique que sucede o arrasto
+    await page.waitForTimeout(500)
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(page.getByLabel('Duração')).not.toHaveValue('30')
+  })
+
+  test('botão Novo horário abre o formulário', async ({ page }) => {
+    await page.goto('/agenda')
+    await page.getByRole('button', { name: 'Novo horário' }).click()
+    await expect(page.getByRole('dialog', { name: 'Novo horário de treino' })).toBeVisible()
+  })
+
   test('Esc fecha o formulário', async ({ page }) => {
     await page.goto('/agenda')
     await page.locator('.vuecal__cell--today').first().click({ position: { x: 20, y: 200 } })
@@ -67,4 +90,28 @@ test.describe('desconectada', () => {
 test('sem semente, a agenda real mostra o aviso de indisponível ou conexão', async ({ page }) => {
   await page.goto('/agenda')
   await expect(page.getByText(/Agenda indisponível neste ambiente\.|Conecte o Google Agenda/)).toBeVisible()
+})
+
+// Último dia do mês: cai na última semana da grade, fora da janela da semana atual ±7 dias
+const nowD = new Date()
+const gridEnd = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0)
+
+test.describe('mês', () => {
+  test.use({
+    calendar: {
+      ...seed,
+      events: [{
+        id: 'm1', calendarId: 'primary', title: 'Fim da grade', color: '#3b82f6', trailId: null, extra: false,
+        recurringEventId: null, editable: false,
+        start: new Date(gridEnd.getFullYear(), gridEnd.getMonth(), gridEnd.getDate(), 10),
+        end: new Date(gridEnd.getFullYear(), gridEnd.getMonth(), gridEnd.getDate(), 11),
+      }],
+    },
+  })
+
+  test('Semana → Mês recarrega e mostra evento da última semana da grade', async ({ page }) => {
+    await page.goto('/agenda')
+    await page.getByRole('button', { name: 'Mês' }).click()
+    await expect(page.locator('.ag-card', { hasText: 'Fim da grade' }).first()).toBeVisible()
+  })
 })

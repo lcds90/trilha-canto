@@ -4,13 +4,14 @@ import { addMinutes, differenceInMinutes, format } from 'date-fns'
 import type { AgendaEvent, Instrument } from '@/types'
 import { INSTRUMENTS } from '@/types'
 import { useTrailsStore } from '@/stores/trails'
+import { OFFLINE_MSG } from '@/stores/calendar'
 import { buildRrule, RRULE_DAYS, type RruleDay } from '@/lib/rrule'
 
 /**
  * Diálogo de horário de treino: cria (sem `event`) ou edita (com `event`).
  * Quem chama decide o escopo de recorrência e fala com a store; aqui só há o formulário.
  */
-const props = defineProps<{ start: Date; end: Date; event?: AgendaEvent | null; error?: string | null; busy?: boolean }>()
+const props = defineProps<{ start: Date; end: Date; event?: AgendaEvent | null; error?: string | null; busy?: boolean; offline?: boolean; suspended?: boolean }>()
 const emit = defineEmits<{
   (e: 'submit', v: { trailId: string; title: string; start: Date; end: Date; rrule?: string }): void
   (e: 'delete'): void
@@ -32,7 +33,9 @@ const days = ref<RruleDay[]>([RRULE_DAYS[(props.start.getDay() + 6) % 7]!])
 const durations = Array.from({ length: 12 }, (_, i) => (i + 1) * 15)
 const first = ref<HTMLSelectElement | null>(null)
 const isEdit = computed(() => !!props.event)
-const canSave = computed(() => !!trailId.value && !!date.value && !!time.value && !props.busy)
+const canSave = computed(() => !!trailId.value && !!date.value && !!time.value && !props.busy && !props.offline)
+const shownError = computed(() => props.error ?? (props.offline ? OFFLINE_MSG : null))
+const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
 
 // A regra original não vem no AgendaEvent: ao editar, a repetição fica como está (só "Nenhuma" cria nova).
 if (props.event) kind.value = 'none'
@@ -51,10 +54,10 @@ function submit() {
 }
 function onKey(e: KeyboardEvent) {
   e.stopPropagation() // nenhuma tecla chega aos atalhos globais
-  if (e.key === 'Escape') { e.preventDefault(); emit('cancel') }
+  if (e.key === 'Escape' && !props.suspended) { e.preventDefault(); emit('cancel') }
 }
 onMounted(() => { window.addEventListener('keydown', onKey, true); first.value?.focus() })
-onUnmounted(() => window.removeEventListener('keydown', onKey, true))
+onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.focus?.() })
 </script>
 
 <template>
@@ -94,10 +97,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
           </div>
         </fieldset>
 
-        <p v-if="error" class="sf-err" role="alert">{{ error }}</p>
+        <p v-if="shownError" class="sf-err" role="alert">{{ shownError }}</p>
 
         <div class="sf-actions">
-          <button v-if="isEdit" type="button" class="sf-btn danger" :disabled="busy" @click="emit('delete')">Excluir</button>
+          <button v-if="isEdit" type="button" class="sf-btn danger" :disabled="busy || offline" @click="emit('delete')">Excluir</button>
           <span class="sf-sp" />
           <button type="button" class="sf-btn ghost" @click="emit('cancel')">Cancelar</button>
           <button type="submit" class="sf-btn primary" :disabled="!canSave">{{ isEdit ? 'Salvar' : 'Criar' }}</button>
