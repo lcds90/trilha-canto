@@ -1,9 +1,10 @@
 import { ref, type Ref } from 'vue'
 
-/** Escopos mínimos: ler a lista de agendas e criar/editar eventos. */
+/** Escopos mínimos: escrita só na agenda criada pelo app; agendas pessoais só leitura. */
 export const CALENDAR_SCOPES: readonly string[] = [
+  'https://www.googleapis.com/auth/calendar.app.created',
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/calendar.events.readonly',
 ]
 
 export type TokenState = 'disconnected' | 'connected' | 'needsReconnect' | 'unavailable'

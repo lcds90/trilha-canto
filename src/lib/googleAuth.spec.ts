@@ -25,6 +25,14 @@ function fakeGis(responses: Resp[]) {
 describe('googleAuth', () => {
   beforeEach(() => localStorage.clear())
 
+  it('CALENDAR_SCOPES são exatamente os três esperados', () => {
+    expect(CALENDAR_SCOPES).toEqual([
+      'https://www.googleapis.com/auth/calendar.app.created',
+      'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+      'https://www.googleapis.com/auth/calendar.events.readonly',
+    ])
+  })
+
   it('connect pede consentimento com os escopos e fica connected', async () => {
     const f = fakeGis([{ access_token: 'tok-123', expires_in: 3600 }])
     const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
