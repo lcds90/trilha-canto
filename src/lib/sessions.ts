@@ -43,7 +43,7 @@ export function moodDelta(
 
 const BACKFILL_DAYS = 90
 
-/** Eventos passados (até 90 dias) sem sessão registrada viram sessões perdidas. */
+/** Eventos já encerrados cujo início foi há até 90 dias sem sessão registrada viram sessões perdidas. */
 export function missedToBackfill(
   events: AgendaEvent[],
   existingIds: Set<string>,
@@ -51,7 +51,7 @@ export function missedToBackfill(
 ): SessionRecord[] {
   const limit = now.getTime() - BACKFILL_DAYS * 86400000
   return events
-    .filter((e) => e.editable && !existingIds.has(e.id) && e.end <= now && e.end.getTime() >= limit)
+    .filter((e) => e.editable && !existingIds.has(e.id) && e.end <= now && e.start.getTime() >= limit)
     .map((e) => ({
       id: e.id,
       date: getLocalDayISO(e.start),

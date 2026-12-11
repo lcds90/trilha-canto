@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { currentSlot, estimateMinutes, nextSlot, weekWindow } from './schedule'
+import { todayTimeline, currentSlot, estimateMinutes, nextSlot, weekWindow } from './schedule'
 import { getLocalDayISO } from './date'
-import type { AgendaEvent, Trail } from '@/types'
+import type { AgendaEvent, SessionRecord, Trail } from '@/types'
 
 function ev(id: string, s: string, e: string, trailId: string | null): AgendaEvent {
   return { id, calendarId: 'c', title: id, start: new Date(`2026-12-11T${s}:00`), end: new Date(`2026-12-11T${e}:00`), color: '#fff', trailId, extra: false, recurringEventId: null, editable: true }
@@ -30,5 +30,18 @@ describe('schedule', () => {
     const w = weekWindow(new Date('2026-12-11T12:00:00'))
     expect(getLocalDayISO(w.timeMin)).toBe('2026-11-30')
     expect(getLocalDayISO(w.timeMax)).toBe('2026-12-21')
+  })
+  describe('todayTimeline', () => {
+    const sess = (id: string, status: SessionRecord['status']) => ({ id, status }) as SessionRecord
+    it('usa o status da sessão (extra vira done)', () => {
+      const evs = [ev('a', '08:00', '09:00', 't'), ev('b', '09:00', '10:00', 't'), ev('c', '10:00', '11:00', 't'), ev('d', '11:00', '12:00', 't')]
+      const r = todayTimeline(evs, [sess('a', 'done'), sess('b', 'partial'), sess('c', 'missed'), sess('d', 'extra')], new Date('2026-12-11T20:00:00'))
+      expect(r.map((x) => x.state)).toEqual(['done', 'partial', 'missed', 'done'])
+    })
+    it('sem sessão: missed, now e upcoming pelo horário', () => {
+      const evs = [ev('a', '08:00', '09:00', 't'), ev('b', '10:00', '11:00', 't'), ev('c', '12:00', '13:00', 't')]
+      const r = todayTimeline(evs, [], new Date('2026-12-11T10:30:00'))
+      expect(r.map((x) => x.state)).toEqual(['missed', 'now', 'upcoming'])
+    })
   })
 })

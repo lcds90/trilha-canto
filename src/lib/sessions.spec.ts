@@ -43,6 +43,20 @@ describe('sessions', () => {
     expect(out[0]!.id).toBe('ok')
     expect(out[0]!.status).toBe('missed')
   })
+  it('backfill de evento que cruza a meia-noite usa dia e mês do início', () => {
+    const now = new Date('2027-01-05T12:00:00')
+    const e = { ...ev('m', new Date('2026-12-31T23:30:00')), end: new Date('2027-01-01T00:30:00') }
+    const [s] = missedToBackfill([e], new Set(), now)
+    expect(s!.date).toBe('2026-12-31')
+    expect(statsKeys(s!)).toEqual(['2026-12', '2026'])
+  })
+  it('backfill exclui início há 91 dias (mesmo terminando há 89) e evento em andamento', () => {
+    const now = new Date('2026-12-11T12:00:00')
+    const start = new Date(now.getTime() - 91 * 86400000)
+    const longo = { ...ev('longo', start), end: new Date(now.getTime() - 89 * 86400000) }
+    const andamento = { ...ev('agora', new Date('2026-12-11T11:30:00')), end: new Date('2026-12-11T12:30:00') }
+    expect(missedToBackfill([longo, andamento], new Set(), now)).toEqual([])
+  })
   it('moodDelta: novo, troca e remoção', () => {
     expect(moodDelta(null, 4)).toEqual({ moodSum: 4, moodCount: 1 })
     expect(moodDelta(4, 2)).toEqual({ moodSum: -2, moodCount: 0 })

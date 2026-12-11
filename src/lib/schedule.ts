@@ -27,7 +27,7 @@ export function todayTimeline(
     .map((event) => {
       const s = sessions.find((x) => x.id === event.id)
       let state: TimelineState
-      if (s && (s.status === 'done' || s.status === 'partial' || s.status === 'missed')) state = s.status
+      if (s) state = s.status === 'extra' ? 'done' : s.status
       else if (event.start <= now && now < event.end) state = 'now'
       else if (event.end <= now) state = 'missed'
       else state = 'upcoming'
