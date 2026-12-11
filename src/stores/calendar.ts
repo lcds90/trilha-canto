@@ -1,0 +1,305 @@
+import { computed, ref, watch } from 'vue'
+import { defineStore } from 'pinia'
+import type { AgendaEvent, CalendarInfo } from '@/types'
+import { CalendarAuthError, createGoogleAuth, type TokenState } from '@/lib/googleAuth'
+import {
+  CalendarOfflineError,
+  createCalendarApi,
+  type SlotInput,
+  type SlotScope,
+} from '@/lib/calendarApi'
+import { weekWindow } from '@/lib/schedule'
+
+export const CACHE_TTL_MS = 300_000
+const CACHE_KEY = 'trilha-musical-cal-cache:v1'
+const MARKER_KEY = 'trilha-musical-cal-connected:v1'
+const MAX_WINDOWS = 6
+export const OFFLINE_MSG = 'Sem conexão: não dá para alterar a agenda agora.'
+
+type Auth = ReturnType<typeof createGoogleAuth>
+type Api = ReturnType<typeof createCalendarApi>
+export interface CalendarDeps { auth: Auth; api: Api }
+
+let deps: CalendarDeps | null = null
+
+/** Substitui auth/api (testes e E2E). */
+export function setCalendarDeps(d: CalendarDeps | null): void {
+  deps = d
+}
+
+function getDeps(): CalendarDeps {
+  if (!deps) {
+    const auth = createGoogleAuth({ clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID })
+    deps = { auth, api: createCalendarApi(auth.getToken) }
+  }
+  return deps
+}
+
+interface CacheEntry { at: number; events: AgendaEvent[] }
+interface CacheWindow { used: number; cals: Record<string, CacheEntry> }
+type CacheMap = Record<string, CacheWindow>
+
+function loadCache(): CacheMap {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as Record<
+      string,
+      { used: number; cals: Record<string, { at: number; events: (Omit<AgendaEvent, 'start' | 'end'> & { start: string; end: string })[] }> }
+    >
+    const out: CacheMap = {}
+    for (const [wk, w] of Object.entries(raw)) {
+      const cals: Record<string, CacheEntry> = {}
+      for (const [cid, e] of Object.entries(w.cals)) {
+        cals[cid] = { at: e.at, events: e.events.map((x) => ({ ...x, start: new Date(x.start), end: new Date(x.end) })) }
+      }
+      out[wk] = { used: w.used, cals }
+    }
+    return out
+  } catch {
+    return {}
+  }
+}
+
+function persistCache(c: CacheMap): void {
+  const keys = Object.keys(c).sort((a, b) => c[b]!.used - c[a]!.used)
+  for (const k of keys.slice(MAX_WINDOWS)) delete c[k]
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(c))
+  } catch {
+    /* cota cheia: segue só em memória */
+  }
+}
+
+function wkey(w: { timeMin: Date; timeMax: Date }): string {
+  return `${w.timeMin.toISOString()}|${w.timeMax.toISOString()}`
+}
+
+function wasConnected(): boolean {
+  try {
+    return localStorage.getItem(MARKER_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+export const useCalendarStore = defineStore('calendar', () => {
+  const tokenState = ref<TokenState>('disconnected')
+  const calendars = ref<CalendarInfo[]>([])
+  const visibleIds = ref<string[]>([])
+  const trailCalendarId = ref<string | null>(null)
+  const events = ref<AgendaEvent[]>([])
+  const offline = ref(false)
+  const loading = ref(false)
+  const window = ref(weekWindow(new Date()))
+
+  let cache: CacheMap = loadCache()
+  let anchor = new Date()
+  let watched: Auth | null = null
+
+  /** Mantém tokenState espelhando auth.state. */
+  function bind(): CalendarDeps {
+    const d = getDeps()
+    if (watched !== d.auth) {
+      watched = d.auth
+      tokenState.value = d.auth.state.value
+      watch(d.auth.state, (s) => { tokenState.value = s })
+    }
+    return d
+  }
+
+  /** Tenta uma vez; em 401 invalida o token e tenta mais uma. */
+  async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+    const d = bind()
+    try {
+      return await fn()
+    } catch (err) {
+      if (!(err instanceof CalendarAuthError)) throw err
+      d.auth.invalidate()
+      try {
+        return await fn()
+      } catch (err2) {
+        if (err2 instanceof CalendarAuthError) tokenState.value = 'needsReconnect'
+        throw err2
+      }
+    }
+  }
+
+  function cachedEvents(): AgendaEvent[] {
+    const w = cache[wkey(window.value)]
+    if (!w) return []
+    return visibleIds.value
+      .flatMap((id) => w.cals[id]?.events ?? [])
+      .sort((a, b) => a.start.getTime() - b.start.getTime())
+  }
+
+  function color(id: string): string | undefined {
+    return calendars.value.find((c) => c.id === id)?.color
+  }
+
+  async function loadWindow(a: Date, opts: { force?: boolean } = {}): Promise<void> {
+    bind()
+    anchor = a
+    window.value = weekWindow(a)
+    const k = wkey(window.value)
+    const state = tokenState.value
+    if (state === 'disconnected' || state === 'unavailable') {
+      events.value = wasConnected() ? cachedEvents() : []
+      return
+    }
+    loading.value = true
+    try {
+      const w = (cache[k] ??= { used: 0, cals: {} })
+      w.used = Date.now()
+      let wentOffline = false
+      for (const id of visibleIds.value) {
+        const hit = w.cals[id]
+        if (!opts.force && hit && Date.now() - hit.at < CACHE_TTL_MS) continue
+        try {
+          const list = await withRetry(() =>
+            getDeps().api.listEvents(id, window.value.timeMin, window.value.timeMax, trailCalendarId.value ?? '', color(id)),
+          )
+          w.cals[id] = { at: Date.now(), events: list }
+        } catch (err) {
+          if (err instanceof CalendarOfflineError) wentOffline = true
+          else if (!(err instanceof CalendarAuthError)) console.error('Falha ao ler a agenda', err)
+        }
+      }
+      offline.value = wentOffline
+      persistCache(cache)
+      events.value = cachedEvents()
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function savePrefs(): Promise<void> {
+    try {
+      const { auth, db } = await import('@/lib/firebase')
+      const { doc, setDoc } = await import('firebase/firestore')
+      if (!auth.currentUser) return
+      await setDoc(
+        doc(db, 'users', auth.currentUser.uid),
+        { calendarPrefs: { trailCalendarId: trailCalendarId.value, visible: visibleIds.value } },
+        { merge: true },
+      )
+    } catch (err) {
+      console.error('Failed to save calendar prefs', err)
+    }
+  }
+
+  async function syncPrefsFromCloud(): Promise<void> {
+    try {
+      const { auth, db } = await import('@/lib/firebase')
+      const { doc, getDoc } = await import('firebase/firestore')
+      if (!auth.currentUser) return
+      const snap = await getDoc(doc(db, 'users', auth.currentUser.uid))
+      const p = snap.exists() ? (snap.data().calendarPrefs as { trailCalendarId?: string | null; visible?: string[] } | undefined) : undefined
+      if (!p) return
+      trailCalendarId.value = p.trailCalendarId ?? null
+      visibleIds.value = Array.isArray(p.visible) ? p.visible : []
+    } catch (err) {
+      console.error('Failed to sync calendar prefs', err)
+    }
+  }
+
+  async function connect(): Promise<void> {
+    const d = bind()
+    await d.auth.connect()
+    tokenState.value = d.auth.state.value
+    const hadVisible = visibleIds.value.length > 0
+    trailCalendarId.value = await d.api.ensureTrailCalendar(trailCalendarId.value)
+    calendars.value = await d.api.listCalendars()
+    if (!hadVisible) {
+      const primary = calendars.value.find((c) => c.primary)?.id
+      visibleIds.value = [primary, trailCalendarId.value].filter((x): x is string => !!x)
+    }
+    await savePrefs()
+    await loadWindow(anchor, { force: true })
+  }
+
+  async function setVisible(id: string, on: boolean): Promise<void> {
+    const set = new Set(visibleIds.value)
+    if (on) set.add(id)
+    else set.delete(id)
+    visibleIds.value = [...set]
+    await savePrefs()
+    await loadWindow(anchor)
+  }
+
+  /** Aplica a mudança local, chama a API e, em erro, restaura o array exato anterior. */
+  async function mutate(
+    optimistic: (list: AgendaEvent[]) => AgendaEvent[],
+    run: () => Promise<unknown>,
+    calendarId: string,
+  ): Promise<void> {
+    if (offline.value) throw new Error(OFFLINE_MSG)
+    const before = events.value
+    events.value = optimistic(before).sort((a, b) => a.start.getTime() - b.start.getTime())
+    try {
+      await withRetry(run)
+    } catch (err) {
+      events.value = before
+      if (err instanceof CalendarOfflineError) {
+        offline.value = true
+        throw new Error(OFFLINE_MSG)
+      }
+      throw err
+    }
+    const w = cache[wkey(window.value)]
+    if (w) delete w.cals[calendarId]
+    void loadWindow(anchor, { force: true })
+  }
+
+  function requireTrail(): string {
+    if (!trailCalendarId.value) throw new Error('Agenda da trilha não configurada')
+    return trailCalendarId.value
+  }
+
+  async function createSlot(input: SlotInput): Promise<void> {
+    const cid = requireTrail()
+    const tmp: AgendaEvent = {
+      id: `tmp-${Date.now()}`, calendarId: cid, title: input.title, start: input.start, end: input.end,
+      color: color(cid) ?? '#8b5cf6', trailId: input.trailId, extra: !!input.extra, recurringEventId: null, editable: true,
+    }
+    await mutate((l) => [...l, tmp], () => getDeps().api.createSlot(cid, input), cid)
+  }
+
+  async function moveSlot(ev: AgendaEvent, start: Date, end: Date, scope: SlotScope): Promise<void> {
+    await mutate(
+      (l) => l.map((e) => (e.id === ev.id && e.calendarId === ev.calendarId ? { ...e, start, end } : e)),
+      () => getDeps().api.updateSlot(ev.calendarId, ev, { start, end }, scope),
+      ev.calendarId,
+    )
+  }
+
+  async function retrailSlot(ev: AgendaEvent, trailId: string | null, scope: SlotScope): Promise<void> {
+    await mutate(
+      (l) => l.map((e) => (e.id === ev.id && e.calendarId === ev.calendarId ? { ...e, trailId } : e)),
+      () => getDeps().api.updateSlot(ev.calendarId, ev, { trailId }, scope),
+      ev.calendarId,
+    )
+  }
+
+  async function deleteSlot(ev: AgendaEvent, scope: SlotScope): Promise<void> {
+    await mutate(
+      (l) => l.filter((e) => !(e.id === ev.id && e.calendarId === ev.calendarId)),
+      () => getDeps().api.deleteSlot(ev.calendarId, ev, scope),
+      ev.calendarId,
+    )
+  }
+
+  const trailEvents = computed(() => events.value.filter((e) => e.calendarId === trailCalendarId.value))
+
+  function disconnect(): void {
+    getDeps().auth.disconnect()
+    tokenState.value = 'disconnected'
+    events.value = []
+    calendars.value = []
+    offline.value = false
+  }
+
+  return {
+    tokenState, calendars, visibleIds, trailCalendarId, events, offline, loading, window,
+    connect, loadWindow, setVisible, createSlot, moveSlot, retrailSlot, deleteSlot,
+    trailEvents, syncPrefsFromCloud, disconnect,
+  }
+})

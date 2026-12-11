@@ -4,6 +4,7 @@ import { signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged, type 
 import { auth } from '@/lib/firebase'
 import { useTrailsStore } from './trails'
 import { useStreakStore } from './streak'
+import { useCalendarStore } from './calendar'
 
 const HYDRATE_TIMEOUT_MS = 4000
 
@@ -41,7 +42,8 @@ export const useAuthStore = defineStore('auth', () => {
     // Trilhas (que alimentam a rotina) sincronizam antes da visão da rotina ser usada
     const trailsStore = useTrailsStore()
     const streakStore = useStreakStore()
-    const sync = Promise.all([trailsStore.syncFromCloud(), streakStore.syncFromCloud()])
+    const calendarStore = useCalendarStore()
+    const sync = Promise.all([trailsStore.syncFromCloud(), streakStore.syncFromCloud(), calendarStore.syncPrefsFromCloud()])
     await Promise.race([sync, new Promise(r => setTimeout(r, HYDRATE_TIMEOUT_MS))])
     hydrating.value = false
   })
