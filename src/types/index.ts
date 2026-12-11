@@ -191,3 +191,75 @@ export const INSTRUMENTS: readonly { id: Instrument; label: string }[] = [
   { id: 'teoria', label: 'Teoria musical' },
   { id: 'piano', label: 'Piano' },
 ]
+
+// ── v5: Agenda, sessões e diário ──
+
+/** Agenda do Google Calendar listada para o usuário. */
+export interface CalendarInfo {
+  id: string
+  summary: string
+  color: string
+  primary: boolean
+  isTrail: boolean
+}
+
+/** Evento da agenda normalizado. */
+export interface AgendaEvent {
+  id: string
+  calendarId: string
+  title: string
+  start: Date
+  end: Date
+  color: string
+  trailId: string | null
+  extra: boolean
+  recurringEventId: string | null
+  editable: boolean
+}
+
+export type SessionStatus = 'done' | 'partial' | 'missed' | 'extra'
+
+/** Registro de uma sessão de estudo (planejada e/ou real). */
+export interface SessionRecord {
+  id: string
+  date: string // YYYY-MM-DD local do início
+  trailId: string | null
+  instrument: Instrument | null
+  plannedStart: number
+  plannedEnd: number
+  realStart: number | null
+  realEnd: number | null
+  status: SessionStatus
+  minutes: number
+  cardCount: number
+  cardIds: string[]
+  mood: number | null
+  journalId: string | null
+}
+
+/** Entrada do diário de estudo. */
+export interface JournalEntry {
+  id: string
+  sessionId: string | null
+  trailId: string | null
+  instrument: Instrument | null
+  date: string
+  text: string
+  mood: number | null
+  createdAt: number
+  updatedAt: number
+}
+
+/** Totais agregados (mês ou ano). */
+export interface StatsDoc {
+  minutes: number
+  byInstrument: Partial<Record<Instrument, number>>
+  byTrail: Record<string, number>
+  done: number
+  partial: number
+  missed: number
+  extra: number
+  moodSum: number
+  moodCount: number
+  days: Record<string, true>
+}

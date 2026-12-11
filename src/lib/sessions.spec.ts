@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest'
+import { classifySession, missedToBackfill, moodDelta, statsDelta, statsKeys } from './sessions'
+import type { AgendaEvent, SessionRecord } from '@/types'
+
+const base = { plannedStart: 1, plannedEnd: 2, realStart: 1, realEnd: 2, trailCompleted: true, extra: false }
+function session(o: Partial<SessionRecord> = {}): SessionRecord {
+  return { id: 's', date: '2026-12-11', trailId: 'canto-essencial', instrument: 'canto', plannedStart: 0, plannedEnd: 0,
+    realStart: 0, realEnd: 0, status: 'done', minutes: 25, cardCount: 3, cardIds: [], mood: null, journalId: null, ...o }
+}
+function ev(id: string, start: Date): AgendaEvent {
+  return { id, calendarId: 'c', title: id, start, end: new Date(start.getTime() + 1800000), color: '#fff', trailId: 'x', extra: false, recurringEventId: null, editable: true }
+}
+
+describe('sessions', () => {
+  it('classifySession', () => {
+    expect(classifySession({ ...base, realStart: null, realEnd: null })).toBe('missed')
+    expect(classifySession({ ...base, trailCompleted: true })).toBe('done')
+    expect(classifySession({ ...base, trailCompleted: false })).toBe('partial')
+    expect(classifySession({ ...base, extra: true })).toBe('extra')
+  })
+  it('sessão que cruza a meia-noite conta no dia e mês do início', () => {
+    const s = session({ plannedStart: +new Date('2026-12-31T23:30:00'), date: '2026-12-31' })
+    expect(statsKeys(s)).toEqual(['2026-12', '2026'])
+    expect(statsDelta(s)['days.2026-12-31']).toBe(true)
+  })
+  it('statsDelta soma minutos por instrumento/trilha e omite days em missed', () => {
+    const d = statsDelta(session())
+    expect(d['minutes']).toBe(25)
+    expect(d['byInstrument.canto']).toBe(25)
+    expect(d['byTrail.canto-essencial']).toBe(25)
+    expect(d['done']).toBe(1)
+    expect(statsDelta(session({ status: 'missed' }))['days.2026-12-11']).toBeUndefined()
+  })
+  it('missedToBackfill ignora existentes, futuros e > 90 dias', () => {
+    const now = new Date('2026-12-11T12:00:00')
+    const out = missedToBackfill([
+      ev('exists', new Date('2026-12-10T10:00:00')),
+      ev('future', new Date('2026-12-12T10:00:00')),
+      ev('old', new Date(now.getTime() - 100 * 86400000)),
+      ev('ok', new Date('2026-12-09T10:00:00')),
+    ], new Set(['exists']), now)
+    expect(out).toHaveLength(1)
+    expect(out[0]!.id).toBe('ok')
+    expect(out[0]!.status).toBe('missed')
+  })
+  it('moodDelta: novo, troca e remoção', () => {
+    expect(moodDelta(null, 4)).toEqual({ moodSum: 4, moodCount: 1 })
+    expect(moodDelta(4, 2)).toEqual({ moodSum: -2, moodCount: 0 })
+    expect(moodDelta(4, null)).toEqual({ moodSum: -4, moodCount: -1 })
+  })
+})
