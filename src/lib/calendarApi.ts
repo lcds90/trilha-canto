@@ -1,0 +1,286 @@
+import type { AgendaEvent, CalendarInfo } from '@/types'
+import { CalendarAuthError } from '@/lib/googleAuth'
+
+const BASE = 'https://www.googleapis.com/calendar/v3'
+const TRAIL_CALENDAR_NAME = 'Trilha Musical'
+const DEFAULT_COLOR = '#8b5cf6'
+
+/** Falha de rede (fetch rejeitado): a agenda cai para o cache offline. */
+export class CalendarOfflineError extends Error {
+  constructor(message = 'Sem conexão com o Google Agenda') {
+    super(message)
+    this.name = 'CalendarOfflineError'
+  }
+}
+
+/** Resposta HTTP de erro que não é 401 (403, 404, 5xx...). */
+export class CalendarApiError extends Error {
+  status: number
+  constructor(status: number, message?: string) {
+    super(message ?? `Google Agenda respondeu ${status}`)
+    this.name = 'CalendarApiError'
+    this.status = status
+  }
+}
+
+export interface SlotInput {
+  trailId: string | null
+  title: string
+  start: Date
+  end: Date
+  rrule?: string
+  extra?: boolean
+}
+
+export interface SlotPatch {
+  start?: Date
+  end?: Date
+  trailId?: string | null
+  title?: string
+  rrule?: string | null
+}
+
+export type SlotScope = 'one' | 'following'
+
+interface RawEvent {
+  id: string
+  summary?: string
+  start?: { dateTime?: string; date?: string }
+  end?: { dateTime?: string; date?: string }
+  recurringEventId?: string
+  recurrence?: string[]
+  extendedProperties?: { private?: Record<string, string> }
+}
+
+/** Monta o corpo do evento enviado ao Google. */
+export function toGoogleEvent(input: SlotInput): Record<string, unknown> {
+  const priv: Record<string, string> = { app: 'trilha' }
+  if (input.trailId) priv.trailId = input.trailId
+  if (input.extra) priv.kind = 'extra'
+  const body: Record<string, unknown> = {
+    summary: input.title,
+    start: { dateTime: input.start.toISOString() },
+    end: { dateTime: input.end.toISOString() },
+    extendedProperties: { private: priv },
+    reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] },
+  }
+  if (input.rrule) {
+    body.recurrence = [input.rrule.startsWith('RRULE:') ? input.rrule : `RRULE:${input.rrule}`]
+  }
+  return body
+}
+
+function parseDate(p?: { dateTime?: string; date?: string }): Date {
+  if (p?.dateTime) return new Date(p.dateTime)
+  if (p?.date) {
+    const [y, m, d] = p.date.split('-').map(Number)
+    return new Date(y!, (m ?? 1) - 1, d ?? 1)
+  }
+  return new Date(NaN)
+}
+
+export function fromGoogleEvent(
+  raw: RawEvent,
+  calendarId: string,
+  color: string,
+  trailCalendarId: string,
+): AgendaEvent {
+  const priv = raw.extendedProperties?.private ?? {}
+  const allDay = !!raw.start?.date
+  return {
+    id: raw.id,
+    calendarId,
+    title: raw.summary ?? '',
+    start: parseDate(raw.start),
+    end: parseDate(raw.end),
+    color,
+    trailId: priv.trailId ?? null,
+    extra: priv.kind === 'extra',
+    recurringEventId: raw.recurringEventId ?? null,
+    editable: calendarId === trailCalendarId && !allDay,
+  }
+}
+
+function untilStamp(d: Date): string {
+  return d
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')
+}
+
+/** Remove UNTIL/COUNT de uma linha `RRULE:...`. */
+function cleanRule(line: string): string {
+  const parts = line
+    .replace(/^RRULE:/, '')
+    .split(';')
+    .filter((p) => p && !/^(UNTIL|COUNT)=/.test(p))
+  return `RRULE:${parts.join(';')}`
+}
+
+export function createCalendarApi(getToken: () => Promise<string>, fetchFn: typeof fetch = fetch) {
+  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const token = await getToken()
+    const headers: Record<string, string> = { Authorization: `Bearer ${token}` }
+    const init: RequestInit = { method, headers }
+    if (body !== undefined) {
+      headers['Content-Type'] = 'application/json'
+      init.body = JSON.stringify(body)
+    }
+    let res: Response
+    try {
+      res = await fetchFn(`${BASE}${path}`, init)
+    } catch {
+      throw new CalendarOfflineError()
+    }
+    if (res.status === 401) throw new CalendarAuthError('Token do Google Agenda recusado')
+    if (!res.ok) throw new CalendarApiError(res.status)
+    if (res.status === 204) return undefined as T
+    const text = await res.text()
+    return (text ? JSON.parse(text) : undefined) as T
+  }
+
+  async function listCalendars(): Promise<CalendarInfo[]> {
+    const out: CalendarInfo[] = []
+    let pageToken: string | undefined
+    do {
+      const q = pageToken ? `?pageToken=${encodeURIComponent(pageToken)}` : ''
+      const data = await call<{
+        items?: {
+          id: string
+          summary?: string
+          summaryOverride?: string
+          backgroundColor?: string
+          primary?: boolean
+        }[]
+        nextPageToken?: string
+      }>('GET', `/users/me/calendarList${q}`)
+      for (const c of data.items ?? []) {
+        const summary = c.summaryOverride ?? c.summary ?? ''
+        out.push({
+          id: c.id,
+          summary,
+          color: c.backgroundColor ?? DEFAULT_COLOR,
+          primary: !!c.primary,
+          isTrail: summary === TRAIL_CALENDAR_NAME,
+        })
+      }
+      pageToken = data.nextPageToken
+    } while (pageToken)
+    return out
+  }
+
+  async function ensureTrailCalendar(knownId: string | null): Promise<string> {
+    if (knownId) {
+      const list = await listCalendars()
+      if (list.some((c) => c.id === knownId)) return knownId
+    }
+    const created = await call<{ id: string }>('POST', '/calendars', {
+      summary: TRAIL_CALENDAR_NAME,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    })
+    return created.id
+  }
+
+  async function listEvents(
+    calendarId: string,
+    timeMin: Date,
+    timeMax: Date,
+    trailCalendarId: string,
+    color = DEFAULT_COLOR,
+  ): Promise<AgendaEvent[]> {
+    const out: AgendaEvent[] = []
+    let pageToken: string | undefined
+    do {
+      const params = new URLSearchParams({
+        singleEvents: 'true',
+        orderBy: 'startTime',
+        timeMin: timeMin.toISOString(),
+        timeMax: timeMax.toISOString(),
+      })
+      if (pageToken) params.set('pageToken', pageToken)
+      const data = await call<{ items?: RawEvent[]; nextPageToken?: string }>(
+        'GET',
+        `/calendars/${encodeURIComponent(calendarId)}/events?${params}`,
+      )
+      for (const raw of data.items ?? []) {
+        out.push(fromGoogleEvent(raw, calendarId, color, trailCalendarId))
+      }
+      pageToken = data.nextPageToken
+    } while (pageToken)
+    return out
+  }
+
+  async function createSlot(calendarId: string, input: SlotInput): Promise<AgendaEvent> {
+    const raw = await call<RawEvent>(
+      'POST',
+      `/calendars/${encodeURIComponent(calendarId)}/events`,
+      toGoogleEvent(input),
+    )
+    return fromGoogleEvent(raw, calendarId, DEFAULT_COLOR, calendarId)
+  }
+
+  const evPath = (calendarId: string, id: string) =>
+    `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}`
+
+  /** Encerra a série mestre antes da ocorrência; devolve a regra antiga (sem UNTIL/COUNT). */
+  async function truncateMaster(calendarId: string, ev: AgendaEvent): Promise<string | null> {
+    const masterId = ev.recurringEventId!
+    const master = await call<RawEvent>('GET', evPath(calendarId, masterId))
+    const lines = master.recurrence ?? []
+    const idx = lines.findIndex((l) => l.startsWith('RRULE:'))
+    if (idx < 0) return null
+    const cleaned = cleanRule(lines[idx]!)
+    const next = [...lines]
+    next[idx] = `${cleaned};UNTIL=${untilStamp(new Date(ev.start.getTime() - 1000))}`
+    await call('PATCH', evPath(calendarId, masterId), { recurrence: next })
+    return cleaned
+  }
+
+  async function updateSlot(
+    calendarId: string,
+    ev: AgendaEvent,
+    patch: SlotPatch,
+    scope: SlotScope,
+  ): Promise<void> {
+    const following = scope === 'following' && !!ev.recurringEventId
+    if (!following) {
+      const body: Record<string, unknown> = {}
+      if (patch.title !== undefined) body.summary = patch.title
+      if (patch.start) body.start = { dateTime: patch.start.toISOString() }
+      if (patch.end) body.end = { dateTime: patch.end.toISOString() }
+      if (patch.trailId !== undefined) {
+        // null limpa a propriedade na API de eventos
+        body.extendedProperties = { private: { trailId: patch.trailId } }
+      }
+      await call('PATCH', evPath(calendarId, ev.id), body)
+      return
+    }
+    const oldRule = await truncateMaster(calendarId, ev)
+    const rrule = patch.rrule !== undefined ? patch.rrule : oldRule
+    const start = patch.start ?? ev.start
+    const end = patch.end ?? new Date(start.getTime() + (ev.end.getTime() - ev.start.getTime()))
+    const trailId = patch.trailId !== undefined ? patch.trailId : ev.trailId
+    await call(
+      'POST',
+      `/calendars/${encodeURIComponent(calendarId)}/events`,
+      toGoogleEvent({
+        trailId,
+        title: patch.title ?? ev.title,
+        start,
+        end,
+        rrule: rrule ?? undefined,
+        extra: ev.extra,
+      }),
+    )
+  }
+
+  async function deleteSlot(calendarId: string, ev: AgendaEvent, scope: SlotScope): Promise<void> {
+    if (scope === 'following' && ev.recurringEventId) {
+      await truncateMaster(calendarId, ev)
+      return
+    }
+    await call('DELETE', evPath(calendarId, ev.id))
+  }
+
+  return { listCalendars, ensureTrailCalendar, listEvents, createSlot, updateSlot, deleteSlot }
+}

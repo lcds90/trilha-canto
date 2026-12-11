@@ -1,0 +1,168 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { describe, it, expect } from 'vitest'
+import {
+  createCalendarApi,
+  toGoogleEvent,
+  fromGoogleEvent,
+  CalendarOfflineError,
+  CalendarApiError,
+} from './calendarApi'
+import { CalendarAuthError } from './googleAuth'
+import type { AgendaEvent } from '@/types'
+
+type Call = {
+  url: string
+  method: string
+  body: Record<string, any>
+  headers: Record<string, string>
+}
+
+function fake(responses: (Response | Error | object)[]) {
+  const calls: Call[] = []
+  const fn = (async (url: string, init: RequestInit = {}) => {
+    calls.push({
+      url,
+      method: init.method ?? 'GET',
+      body: init.body ? JSON.parse(init.body as string) : undefined,
+      headers: init.headers as Record<string, string>,
+    })
+    const r = responses.shift()
+    if (r instanceof Error) throw r
+    if (r instanceof Response) return r
+    return new Response(JSON.stringify(r ?? {}), { status: 200 })
+  }) as unknown as typeof fetch
+  return { calls, fn }
+}
+
+const api = (f: typeof fetch) => createCalendarApi(async () => 'tok', f)
+
+describe('calendarApi', () => {
+  it('toGoogleEvent gera propriedades, lembrete e recorrência', () => {
+    const g = toGoogleEvent({
+      trailId: 'canto-essencial',
+      title: 'Canto',
+      start: new Date('2026-12-14T10:00:00Z'),
+      end: new Date('2026-12-14T11:00:00Z'),
+      rrule: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+    }) as any
+    expect(g.extendedProperties.private).toEqual({ app: 'trilha', trailId: 'canto-essencial' })
+    expect(g.reminders).toEqual({
+      useDefault: false,
+      overrides: [{ method: 'popup', minutes: 10 }],
+    })
+    expect(g.recurrence).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR'])
+  })
+
+  it('fromGoogleEvent: sem propriedades e dia inteiro', () => {
+    const e = fromGoogleEvent(
+      { id: 'a', start: { date: '2026-12-16' }, end: { date: '2026-12-17' } },
+      'trail',
+      '#fff',
+      'trail',
+    )
+    expect(e.trailId).toBeNull()
+    expect(e.editable).toBe(false)
+    expect(e.start).toEqual(new Date(2026, 11, 16))
+    const x = fromGoogleEvent(
+      {
+        id: 'b',
+        start: { dateTime: '2026-12-16T10:00:00Z' },
+        end: { dateTime: '2026-12-16T11:00:00Z' },
+        extendedProperties: { private: { kind: 'extra' } },
+      },
+      'trail',
+      '#fff',
+      'trail',
+    )
+    expect(x.extra).toBe(true)
+    expect(x.editable).toBe(true)
+  })
+
+  it('updateSlot following: PATCH no mestre com UNTIL e POST do novo', async () => {
+    const f = fake([
+      {
+        id: 'm',
+        recurrence: ['RRULE:FREQ=WEEKLY;COUNT=10;BYDAY=MO,WE', 'EXDATE:20261201T100000Z'],
+      },
+      {},
+      { id: 'n' },
+    ])
+    const ev: AgendaEvent = {
+      id: 'm_20261216T100000Z',
+      calendarId: 'c',
+      title: 'Canto',
+      start: new Date('2026-12-16T10:00:00Z'),
+      end: new Date('2026-12-16T11:00:00Z'),
+      color: '#fff',
+      trailId: 't',
+      extra: false,
+      recurringEventId: 'm',
+      editable: true,
+    }
+    await api(f.fn).updateSlot('c', ev, { title: 'Novo' }, 'following')
+    const writes = f.calls.filter((c) => c.method !== 'GET')
+    expect(writes).toHaveLength(2)
+    expect(writes[0]!.method).toBe('PATCH')
+    expect(writes[0]!.headers['Content-Type']).toBe('application/json')
+    expect(writes[0]!.headers.Authorization).toBe('Bearer tok')
+    expect(writes[0]!.body.recurrence).toEqual([
+      'RRULE:FREQ=WEEKLY;BYDAY=MO,WE;UNTIL=20261216T095959Z',
+      'EXDATE:20261201T100000Z',
+    ])
+    expect(writes[1]!.method).toBe('POST')
+    expect(writes[1]!.body.start.dateTime).toBe('2026-12-16T10:00:00.000Z')
+    expect(writes[1]!.body.recurrence).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=MO,WE'])
+    expect(writes[1]!.body.summary).toBe('Novo')
+  })
+
+  it('401 vira CalendarAuthError; rede vira CalendarOfflineError; 500 vira CalendarApiError', async () => {
+    await expect(
+      api(fake([new Response('', { status: 401 })]).fn).listCalendars(),
+    ).rejects.toBeInstanceOf(CalendarAuthError)
+    await expect(api(fake([new TypeError('x')]).fn).listCalendars()).rejects.toBeInstanceOf(
+      CalendarOfflineError,
+    )
+    await expect(
+      api(fake([new Response('', { status: 500 })]).fn).listCalendars(),
+    ).rejects.toMatchObject({ status: 500 })
+    expect(new CalendarApiError(404).status).toBe(404)
+  })
+
+  it('ensureTrailCalendar cria quando o id conhecido não está na lista', async () => {
+    const f = fake([{ items: [{ id: 'outro', summary: 'x' }] }, { id: 'novo' }])
+    expect(await api(f.fn).ensureTrailCalendar('x')).toBe('novo')
+    expect(f.calls[1]!.method).toBe('POST')
+    expect(f.calls[1]!.body.summary).toBe('Trilha Musical')
+  })
+
+  it('listEvents segue nextPageToken mantendo os parâmetros', async () => {
+    const f = fake([
+      {
+        items: [
+          {
+            id: '1',
+            start: { dateTime: '2026-12-16T10:00:00Z' },
+            end: { dateTime: '2026-12-16T11:00:00Z' },
+          },
+        ],
+        nextPageToken: 'p2',
+      },
+      {
+        items: [
+          {
+            id: '2',
+            start: { dateTime: '2026-12-17T10:00:00Z' },
+            end: { dateTime: '2026-12-17T11:00:00Z' },
+          },
+        ],
+      },
+    ])
+    const r = await api(f.fn).listEvents('c', new Date('2026-12-10'), new Date('2026-12-20'), 'c')
+    expect(r.map((e) => e.id)).toEqual(['1', '2'])
+    for (const c of f.calls) {
+      expect(c.url).toContain('singleEvents=true')
+      expect(c.url).toContain('orderBy=startTime')
+    }
+    expect(f.calls[1]!.url).toContain('pageToken=p2')
+  })
+})
