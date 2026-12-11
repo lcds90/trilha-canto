@@ -12,7 +12,7 @@ const cal = vi.hoisted(() => ({
   events: [] as AgendaEvent[],
   createSlot: vi.fn(),
   moveSlot: vi.fn(async (..._a: unknown[]) => {}),
-  listTrailEventsBetween: vi.fn(async (..._a: unknown[]): Promise<AgendaEvent[]> => []),
+  listTrailEventsBetween: vi.fn(async (..._a: unknown[]): Promise<AgendaEvent[] | null> => []),
 }))
 vi.mock('./calendar', () => ({ useCalendarStore: () => cal }))
 
@@ -199,17 +199,110 @@ describe('sessions store', () => {
     expect(fakeDb.list('users/u1/journal')).toHaveLength(0)
   })
 
-  it('loadJournal pagina de 50 em 50, por data desc', async () => {
+  it('loadJournal devolve uma página de 50 por data desc com cursor', async () => {
     const s = useSessionsStore()
     for (let i = 0; i < 120; i++) {
-      await s.saveJournal({ sessionId: null, text: `n${i}`, mood: null, id: `j${String(i).padStart(3, '0')}` })
-      const d = fakeDb.get(`users/u1/journal/j${String(i).padStart(3, '0')}`)!
-      d.date = `2026-${String(1 + (i % 12)).padStart(2, '0')}-10`
+      const id = `j${String(i).padStart(3, '0')}`
+      await s.saveJournal({ sessionId: null, text: `n${i}`, mood: null, id })
+      fakeDb.get(`users/u1/journal/${id}`)!.date = `2026-${String(1 + (i % 12)).padStart(2, '0')}-10`
     }
-    const all = await s.loadJournal()
-    expect(all).toHaveLength(120)
-    const dates = all.map((e) => e.date)
+    const p1 = await s.loadJournal()
+    expect(p1.items).toHaveLength(50)
+    expect(p1.next).not.toBeNull()
+    const p2 = await s.loadJournal(p1.next)
+    const p3 = await s.loadJournal(p2.next)
+    expect(p3.items).toHaveLength(20)
+    expect(p3.next).toBeNull()
+    const dates = [...p1.items, ...p2.items, ...p3.items].map((e) => e.date)
+    expect(new Set([...p1.items, ...p2.items, ...p3.items].map((e) => e.id)).size).toBe(120)
     expect(dates).toEqual([...dates].sort().reverse())
+  })
+
+  it('backfill sem leitura do Google (null) não move a chave de última abertura', async () => {
+    cal.listTrailEventsBetween.mockResolvedValue(null)
+    localStorage.setItem(LAST_OPEN_KEY, '12345')
+    expect(await useSessionsStore().backfillMissed()).toBe(0)
+    expect(localStorage.getItem(LAST_OPEN_KEY)).toBe('12345')
+  })
+
+  it('sessão real promove a perdida: missed -1, done +1, minutos uma vez; novo finish não muda nada', async () => {
+    cal.listTrailEventsBetween.mockResolvedValue([ev('e1')])
+    localStorage.setItem(LAST_OPEN_KEY, String(new Date(2026, 11, 1).getTime()))
+    const s = useSessionsStore()
+    await s.backfillMissed()
+    expect(stats('2026-12')).toMatchObject({ missed: 1 })
+    await s.saveJournal({ sessionId: 'e1', text: 'a', mood: 4 })
+    s.start(ev('e1'))
+    vi.setSystemTime(new Date(NOW.getTime() + 30 * 60000))
+    const rec = await s.finish('completed')
+    expect(rec).toMatchObject({ status: 'done', minutes: 30, mood: 4 })
+    expect(rec?.journalId).toBeTruthy()
+    for (const k of ['2026-12', '2026']) {
+      expect(stats(k)).toMatchObject({ missed: 0, done: 1, minutes: 30, byTrail: { t1: 30 }, byInstrument: { canto: 30 }, days: { '2026-12-11': true } })
+    }
+    s.active = { eventId: 'e1', trailId: 't1', plannedStart: start.getTime(), plannedEnd: end.getTime(), realStart: NOW.getTime(), extra: false }
+    await s.finish('manual')
+    expect(stats('2026-12')).toMatchObject({ missed: 0, done: 1, minutes: 30 })
+    expect(fakeDb.list('users/u1/sessions')).toHaveLength(1)
+  })
+
+  it('finish que falha guarda o fim real e o motivo; o retry reusa', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    vi.setSystemTime(new Date(NOW.getTime() + 30 * 60000))
+    const fs = await import('firebase/firestore')
+    const spy = vi.spyOn(fs, 'runTransaction').mockRejectedValueOnce(new Error('rede'))
+    await expect(s.finish('completed')).rejects.toThrow('rede')
+    expect(JSON.parse(localStorage.getItem(ACTIVE_KEY)!).finishing).toMatchObject({ reason: 'completed' })
+    spy.mockRestore()
+    vi.setSystemTime(new Date(NOW.getTime() + 300 * 60000))
+    const rec = await s.finish('manual')
+    expect(rec).toMatchObject({ minutes: 30, status: 'done' })
+  })
+
+  it('uma anotação por sessão: salvar com outro id atualiza a existente', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    await s.finish('manual')
+    const a = await s.saveJournal({ sessionId: 'e1', text: 'a', mood: 4 })
+    const b = await s.saveJournal({ sessionId: 'e1', text: 'b', mood: 2, id: 'outro' })
+    expect(b.id).toBe(a.id)
+    expect(fakeDb.list('users/u1/journal')).toHaveLength(1)
+    expect(stats('2026-12')).toMatchObject({ moodSum: 2, moodCount: 1 })
+  })
+
+  it('mover/apagar entrada que não é a dona da sessão não mexe no humor da sessão', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    await s.finish('manual')
+    const owner = await s.saveJournal({ sessionId: 'e1', text: 'a', mood: 4 })
+    // entrada órfã apontando para e1 sem ser a dona
+    fakeDb.store.set('users/u1/journal/orf', { id: 'orf', sessionId: 'e1', trailId: null, instrument: null, date: '2026-12-11', text: 'x', mood: 1, createdAt: 1, updatedAt: 1 })
+    await s.deleteJournal('orf')
+    expect(fakeDb.get('users/u1/sessions/e1')).toMatchObject({ journalId: owner.id, mood: 4 })
+    expect(stats('2026-12')).toMatchObject({ moodSum: 4, moodCount: 1 })
+    // mover a entrada órfã para outra sessão não reverte a de e1
+    fakeDb.store.set('users/u1/journal/orf2', { id: 'orf2', sessionId: 'e1', trailId: null, instrument: null, date: '2026-12-11', text: 'x', mood: 1, createdAt: 1, updatedAt: 1 })
+    await s.saveJournal({ sessionId: null, text: 'x', mood: null, id: 'orf2' })
+    expect(fakeDb.get('users/u1/sessions/e1')).toMatchObject({ journalId: owner.id, mood: 4 })
+    expect(stats('2026-12')).toMatchObject({ moodSum: 4, moodCount: 1 })
+  })
+
+  it('sessão já existente não ajusta o fim do evento extra; sem usuário não abre pendingJournal', async () => {
+    const e = ev('x1', start, end, true)
+    cal.events = [e]
+    const s = useSessionsStore()
+    s.start(e)
+    await s.finish('manual')
+    cal.moveSlot.mockClear()
+    s.start(e)
+    await s.finish('manual')
+    expect(cal.moveSlot).not.toHaveBeenCalled()
+    fbAuth.currentUser = null
+    s.pendingJournal = null
+    s.start(ev('e9'))
+    await s.finish('manual')
+    expect(s.pendingJournal).toBeNull()
   })
 
   it('sessionsForRange filtra por data', async () => {

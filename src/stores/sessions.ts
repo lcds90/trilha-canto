@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { Firestore, Query, QueryDocumentSnapshot, QuerySnapshot, Transaction } from 'firebase/firestore'
+import type { Firestore, Query, QuerySnapshot, Transaction } from 'firebase/firestore'
 import type { AgendaEvent, JournalEntry, SessionRecord, Trail } from '@/types'
 import { classifySession, missedToBackfill, moodDelta, statsDelta, statsKeys } from '@/lib/sessions'
 import { estimateMinutes } from '@/lib/schedule'
@@ -21,6 +21,8 @@ export interface ActiveSession {
   plannedEnd: number
   realStart: number
   extra: boolean
+  /** Fim real e motivo, gravados antes da escrita para um retry não perder o horário. */
+  finishing?: { realEnd: number; reason: FinishReason }
 }
 
 export type FinishReason = 'completed' | 'timeEnded' | 'manual'
@@ -108,18 +110,29 @@ export const useSessionsStore = defineStore('sessions', () => {
     })
   }
 
-  /** Grava sessão + totais (mês e ano) numa transação; se a sessão já existe, não escreve nada. */
-  async function writeSession(f: Fs, rec: SessionRecord): Promise<SessionRecord> {
+  /**
+   * Grava sessão + totais (mês e ano) numa transação. Se a sessão já existe, não escreve nada,
+   * exceto promover uma "perdida" (backfill) para a sessão real: troca o registro, preserva
+   * `journalId`/`mood` e ajusta os totais (missed -1, novo status +1, minutos etc.).
+   */
+  async function writeSession(f: Fs, rec: SessionRecord): Promise<{ rec: SessionRecord; written: boolean }> {
     const { doc, runTransaction, increment } = f.fs
     const sRef = doc(f.db, 'users', f.uid, 'sessions', rec.id)
     const [month, year] = statsKeys(rec)
-    const nested = nestStatsDelta(statsDelta(rec), increment)
     return runTransaction(f.db, async (tx: Transaction) => {
       const snap = await tx.get(sRef)
-      if (snap.exists()) return snap.data() as SessionRecord
-      tx.set(sRef, rec)
+      let next = rec
+      let delta = statsDelta(rec)
+      if (snap.exists()) {
+        const stored = snap.data() as SessionRecord
+        if (stored.status !== 'missed' || rec.status === 'missed') return { rec: stored, written: false }
+        next = { ...rec, journalId: stored.journalId, mood: stored.mood }
+        delta = { ...delta, missed: -1 }
+      }
+      tx.set(sRef, next)
+      const nested = nestStatsDelta(delta, increment)
       for (const k of [month, year]) tx.set(doc(f.db, 'users', f.uid, 'stats', k), nested, { merge: true })
-      return rec
+      return { rec: next, written: true }
     })
   }
 
@@ -132,7 +145,9 @@ export const useSessionsStore = defineStore('sessions', () => {
   async function finish(reason: FinishReason): Promise<SessionRecord | null> {
     const a = active.value
     if (!a) return null
-    const realEnd = Date.now()
+    const fin = a.finishing ?? { realEnd: Date.now(), reason }
+    if (!a.finishing) setActive({ ...a, finishing: fin })
+    const realEnd = fin.realEnd
     const trail = useTrailsStore().trails.find((t) => t.id === a.trailId)
     const cardIds = completedCardIds(a.trailId)
     const rec: SessionRecord = {
@@ -146,7 +161,7 @@ export const useSessionsStore = defineStore('sessions', () => {
       realEnd,
       status: classifySession({
         plannedStart: a.plannedStart, plannedEnd: a.plannedEnd, realStart: a.realStart, realEnd,
-        trailCompleted: reason === 'completed', extra: a.extra,
+        trailCompleted: fin.reason === 'completed', extra: a.extra,
       }),
       minutes: Math.max(0, Math.round((realEnd - a.realStart) / 60000)),
       cardCount: cardIds.length,
@@ -155,11 +170,13 @@ export const useSessionsStore = defineStore('sessions', () => {
       journalId: null,
     }
     const f = await getFs()
-    let saved = rec
-    if (f) saved = await writeSession(f, rec)
-    else console.warn('Sessão não gravada: sem usuário autenticado')
+    if (!f) {
+      console.warn('Sessão não gravada: sem usuário autenticado')
+      return rec
+    }
+    const { rec: saved, written } = await writeSession(f, rec)
 
-    if (a.extra) {
+    if (a.extra && written) {
       const cal = useCalendarStore()
       const ev = cal.events.find((e) => e.id === a.eventId)
       if (ev) {
@@ -193,6 +210,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     if (last === null) { markOpen(); return 0 }
     const from = new Date(Math.max(last, now.getTime() - BACKFILL_DAYS * DAY_MS))
     const events = await useCalendarStore().listTrailEventsBetween(from, now)
+    if (events === null) return 0
     const running = active.value?.eventId
     const { collection, query, where, getDocs } = f.fs
     const snap = await getDocs(
@@ -203,8 +221,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     const missed = missedToBackfill(events, existing, now)
     let written = 0
     for (const rec of missed) {
-      const stored = await writeSession(f, rec)
-      if (stored === rec) written++
+      if ((await writeSession(f, rec)).written) written++
     }
     markOpen()
     return written
@@ -238,16 +255,17 @@ export const useSessionsStore = defineStore('sessions', () => {
     const f = await getFs()
     if (!f) throw new Error('Entre na sua conta para salvar o diário')
     const { doc, runTransaction } = f.fs
-    const id = input.id ?? crypto.randomUUID()
-    const jRef = doc(f.db, 'users', f.uid, 'journal', id)
     const sessRef = (sid: string) => doc(f.db, 'users', f.uid, 'sessions', sid)
     const entry = await runTransaction(f.db, async (tx: Transaction) => {
+      const sSnap = input.sessionId ? await tx.get(sessRef(input.sessionId)) : null
+      const sess = sSnap?.exists() ? (sSnap.data() as SessionRecord) : null
+      // uma anotação por sessão: se a sessão já tem dona, atualiza a existente
+      const id = sess?.journalId ?? input.id ?? crypto.randomUUID()
+      const jRef = doc(f.db, 'users', f.uid, 'journal', id)
       const jSnap = await tx.get(jRef)
       const prev = jSnap.exists() ? (jSnap.data() as JournalEntry) : null
-      const sSnap = input.sessionId ? await tx.get(sessRef(input.sessionId)) : null
       const oldId = prev?.sessionId && prev.sessionId !== input.sessionId ? prev.sessionId : null
       const oldSnap = oldId ? await tx.get(sessRef(oldId)) : null
-      const sess = sSnap?.exists() ? (sSnap.data() as SessionRecord) : null
       const e = entryFrom(id, input, sess, prev, Date.now())
       tx.set(jRef, e)
       if (sess && input.sessionId) {
@@ -256,8 +274,10 @@ export const useSessionsStore = defineStore('sessions', () => {
       }
       if (oldId && oldSnap?.exists()) {
         const old = oldSnap.data() as SessionRecord
-        applyMood(f, tx, old, null)
-        tx.set(sessRef(oldId), { journalId: null, mood: null }, { merge: true })
+        if (old.journalId === id) {
+          applyMood(f, tx, old, null)
+          tx.set(sessRef(oldId), { journalId: null, mood: null }, { merge: true })
+        }
       }
       return e
     })
@@ -279,30 +299,29 @@ export const useSessionsStore = defineStore('sessions', () => {
       tx.delete(jRef)
       if (sRef && sSnap?.exists()) {
         const s = sSnap.data() as SessionRecord
-        applyMood(f, tx, s, null)
-        tx.set(sRef, { journalId: null, mood: null }, { merge: true })
+        if (s.journalId === entry.id) {
+          applyMood(f, tx, s, null)
+          tx.set(sRef, { journalId: null, mood: null }, { merge: true })
+        }
       }
       return entry
     })
   }
 
-  async function loadJournal(): Promise<JournalEntry[]> {
+  /** Uma página (50) do diário por data desc; `next` é o id do último item (null = acabou). */
+  async function loadJournal(cursor: string | null = null): Promise<{ items: JournalEntry[]; next: string | null }> {
     const f = await getFs()
-    if (!f) return []
-    const { collection, query, orderBy, limit, startAfter, getDocs } = f.fs
+    if (!f) return { items: [], next: null }
+    const { doc, getDoc, collection, query, orderBy, limit, startAfter, getDocs } = f.fs
     const coll = collection(f.db, 'users', f.uid, 'journal')
-    const out: JournalEntry[] = []
-    let cursor: QueryDocumentSnapshot | null = null
-    for (;;) {
-      const q: Query = cursor
-        ? query(coll, orderBy('date', 'desc'), startAfter(cursor), limit(JOURNAL_PAGE))
-        : query(coll, orderBy('date', 'desc'), limit(JOURNAL_PAGE))
-      const snap: QuerySnapshot = await getDocs(q)
-      out.push(...snap.docs.map((d) => d.data() as JournalEntry))
-      if (snap.docs.length < JOURNAL_PAGE) break
-      cursor = snap.docs[snap.docs.length - 1]!
-    }
-    return out
+    const after = cursor ? await getDoc(doc(f.db, 'users', f.uid, 'journal', cursor)) : null
+    const q: Query = after?.exists()
+      ? query(coll, orderBy('date', 'desc'), startAfter(after), limit(JOURNAL_PAGE + 1))
+      : query(coll, orderBy('date', 'desc'), limit(JOURNAL_PAGE + 1))
+    const snap: QuerySnapshot = await getDocs(q)
+    const items = snap.docs.slice(0, JOURNAL_PAGE).map((d) => d.data() as JournalEntry)
+    const more = snap.docs.length > JOURNAL_PAGE
+    return { items, next: more ? items[items.length - 1]!.id : null }
   }
 
   async function sessionsForRange(from: string, to: string): Promise<SessionRecord[]> {

@@ -188,10 +188,10 @@ describe('calendar store', () => {
     expect(store.events.some((e) => e.id.startsWith('tmp-'))).toBe(false)
   })
 
-  it('listTrailEventsBetween sem agenda da trilha devolve []', async () => {
+  it('listTrailEventsBetween sem agenda da trilha devolve null', async () => {
     const { store, api } = setup()
     store.trailCalendarId = null
-    expect(await store.listTrailEventsBetween(T, T)).toEqual([])
+    expect(await store.listTrailEventsBetween(T, T)).toBeNull()
     expect(api.listEvents).not.toHaveBeenCalled()
   })
 })

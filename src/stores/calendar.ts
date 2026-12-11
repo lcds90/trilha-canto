@@ -293,11 +293,16 @@ export const useCalendarStore = defineStore('calendar', () => {
     return real
   }
 
-  /** Eventos da agenda da trilha num intervalo arbitrário (sem cache; para o backfill). */
-  async function listTrailEventsBetween(from: Date, to: Date): Promise<AgendaEvent[]> {
+  /** Eventos da agenda da trilha num intervalo arbitrário (sem cache; para o backfill). `null` = não deu para ler. */
+  async function listTrailEventsBetween(from: Date, to: Date): Promise<AgendaEvent[] | null> {
     const cid = trailCalendarId.value
-    if (!cid || tokenState.value !== 'connected') return []
-    return withRetry(() => getDeps().api.listEvents(cid, from, to, cid))
+    if (!cid || tokenState.value !== 'connected') return null
+    try {
+      return await withRetry(() => getDeps().api.listEvents(cid, from, to, cid))
+    } catch (err) {
+      console.error('Falha ao ler a agenda para o backfill', err)
+      return null
+    }
   }
 
   async function moveSlot(ev: AgendaEvent, start: Date, end: Date, scope: SlotScope): Promise<void> {
