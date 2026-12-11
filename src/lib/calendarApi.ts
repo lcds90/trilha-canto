@@ -222,17 +222,41 @@ export function createCalendarApi(getToken: () => Promise<string>, fetchFn: type
   const evPath = (calendarId: string, id: string) =>
     `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}`
 
-  /** Encerra a série mestre antes da ocorrência; devolve a regra antiga (sem UNTIL/COUNT). */
-  async function truncateMaster(calendarId: string, ev: AgendaEvent): Promise<string | null> {
-    const masterId = ev.recurringEventId!
+  function oneBody(patch: SlotPatch): Record<string, unknown> {
+    const body: Record<string, unknown> = {}
+    if (patch.title !== undefined) body.summary = patch.title
+    if (patch.start) body.start = { dateTime: patch.start.toISOString() }
+    if (patch.end) body.end = { dateTime: patch.end.toISOString() }
+    if (patch.trailId !== undefined) {
+      // null limpa a propriedade na API de eventos
+      body.extendedProperties = { private: { trailId: patch.trailId } }
+    }
+    return body
+  }
+
+  type Plan =
+    | { kind: 'one' }
+    | { kind: 'whole'; masterId: string }
+    | { kind: 'split'; masterId: string; lines: string[]; idx: number }
+
+  /** Decide como aplicar "following": instância, série inteira ou corte por UNTIL. */
+  async function plan(calendarId: string, ev: AgendaEvent, scope: SlotScope): Promise<Plan> {
+    if (scope !== 'following' || !ev.recurringEventId) return { kind: 'one' }
+    const masterId = ev.recurringEventId
     const master = await call<RawEvent>('GET', evPath(calendarId, masterId))
     const lines = master.recurrence ?? []
     const idx = lines.findIndex((l) => l.startsWith('RRULE:'))
-    if (idx < 0) return null
-    const cleaned = cleanRule(lines[idx]!)
-    const next = [...lines]
-    next[idx] = `${cleaned};UNTIL=${untilStamp(new Date(ev.start.getTime() - 1000))}`
-    await call('PATCH', evPath(calendarId, masterId), { recurrence: next })
+    if (idx < 0) return { kind: 'one' }
+    if (ev.start.getTime() <= parseDate(master.start).getTime()) return { kind: 'whole', masterId }
+    return { kind: 'split', masterId, lines, idx }
+  }
+
+  /** Encerra a série mestre antes da ocorrência; devolve a regra antiga (sem UNTIL/COUNT). */
+  async function truncate(calendarId: string, ev: AgendaEvent, p: Plan & { kind: 'split' }) {
+    const cleaned = cleanRule(p.lines[p.idx]!)
+    const next = [...p.lines]
+    next[p.idx] = `${cleaned};UNTIL=${untilStamp(new Date(ev.start.getTime() - 1000))}`
+    await call('PATCH', evPath(calendarId, p.masterId), { recurrence: next })
     return cleaned
   }
 
@@ -242,20 +266,20 @@ export function createCalendarApi(getToken: () => Promise<string>, fetchFn: type
     patch: SlotPatch,
     scope: SlotScope,
   ): Promise<void> {
-    const following = scope === 'following' && !!ev.recurringEventId
-    if (!following) {
-      const body: Record<string, unknown> = {}
-      if (patch.title !== undefined) body.summary = patch.title
-      if (patch.start) body.start = { dateTime: patch.start.toISOString() }
-      if (patch.end) body.end = { dateTime: patch.end.toISOString() }
-      if (patch.trailId !== undefined) {
-        // null limpa a propriedade na API de eventos
-        body.extendedProperties = { private: { trailId: patch.trailId } }
-      }
-      await call('PATCH', evPath(calendarId, ev.id), body)
+    const p = await plan(calendarId, ev, scope)
+    if (p.kind === 'one') {
+      await call('PATCH', evPath(calendarId, ev.id), oneBody(patch))
       return
     }
-    const oldRule = await truncateMaster(calendarId, ev)
+    if (p.kind === 'whole') {
+      const body = oneBody(patch)
+      if (patch.rrule) {
+        body.recurrence = [patch.rrule.startsWith('RRULE:') ? patch.rrule : `RRULE:${patch.rrule}`]
+      }
+      await call('PATCH', evPath(calendarId, p.masterId), body)
+      return
+    }
+    const oldRule = await truncate(calendarId, ev, p)
     const rrule = patch.rrule !== undefined ? patch.rrule : oldRule
     const start = patch.start ?? ev.start
     const end = patch.end ?? new Date(start.getTime() + (ev.end.getTime() - ev.start.getTime()))
@@ -275,11 +299,10 @@ export function createCalendarApi(getToken: () => Promise<string>, fetchFn: type
   }
 
   async function deleteSlot(calendarId: string, ev: AgendaEvent, scope: SlotScope): Promise<void> {
-    if (scope === 'following' && ev.recurringEventId) {
-      await truncateMaster(calendarId, ev)
-      return
-    }
-    await call('DELETE', evPath(calendarId, ev.id))
+    const p = await plan(calendarId, ev, scope)
+    if (p.kind === 'one') await call('DELETE', evPath(calendarId, ev.id))
+    else if (p.kind === 'whole') await call('DELETE', evPath(calendarId, p.masterId))
+    else await truncate(calendarId, ev, p)
   }
 
   return { listCalendars, ensureTrailCalendar, listEvents, createSlot, updateSlot, deleteSlot }

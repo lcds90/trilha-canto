@@ -165,4 +165,71 @@ describe('calendarApi', () => {
     }
     expect(f.calls[1]!.url).toContain('pageToken=p2')
   })
+
+  describe('deleteSlot e bordas do following', () => {
+    const mk = (start: string): AgendaEvent => ({
+      id: 'm_x',
+      calendarId: 'c',
+      title: 'Canto',
+      start: new Date(start),
+      end: new Date(new Date(start).getTime() + 3600_000),
+      color: '#fff',
+      trailId: 't',
+      extra: false,
+      recurringEventId: 'm',
+      editable: true,
+    })
+    const master = (rec: string[]) => ({
+      id: 'm',
+      start: { dateTime: '2026-12-14T10:00:00Z' },
+      recurrence: rec,
+    })
+
+    it('one: DELETE na instância', async () => {
+      const f = fake([{}])
+      await api(f.fn).deleteSlot('c', mk('2026-12-16T10:00:00Z'), 'one')
+      expect(f.calls).toHaveLength(1)
+      expect(f.calls[0]!.method).toBe('DELETE')
+      expect(f.calls[0]!.url).toContain('/events/m_x')
+    })
+
+    it('following: GET do mestre e PATCH com UNTIL, sem POST nem DELETE', async () => {
+      const f = fake([master(['RRULE:FREQ=WEEKLY']), {}])
+      await api(f.fn).deleteSlot('c', mk('2026-12-16T10:00:00Z'), 'following')
+      expect(f.calls.map((c) => c.method)).toEqual(['GET', 'PATCH'])
+      expect(f.calls[1]!.body.recurrence).toEqual(['RRULE:FREQ=WEEKLY;UNTIL=20261216T095959Z'])
+    })
+
+    it('following na primeira ocorrência: update faz um PATCH no mestre', async () => {
+      const f = fake([master(['RRULE:FREQ=WEEKLY']), {}])
+      await api(f.fn).updateSlot(
+        'c',
+        mk('2026-12-14T10:00:00Z'),
+        { title: 'Novo', rrule: 'FREQ=DAILY' },
+        'following',
+      )
+      expect(f.calls.map((c) => c.method)).toEqual(['GET', 'PATCH'])
+      expect(f.calls[1]!.url).toContain('/events/m')
+      expect(f.calls[1]!.body.summary).toBe('Novo')
+      expect(f.calls[1]!.body.recurrence).toEqual(['RRULE:FREQ=DAILY'])
+    })
+
+    it('following na primeira ocorrência: delete apaga o mestre', async () => {
+      const f = fake([master(['RRULE:FREQ=WEEKLY']), {}])
+      await api(f.fn).deleteSlot('c', mk('2026-12-14T10:00:00Z'), 'following')
+      expect(f.calls.map((c) => c.method)).toEqual(['GET', 'DELETE'])
+      expect(f.calls[1]!.url.endsWith('/events/m')).toBe(true)
+    })
+
+    it('mestre sem RRULE: cai para a instância', async () => {
+      const f = fake([master(['EXDATE:20261201T100000Z']), {}])
+      await api(f.fn).updateSlot('c', mk('2026-12-16T10:00:00Z'), { title: 'X' }, 'following')
+      expect(f.calls.map((c) => c.method)).toEqual(['GET', 'PATCH'])
+      expect(f.calls[1]!.url).toContain('/events/m_x')
+      const g = fake([master([]), {}])
+      await api(g.fn).deleteSlot('c', mk('2026-12-16T10:00:00Z'), 'following')
+      expect(g.calls.map((c) => c.method)).toEqual(['GET', 'DELETE'])
+      expect(g.calls[1]!.url).toContain('/events/m_x')
+    })
+  })
 })
