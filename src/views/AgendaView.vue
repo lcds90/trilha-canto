@@ -1,16 +1,255 @@
 <script setup lang="ts">
-// Casca da tela; o conteúdo entra nas próximas tarefas da v5
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import {
+  addDays, addMonths, addWeeks, endOfWeek, format, isSameMonth, isSameYear, parseISO, startOfWeek, isValid,
+} from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import type { AgendaEvent, SessionRecord } from '@/types'
+import type { SlotScope } from '@/lib/calendarApi'
+import { useCalendarStore } from '@/stores/calendar'
+import { useSessionsStore } from '@/stores/sessions'
+import AgendaCalendar from '@/components/agenda/AgendaCalendar.vue'
+import SlotForm from '@/components/agenda/SlotForm.vue'
+import RecurrenceScopeDialog from '@/components/agenda/RecurrenceScopeDialog.vue'
+
+/** Aba Agenda: calendário animado com os horários de treino sincronizados com o Google Agenda. */
+type ViewKind = 'day' | 'week' | 'month'
+const route = useRoute()
+const calendar = useCalendarStore()
+const sessions = useSessionsStore()
+
+const view = ref<ViewKind>(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches ? 'day' : 'week')
+const dateFromRoute = (): Date => {
+  const q = route.query.data
+  const d = typeof q === 'string' ? parseISO(q) : null
+  return d && isValid(d) ? d : new Date()
+}
+const date = ref(dateFromRoute())
+const cal = ref<InstanceType<typeof AgendaCalendar> | null>(null)
+const range = ref<{ from: Date; to: Date } | null>(null)
+const sessionList = ref<SessionRecord[]>([])
+const actionError = ref<string | null>(null)
+const busy = ref(false)
+
+const connected = computed(() => calendar.tokenState === 'connected')
+const readonly = computed(() => !connected.value || calendar.offline)
+
+watch(() => route.query.data, () => { date.value = dateFromRoute() })
+watch(date, (d) => { void calendar.loadWindow(d) }, { immediate: true })
+
+// Selos de feito/perdido por evento (id da sessão = id da instância do evento)
+const statusById = computed(() => {
+  const out: Record<string, 'done' | 'missed'> = {}
+  const cid = calendar.trailCalendarId
+  if (!cid) return out
+  for (const s of sessionList.value) {
+    if (s.status === 'done' || s.status === 'partial') out[`${cid}::${s.id}`] = 'done'
+    else if (s.status === 'missed') out[`${cid}::${s.id}`] = 'missed'
+  }
+  return out
+})
+
+let rangeSeq = 0
+async function loadSessions() {
+  if (!range.value) return
+  const seq = ++rangeSeq
+  try {
+    const list = await sessions.sessionsForRange(format(range.value.from, 'yyyy-MM-dd'), format(range.value.to, 'yyyy-MM-dd'))
+    if (seq === rangeSeq) sessionList.value = list
+  } catch (err) {
+    console.error('Falha ao ler as sessões do período', err)
+  }
+}
+function onRange(from: Date, to: Date) {
+  range.value = { from, to }
+  void loadSessions()
+}
+// Quando o estado das sessões muda (ex.: treino concluído), recarrega os selos
+watch(() => sessions.active, () => { void loadSessions() })
+watch(() => calendar.events, () => { void loadSessions() })
+
+// --- Cabeçalho -----------------------------------------------------------------
+const title = computed(() => {
+  const d = date.value
+  if (view.value === 'day') return format(d, "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR })
+  if (view.value === 'month') return format(d, "MMMM 'de' yyyy", { locale: ptBR })
+  const a = startOfWeek(d, { weekStartsOn: 1 })
+  const b = endOfWeek(d, { weekStartsOn: 1 })
+  if (isSameMonth(a, b)) return `${format(a, 'd')} – ${format(b, "d 'de' MMMM 'de' yyyy", { locale: ptBR })}`
+  if (isSameYear(a, b)) return `${format(a, "d 'de' MMM", { locale: ptBR })} – ${format(b, "d 'de' MMM 'de' yyyy", { locale: ptBR })}`
+  return `${format(a, "d 'de' MMM 'de' yyyy", { locale: ptBR })} – ${format(b, "d 'de' MMM 'de' yyyy", { locale: ptBR })}`
+})
+function shift(dir: 1 | -1) {
+  const d = date.value
+  date.value = view.value === 'day' ? addDays(d, dir) : view.value === 'week' ? addWeeks(d, dir) : addMonths(d, dir)
+}
+const VIEWS: { id: ViewKind; label: string }[] = [
+  { id: 'day', label: 'Dia' }, { id: 'week', label: 'Semana' }, { id: 'month', label: 'Mês' },
+]
+
+// --- Formulário, escopo e ações ---------------------------------------------------------
+const form = ref<{ start: Date; end: Date; event: AgendaEvent | null } | null>(null)
+const pending = ref<((scope: SlotScope) => Promise<void>) | null>(null)
+
+function messageOf(err: unknown): string {
+  return err instanceof Error ? err.message : 'Não foi possível concluir a ação.'
+}
+async function guarded(fn: () => Promise<void>): Promise<boolean> {
+  busy.value = true
+  actionError.value = null
+  try { await fn(); return true } catch (err) { actionError.value = messageOf(err); return false } finally { busy.value = false }
+}
+/** Pergunta o escopo só em evento recorrente; senão executa direto. */
+function withScope(ev: AgendaEvent, run: (scope: SlotScope) => Promise<void>) {
+  if (ev.recurringEventId) pending.value = run
+  else void run('one')
+}
+function onPick(scope: SlotScope) {
+  const run = pending.value
+  pending.value = null
+  if (run) void run(scope)
+}
+
+function onCreate(start: Date, end: Date) {
+  if (readonly.value) return
+  actionError.value = null
+  form.value = { start, end, event: null }
+}
+function onOpen(ev: AgendaEvent) {
+  actionError.value = null
+  form.value = { start: ev.start, end: ev.end, event: ev }
+}
+function onMove(ev: AgendaEvent, start: Date, end: Date) {
+  withScope(ev, (scope) => guarded(() => calendar.moveSlot(ev, start, end, scope)).then(() => undefined))
+}
+
+async function onSubmit(v: { trailId: string; title: string; start: Date; end: Date; rrule?: string }) {
+  const ev = form.value?.event
+  if (!ev) {
+    if (await guarded(async () => { await calendar.createSlot({ trailId: v.trailId, title: v.title, start: v.start, end: v.end, rrule: v.rrule }) })) form.value = null
+    return
+  }
+  const timeChanged = v.start.getTime() !== ev.start.getTime() || v.end.getTime() !== ev.end.getTime()
+  const trailChanged = v.trailId !== ev.trailId
+  if (!timeChanged && !trailChanged) { form.value = null; return }
+  withScope(ev, async (scope) => {
+    const ok = await guarded(async () => {
+      if (trailChanged) await calendar.retrailSlot(ev, v.trailId, scope)
+      if (timeChanged) await calendar.moveSlot(ev, v.start, v.end, scope)
+    })
+    if (ok) form.value = null
+  })
+}
+function onDelete() {
+  const ev = form.value?.event
+  if (!ev) return
+  withScope(ev, async (scope) => {
+    await cal.value?.animateOut(ev)
+    const ok = await guarded(() => calendar.deleteSlot(ev, scope))
+    if (ok) form.value = null
+  })
+}
+
+onBeforeUnmount(() => { rangeSeq++ })
 </script>
 
 <template>
-  <section class="view-shell">
-    <h1>Agenda</h1>
-    <p>Sua semana de estudo aparece aqui em breve.</p>
+  <section class="ag-view" aria-label="Agenda">
+    <header class="ag-head">
+      <div class="ag-nav">
+        <button type="button" class="ag-ic" aria-label="Anterior" @click="shift(-1)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        </button>
+        <button type="button" class="ag-today" @click="date = new Date()">Hoje</button>
+        <button type="button" class="ag-ic" aria-label="Próximo" @click="shift(1)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+      </div>
+      <h1 class="ag-title" aria-live="polite">{{ title }}</h1>
+      <div class="ag-tools">
+        <span v-if="calendar.offline" class="ag-chip warn" role="status">offline</span>
+        <button v-if="calendar.tokenState === 'needsReconnect'" type="button" class="ag-chip action" @click="calendar.connect()">Reconectar agenda</button>
+        <div class="ag-seg" role="group" aria-label="Visualização">
+          <button v-for="v in VIEWS" :key="v.id" type="button" :class="{ on: view === v.id }" :aria-pressed="view === v.id" @click="view = v.id">{{ v.label }}</button>
+        </div>
+        <RouterLink class="ag-ic" to="/perfil#agenda" aria-label="Preferências da agenda" title="Preferências da agenda">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+        </RouterLink>
+      </div>
+    </header>
+
+    <p v-if="actionError && !form" class="ag-err" role="alert">{{ actionError }}</p>
+
+    <div class="ag-stage">
+      <AgendaCalendar
+        ref="cal"
+        :events="calendar.events"
+        :view="view"
+        :date="date"
+        :status-by-id="statusById"
+        :readonly="readonly"
+        @range="onRange"
+        @create="onCreate"
+        @move="onMove"
+        @open="onOpen"
+      />
+      <div v-if="calendar.tokenState === 'unavailable' || calendar.tokenState === 'disconnected'" class="ag-veil">
+        <div class="ag-card-msg" role="status">
+          <template v-if="calendar.tokenState === 'unavailable'">
+            <p>Agenda indisponível neste ambiente.</p>
+          </template>
+          <template v-else>
+            <p>Conecte o Google Agenda para ver sua rotina e marcar treinos.</p>
+            <button type="button" class="ag-connect" @click="calendar.connect().catch((e: unknown) => (actionError = messageOf(e)))">Conectar Google Agenda</button>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <SlotForm
+      v-if="form"
+      :start="form.start"
+      :end="form.end"
+      :event="form.event"
+      :error="actionError"
+      :busy="busy"
+      @submit="onSubmit"
+      @delete="onDelete"
+      @cancel="form = null"
+    />
+    <RecurrenceScopeDialog v-if="pending" @pick="onPick" @cancel="pending = null" />
   </section>
 </template>
 
 <style scoped>
-.view-shell { flex: 1; min-height: 0; padding: 24px; color: var(--text); }
-.view-shell h1 { font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 600; margin-bottom: 8px; }
-.view-shell p { color: var(--text-muted); font-size: var(--fs-body); }
+.ag-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; color: var(--text); }
+.ag-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ag-nav { display: flex; align-items: center; gap: 6px; }
+.ag-title { flex: 1; min-width: 180px; margin: 0; font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 600; letter-spacing: -0.01em; }
+.ag-title::first-letter { text-transform: uppercase; }
+.ag-tools { display: flex; align-items: center; gap: 8px; }
+.ag-ic { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-1) 80%, transparent); color: var(--text-soft); cursor: pointer; transition: border-color .15s, transform .15s; }
+.ag-ic:hover { border-color: var(--accent); color: var(--text-strong); }
+.ag-ic:active { transform: scale(.94); }
+.ag-today { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.ag-today:hover { border-color: var(--accent); }
+.ag-seg { display: inline-flex; padding: 3px; border-radius: 12px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-1) 80%, transparent); }
+.ag-seg button { padding: 6px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+.ag-seg button.on { background: var(--accent); color: var(--on-accent); }
+.ag-chip { padding: 5px 10px; border-radius: 999px; font-size: var(--fs-label); font-weight: 700; border: 1px solid var(--line-strong); }
+.ag-chip.warn { background: var(--danger-tint); border-color: var(--danger-line); color: var(--danger); }
+.ag-chip.action { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-ink); font-family: inherit; cursor: pointer; }
+.ag-err { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--danger-tint); border: 1px solid var(--danger-line); color: var(--danger); font-size: var(--fs-label); }
+.ag-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ag-veil { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; border-radius: 14px; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(2px); z-index: 5; }
+.ag-card-msg { max-width: 380px; padding: 22px; text-align: center; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); }
+.ag-card-msg p { margin: 0 0 14px; color: var(--text-soft); font-size: var(--fs-body); }
+.ag-card-msg p:last-child { margin-bottom: 0; }
+.ag-connect { padding: 10px 18px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
+.ag-ic:focus-visible, .ag-today:focus-visible, .ag-seg button:focus-visible, .ag-connect:focus-visible, .ag-chip.action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 768px) {
+  .ag-view { padding: 12px 12px 8px; }
+  .ag-title { order: -1; flex-basis: 100%; font-size: 20px; }
+}
 </style>

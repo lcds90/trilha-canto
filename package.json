@@ -27,6 +27,7 @@
     "pitchfinder": "^2.3.4",
     "tone": "^15.1.22",
     "vue": "^3.5.42",
+    "vue-cal": "5.0.1-rc.46",
     "vue-router": "^5.3.1"
   },
   "devDependencies": {

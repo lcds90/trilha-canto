@@ -5165,6 +5165,11 @@ vscode-uri@^3.0.8:
   resolved "https://registry.npmjs.org/vscode-uri/-/vscode-uri-3.2.0.tgz"
   integrity sha512-m2gXo3bn0G1kT9InzMf07fTbqMbGtyckj3bH5ktLO+1Ssv+yiATZ4dhwaQv9UZWxJh6E9IFGnQyjgWVDWVBDrg==
 
+vue-cal@5.0.1-rc.46:
+  version "5.0.1-rc.46"
+  resolved "https://registry.npmjs.org/vue-cal/-/vue-cal-5.0.1-rc.46.tgz"
+  integrity sha512-bLBN07vswzaXXfmxQDVutheJ7tNoX9dF8gK+j4ukL99aYpS8GcKOkRZNwcd/JvP9xRFcT10ZPBIAdbBnhSJ4kg==
+
 vue-eslint-parser@^10.3.0, vue-eslint-parser@^10.4.0, vue-eslint-parser@^10.4.1:
   version "10.4.1"
   resolved "https://registry.npmjs.org/vue-eslint-parser/-/vue-eslint-parser-10.4.1.tgz"

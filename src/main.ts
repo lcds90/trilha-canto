@@ -13,8 +13,27 @@ initForceUpdate()
 
 const app = createApp(App)
 
-app.use(createPinia())
-app.use(router)
+const pinia = createPinia()
+app.use(pinia)
 app.directive('tooltip', vTooltip)
 
-app.mount('#app')
+// E2E: calendário falso em memória injetado pelo Playwright (e2e/fixtures.ts); fora de dev/E2E nada é carregado.
+async function bootstrap() {
+  const seed = (import.meta.env.DEV || import.meta.env.VITE_E2E === 'true')
+    ? (window as { __E2E_CALENDAR__?: import('./lib/fakeCalendar').FakeCalendarSeed }).__E2E_CALENDAR__
+    : undefined
+  if (seed) {
+    const [{ createFakeCalendarDeps }, { setCalendarDeps, useCalendarStore }] = await Promise.all([
+      import('./lib/fakeCalendar'),
+      import('./stores/calendar'),
+    ])
+    setCalendarDeps(createFakeCalendarDeps(seed))
+    const cal = useCalendarStore(pinia)
+    cal.calendars = seed.calendars
+    cal.trailCalendarId = seed.trailCalendarId
+    cal.visibleIds = seed.calendars.map((c) => c.id)
+  }
+  app.use(router)
+  app.mount('#app')
+}
+void bootstrap()

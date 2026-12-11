@@ -28,3 +28,6 @@ interface ImportMeta {
 
 /** Versão desta build (package.json "version"), injetada pelo Vite */
 declare const __APP_VERSION__: string
+
+// vue-cal exporta o CSS por "vue-cal/style" sem tipos
+declare module 'vue-cal/style'
