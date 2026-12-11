@@ -51,9 +51,8 @@ async function mockAI(page: Page, ok: boolean) {
 }
 
 async function openImport(page: Page) {
-  await page.goto('/foco')
-  await page.locator('.account button').first().click()
-  await page.getByRole('menuitem', { name: 'Importar playlist' }).click()
+  await page.goto('/perfil')
+  await page.getByRole('button', { name: 'Importar playlist' }).click()
   const dialog = page.getByRole('dialog', { name: 'Importar playlist' })
   await expect(dialog).toBeVisible()
   return dialog

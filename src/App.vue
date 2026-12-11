@@ -26,6 +26,10 @@ import ProfileView from '@/views/ProfileView.vue'
 import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
 import { useSessionsStore } from '@/stores/sessions'
 import { useAppPrefs } from '@/composables/useAppPrefs'
+import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
+import CuratorPanel from '@/components/CuratorPanel.vue'
+import ReleaseNotesModal from '@/components/ReleaseNotesModal.vue'
+import { initAppModals, useAppModals } from '@/composables/useAppModals'
 
 // Liga o tema cedo (inclusive na tela de login) e acompanha o sistema
 useTheme()
@@ -42,6 +46,9 @@ const router = useRouter()
 const showShortcuts = ref(false)
 // Importar garante a migração das chaves antigas de preferências na abertura
 useAppPrefs()
+// Importar/Curadoria/Novidades valem de qualquer rota (o Perfil só os abre)
+initAppModals()
+const { showImport, showCurator, showNotes, notesLatestOnly, importToast, closeImport, closeCurator, closeNotes, onImported } = useAppModals()
 
 // Instrumento sem trilha visível pede a página de trilhas: agora é a aba Planos
 const requestStore = useTrailsStore()
@@ -124,6 +131,11 @@ watch(
     <AppTabs mode="bottom" />
     <!-- Desfazer vale em todas as telas (ex.: excluir trilha em Planos) -->
     <UndoToast />
+
+    <PlaylistImportModal v-if="showImport" @close="closeImport" @done="onImported" />
+    <CuratorPanel v-if="showCurator" @close="closeCurator" />
+    <ReleaseNotesModal v-if="showNotes" :latest-only="notesLatestOnly" @close="closeNotes" @see-all="notesLatestOnly = false" />
+    <p v-if="importToast" class="import-toast" role="status">{{ importToast }}</p>
 
     <!-- Toast PWA: pronto offline (nova versão vira tela cheia de bloqueio) -->
     <Transition name="toast">
@@ -387,4 +399,8 @@ html { scrollbar-color: var(--line-2) var(--bg); }
 .toast-leave-active { transition: opacity 0.3s ease, transform 0.3s ease; }
 .toast-enter-from,
 .toast-leave-to { opacity: 0; transform: translate(-50%, 20px); }
+.import-toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 110; padding: 10px 16px; border-radius: 10px;
+  background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); font-size: var(--fs-label);
+}
 </style>
