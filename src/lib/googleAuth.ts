@@ -70,6 +70,7 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
   connect(): Promise<void>
   getToken(): Promise<string>
   disconnect(): void
+  invalidate(): void
 } {
   const clientId = opts.clientId ?? import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
   const loadScript = opts.loadScript ?? loadGis
@@ -82,11 +83,19 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
   let expiresAt = 0
   let pending: Promise<string> | null = null
   let gisPromise: Promise<GisLike> | null = null
+  // Incrementa a cada disconnect: respostas de pedidos anteriores são ignoradas.
+  let generation = 0
 
-  const gis = () => (gisPromise ??= loadScript())
+  const gis = () =>
+    (gisPromise ??= loadScript().catch((e) => {
+      gisPromise = null // permite nova tentativa após falha de carregamento
+      throw e
+    }))
 
   async function request(prompt: 'consent' | ''): Promise<string> {
+    const gen = generation
     const g = await gis()
+    if (gen !== generation) throw new CalendarAuthError('Desconectado')
     const scope = CALENDAR_SCOPES.join(' ')
     return new Promise<string>((resolve, reject) => {
       const client = g.initTokenClient({
@@ -95,6 +104,10 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
         callback: (resp) => {
           if (resp.error || !resp.access_token) {
             reject(new CalendarAuthError(resp.error ?? 'Token não recebido'))
+            return
+          }
+          if (gen !== generation) {
+            reject(new CalendarAuthError('Desconectado'))
             return
           }
           token = resp.access_token
@@ -112,7 +125,7 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
     try {
       await request('consent')
     } catch (e) {
-      state.value = 'needsReconnect'
+      if (state.value !== 'connected') state.value = 'disconnected'
       throw e
     }
     try {
@@ -125,16 +138,21 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
 
   function getToken(): Promise<string> {
     if (!clientId) return Promise.reject(new CalendarAuthError('Client ID do Google não configurado'))
+    if (state.value === 'disconnected')
+      return Promise.reject(new CalendarAuthError('Google Agenda não conectado'))
     if (token && expiresAt - Date.now() > RENEW_MARGIN_MS) return Promise.resolve(token)
     if (!pending) {
+      const gen = generation
       pending = request('')
         .then((t) => {
-          state.value = 'connected'
+          if (gen === generation) state.value = 'connected'
           return t
         })
         .catch((e) => {
-          token = null
-          state.value = 'needsReconnect'
+          if (gen === generation) {
+            token = null
+            state.value = 'needsReconnect'
+          }
           throw e instanceof CalendarAuthError ? e : new CalendarAuthError(String(e))
         })
         .finally(() => {
@@ -145,6 +163,8 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
   }
 
   function disconnect(): void {
+    generation++
+    pending = null
     const t = token
     token = null
     expiresAt = 0
@@ -157,5 +177,11 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
     state.value = clientId ? 'disconnected' : 'unavailable'
   }
 
-  return { state, connect, getToken, disconnect }
+  /** Descarta o token em cache (ex.: após HTTP 401); o próximo getToken renova em silêncio. */
+  function invalidate(): void {
+    token = null
+    expiresAt = 0
+  }
+
+  return { state, connect, getToken, disconnect, invalidate }
 }
