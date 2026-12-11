@@ -168,7 +168,7 @@ function onKey(e: KeyboardEvent) {
   else if (e.key === 'Escape' && props.showShortcuts && route.name !== 'foco') emit('update:showShortcuts', false)
   else goToModeByKey(e)
 }
-// Atalhos 1/2/3: trocam entre Lições, Afinador e Metrônomo (vale em todas as telas)
+// Atalhos 1/2/3: trocam entre Foco, Afinador e Metrônomo (vale em todas as telas)
 function goToModeByKey(e: KeyboardEvent) {
   if (keysCaptured.value || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
   const t = e.target as HTMLElement

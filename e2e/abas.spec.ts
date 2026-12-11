@@ -30,3 +30,28 @@ test('no mobile a barra de abas fica visível embaixo', async ({ page }) => {
   const box = await bar.boundingBox()
   expect(box!.y + box!.height).toBeGreaterThan(800)
 })
+
+test('mobile: barra de abas e barra do player não se sobrepõem no Foco', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/foco')
+  const tabs = await page.locator('.app-tabs.is-bottom').boundingBox()
+  const bar = await page.locator('.mobile-bar').boundingBox()
+  expect(tabs).not.toBeNull()
+  expect(bar).not.toBeNull()
+  expect(bar!.y + bar!.height).toBeLessThanOrEqual(tabs!.y + 1)
+})
+
+test('filtro de Planos acompanha ?instrumento= já em /planos', async ({ page }) => {
+  await page.goto('/planos')
+  await page.goto('/planos?instrumento=violao')
+  await expect(page.getByRole('button', { name: 'Violão', exact: true })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('P dentro de um campo de texto não navega', async ({ page }) => {
+  await page.goto('/planos')
+  await page.getByRole('button', { name: 'Criar do zero' }).click()
+  const input = page.locator('input[type="text"], input:not([type]), textarea').first()
+  await input.focus()
+  await page.keyboard.press('d')
+  await expect(page).toHaveURL(/\/planos$/)
+})

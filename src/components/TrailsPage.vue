@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import EmbeddedPage from '@/components/EmbeddedPage.vue'
 import FullPage from '@/components/FullPage.vue'
@@ -27,6 +27,7 @@ const trails = useTrailsStore()
 const { offerUndo } = useUndo()
 
 const filter = ref<Instrument | 'all'>(props.initialInstrument ?? 'all')
+watch(() => props.initialInstrument, i => { filter.value = i ?? 'all' })
 const showHidden = ref(false)
 const creating = ref(false)
 const creatingAi = ref(false)

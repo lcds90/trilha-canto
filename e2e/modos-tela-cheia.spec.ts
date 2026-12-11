@@ -26,20 +26,22 @@ test('abre o metrônomo em tela cheia pelo header', async ({ page }) => {
   await page.getByRole('link', { name: 'Metrônomo em tela cheia' }).click()
   await expect(page).toHaveURL(/\/metronomo$/)
   await expect(page.getByRole('heading', { name: 'Metrônomo' })).toBeVisible()
-  await page.getByRole('link', { name: 'Foco' }).click()
+  await page.locator('.mode-nav').getByRole('link', { name: 'Foco' }).click()
   await expect(page.locator('.stage-map')).toBeVisible()
 })
 
 test.describe('FullscreenNav no mobile', () => {
   test.use({ viewport: { width: 390, height: 844 } })
+
   test('Afinador: título no topo e Livre | Vocalizes em rodapé fixo', async ({ page }) => {
     await page.goto('/afinador')
     await expect(page.getByRole('heading', { name: 'Afinador' })).toBeVisible()
     const extra = page.locator('nav.fs-nav .extra')
     expect(await extra.evaluate(el => getComputedStyle(el).position)).toBe('fixed')
-    await page.getByRole('link', { name: 'Foco' }).click()
+    await page.locator('.mode-nav').getByRole('link', { name: 'Foco' }).click()
     await expect(page.locator('.stage-map')).toBeVisible()
   })
+
   test('Metrônomo: título no topo e sem rodapé', async ({ page }) => {
     await page.goto('/metronomo')
     const nav = page.locator('nav.fs-nav')

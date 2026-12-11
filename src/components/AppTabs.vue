@@ -54,10 +54,25 @@ onUnmounted(() => {
   if (indicator.value) gsap.killTweensOf(indicator.value)
 })
 const hidden = computed(() => props.mode === 'bottom' && (sheetLocked.value || playerStore.isPlaying))
+
+// Altura ocupada pela barra de baixo: outras barras fixas (ex.: .mobile-bar) sobem junto
+const mobileMq = window.matchMedia('(max-width: 768px)')
+const isMobile = ref(mobileMq.matches)
+const onMq = () => { isMobile.value = mobileMq.matches }
+mobileMq.addEventListener('change', onMq)
+watch([hidden, isMobile], () => {
+  if (props.mode !== 'bottom') return
+  const on = isMobile.value && !hidden.value
+  document.documentElement.style.setProperty('--tabbar-h', on ? 'calc(64px + env(safe-area-inset-bottom))' : '0px')
+}, { immediate: true })
+onUnmounted(() => {
+  mobileMq.removeEventListener('change', onMq)
+  if (props.mode === 'bottom') document.documentElement.style.setProperty('--tabbar-h', '0px')
+})
 </script>
 
 <template>
-  <nav ref="nav" class="app-tabs" :class="[`is-${mode}`, { hidden }]" aria-label="Seções do app">
+  <nav ref="nav" class="app-tabs" :class="[`is-${mode}`, { hidden }]" :inert="hidden || undefined" aria-label="Seções do app">
     <span ref="indicator" class="indicator" aria-hidden="true" />
     <RouterLink
       v-for="(t, i) in TABS"
@@ -93,9 +108,9 @@ const hidden = computed(() => props.mode === 'bottom' && (sheetLocked.value || p
     display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 35; gap: 0;
     padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
     background: var(--surface-0); border-top: 1px solid var(--line);
-    transition: transform .25s cubic-bezier(.16, 1, .3, 1);
+    transition: transform .25s cubic-bezier(.16, 1, .3, 1), visibility 0s .25s;
   }
-  .app-tabs.is-bottom.hidden { transform: translateY(100%); }
+  .app-tabs.is-bottom.hidden { transform: translateY(100%); visibility: hidden; }
   .is-bottom .tab { flex: 1; flex-direction: column; gap: 2px; min-height: 52px; padding: 0 4px; font-size: var(--fs-caption); }
   .is-bottom .indicator { top: 6px; margin-top: 0; height: 52px; }
 }

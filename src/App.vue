@@ -16,6 +16,7 @@ import LoginScreen from '@/components/LoginScreen.vue'
 import ForceUpdateScreen from '@/components/ForceUpdateScreen.vue'
 import { useForceUpdate } from '@/composables/useForceUpdate'
 import AppHeader from '@/components/stage/AppHeader.vue'
+import UndoToast from '@/components/UndoToast.vue'
 import AppTabs from '@/components/AppTabs.vue'
 import AgendaView from '@/views/AgendaView.vue'
 import FocusView from '@/views/FocusView.vue'
@@ -121,6 +122,8 @@ watch(
       <FocusView v-else key="foco" v-model:shortcuts-open="showShortcuts" />
     </Transition>
     <AppTabs mode="bottom" />
+    <!-- Desfazer vale em todas as telas (ex.: excluir trilha em Planos) -->
+    <UndoToast />
 
     <!-- Toast PWA: pronto offline (nova versão vira tela cheia de bloqueio) -->
     <Transition name="toast">
@@ -318,7 +321,7 @@ html { scrollbar-color: var(--line-2) var(--bg); }
 }
 /* Mobile: espaço para a barra de abas fixa embaixo não cobrir o conteúdo */
 @media (max-width: 768px) {
-  .app-layout { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .app-layout { padding-bottom: var(--tabbar-h, 0px); }
 }
 
 /* Saída do splash: o app assume sem corte seco */

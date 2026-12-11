@@ -15,7 +15,6 @@ import { useDailySuggestions } from '@/composables/useDailySuggestions'
 import CardDetail from './CardDetail.vue'
 import CardForm from './CardForm.vue'
 import PracticeToolbar from './PracticeToolbar.vue'
-import UndoToast from '@/components/UndoToast.vue'
 import { usePractice } from '@/composables/usePractice'
 
 const props = defineProps<{ shortcutsOpen: boolean }>()
@@ -444,7 +443,6 @@ const TUNER_STAGES = ['vocalizes', 'pratica']
       <button type="button" class="mb-check" :class="{ done: playerStore.activeExercise?.completed }" :aria-pressed="!!playerStore.activeExercise?.completed" :aria-label="playerStore.activeExercise?.completed ? 'Desmarcar exercício' : 'Marcar exercício como concluído'" @click="toggleActiveDone">✓</button>
       <button type="button" class="mb-arrow" aria-label="Próximo exercício" @click="selectRelative(1)">›</button>
     </div>
-    <UndoToast />
   </main>
 </template>
 
@@ -600,7 +598,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   .progress { max-width: none; }
   .col-list { max-width: none; }
   .mobile-bar {
-    display: flex; justify-content: space-between; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: flex; justify-content: space-between; gap: 8px; position: fixed; left: 0; right: 0; bottom: var(--tabbar-h, 0px); z-index: 40; transition: bottom .25s cubic-bezier(.16, 1, .3, 1);
     padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--surface-0); border-top: 1px solid var(--line);
   }
   .mb-arrow { width: 52px; height: 64px; flex: none; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: 24px; }
