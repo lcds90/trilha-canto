@@ -275,13 +275,29 @@ export const useCalendarStore = defineStore('calendar', () => {
     return trailCalendarId.value
   }
 
-  async function createSlot(input: SlotInput): Promise<void> {
+  /** Cria o slot e devolve o evento criado no Google (o id real substitui o `tmp-` otimista). */
+  async function createSlot(input: SlotInput): Promise<AgendaEvent> {
     const cid = requireTrail()
     const tmp: AgendaEvent = {
       id: `tmp-${Date.now()}`, calendarId: cid, title: input.title, start: input.start, end: input.end,
       color: color(cid) ?? '#8b5cf6', trailId: input.trailId, extra: !!input.extra, recurringEventId: null, editable: true,
     }
-    await mutate((l) => [...l, tmp], () => getDeps().api.createSlot(cid, input), cid)
+    let created: AgendaEvent | undefined
+    await mutate(
+      (l) => [...l, tmp],
+      async () => { created = await getDeps().api.createSlot(cid, input) },
+      cid,
+    )
+    const real = created ? { ...created, color: created.color || tmp.color } : tmp
+    events.value = events.value.map((e) => (e.id === tmp.id ? real : e))
+    return real
+  }
+
+  /** Eventos da agenda da trilha num intervalo arbitrário (sem cache; para o backfill). */
+  async function listTrailEventsBetween(from: Date, to: Date): Promise<AgendaEvent[]> {
+    const cid = trailCalendarId.value
+    if (!cid || tokenState.value !== 'connected') return []
+    return withRetry(() => getDeps().api.listEvents(cid, from, to, cid))
   }
 
   async function moveSlot(ev: AgendaEvent, start: Date, end: Date, scope: SlotScope): Promise<void> {
@@ -325,6 +341,6 @@ export const useCalendarStore = defineStore('calendar', () => {
   return {
     tokenState, calendars, visibleIds, trailCalendarId, events, offline, loading, window,
     connect, loadWindow, setVisible, createSlot, moveSlot, retrailSlot, deleteSlot,
-    trailEvents, syncPrefsFromCloud, disconnect,
+    trailEvents, listTrailEventsBetween, syncPrefsFromCloud, disconnect,
   }
 })

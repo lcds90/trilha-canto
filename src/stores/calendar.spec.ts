@@ -179,4 +179,19 @@ describe('calendar store', () => {
     s3.disconnect()
     expect(localStorage.getItem('trilha-musical-cal-cache:v1')).toBeNull()
   })
+
+  it('createSlot devolve o evento do servidor e troca o tmp', async () => {
+    const real = ev('real', 'trail')
+    const { store } = setup({ createSlot: vi.fn(async () => real), listEvents: vi.fn(async () => []) })
+    const out = await store.createSlot({ trailId: null, title: 'x', start: T, end: T })
+    expect(out.id).toBe('real')
+    expect(store.events.some((e) => e.id.startsWith('tmp-'))).toBe(false)
+  })
+
+  it('listTrailEventsBetween sem agenda da trilha devolve []', async () => {
+    const { store, api } = setup()
+    store.trailCalendarId = null
+    expect(await store.listTrailEventsBetween(T, T)).toEqual([])
+    expect(api.listEvents).not.toHaveBeenCalled()
+  })
 })

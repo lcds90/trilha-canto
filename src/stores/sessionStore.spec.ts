@@ -1,0 +1,222 @@
+// @vitest-environment happy-dom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import type { AgendaEvent, StatsDoc, Trail } from '@/types'
+import { fakeDb } from './__fakes__/firestoreFake'
+
+const fbAuth = vi.hoisted(() => ({ currentUser: { uid: 'u1' } as { uid: string } | null }))
+vi.mock('@/lib/firebase', () => ({ auth: fbAuth, db: {} }))
+vi.mock('firebase/firestore', async () => (await import('./__fakes__/firestoreFake')).firestoreMock)
+
+const cal = vi.hoisted(() => ({
+  events: [] as AgendaEvent[],
+  createSlot: vi.fn(),
+  moveSlot: vi.fn(async (..._a: unknown[]) => {}),
+  listTrailEventsBetween: vi.fn(async (..._a: unknown[]): Promise<AgendaEvent[]> => []),
+}))
+vi.mock('./calendar', () => ({ useCalendarStore: () => cal }))
+
+import { ACTIVE_KEY, LAST_OPEN_KEY, nestStatsDelta, useSessionsStore } from './sessions'
+import { useTrailsStore } from './trails'
+
+const NOW = new Date(2026, 11, 11, 12, 0)
+const start = new Date(2026, 11, 11, 10, 0)
+const end = new Date(2026, 11, 11, 11, 0)
+
+function ev(id: string, s = start, e = end, extra = false): AgendaEvent {
+  return { id, calendarId: 'trail', title: id, start: s, end: e, color: '#000', trailId: 't1', extra, recurringEventId: null, editable: true }
+}
+const stats = (k: string) => fakeDb.get(`users/u1/stats/${k}`) as unknown as StatsDoc | undefined
+
+function trail(): Trail {
+  return {
+    id: 't1', name: 'Canto', instrument: 'canto', origin: 'custom', hidden: false, createdAt: 0, updatedAt: 0,
+    nodes: [{ id: 'n1', exercises: [
+      { id: 'c1', completed: true }, { id: 'c2', completed: true, archived: true }, { id: 'c3', completed: false },
+    ] }],
+  } as unknown as Trail
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+  localStorage.clear()
+  fakeDb.clear()
+  fbAuth.currentUser = { uid: 'u1' }
+  cal.events = []
+  cal.createSlot.mockReset()
+  cal.moveSlot.mockClear()
+  cal.listTrailEventsBetween.mockReset().mockResolvedValue([])
+  setActivePinia(createPinia())
+  useTrailsStore().trails = [trail()]
+})
+
+describe('nestStatsDelta', () => {
+  it('aninha caminhos com ponto, incrementa números e mantém true', () => {
+    const inc = (n: number) => ({ inc: n })
+    expect(nestStatsDelta({ minutes: 30, done: 1, 'byTrail.t1': 30, 'days.2026-12-11': true }, inc)).toEqual({
+      minutes: { inc: 30 }, done: { inc: 1 }, byTrail: { t1: { inc: 30 } }, days: { '2026-12-11': true },
+    })
+  })
+})
+
+describe('sessions store', () => {
+  it('finish duas vezes (dois aparelhos) gera um documento e incrementa uma vez', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    vi.setSystemTime(new Date(NOW.getTime() + 30 * 60000))
+    const first = await s.finish('completed')
+    expect(first).toMatchObject({ status: 'done', minutes: 30, cardIds: ['c1'], cardCount: 1, date: '2026-12-11', instrument: 'canto' })
+    s.active = { eventId: 'e1', trailId: 't1', plannedStart: start.getTime(), plannedEnd: end.getTime(), realStart: NOW.getTime() - 60000, extra: false }
+    vi.setSystemTime(new Date(NOW.getTime() + 90 * 60000))
+    const second = await s.finish('manual')
+    expect(second).toEqual(first)
+    expect(fakeDb.list('users/u1/sessions')).toHaveLength(1)
+    for (const k of ['2026-12', '2026']) {
+      expect(stats(k)).toMatchObject({ minutes: 30, done: 1, byTrail: { t1: 30 }, byInstrument: { canto: 30 }, days: { '2026-12-11': true } })
+    }
+    expect(s.active).toBeNull()
+    expect(localStorage.getItem(ACTIVE_KEY)).toBeNull()
+  })
+
+  it('finish sem sessão ativa é no-op', async () => {
+    expect(await useSessionsStore().finish('manual')).toBeNull()
+    expect(fakeDb.store.size).toBe(0)
+  })
+
+  it('reason diferente de completed vira parcial', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    expect((await s.finish('timeEnded'))?.status).toBe('partial')
+  })
+
+  it('persiste a sessão ativa no localStorage e restaura', () => {
+    useSessionsStore().start(ev('e1'))
+    expect(JSON.parse(localStorage.getItem(ACTIVE_KEY)!).eventId).toBe('e1')
+    setActivePinia(createPinia())
+    expect(useSessionsStore().active?.eventId).toBe('e1')
+  })
+
+  it('finish de sessão extra ajusta o fim real no Google', async () => {
+    const e = ev('x1', start, end, true)
+    cal.events = [e]
+    const s = useSessionsStore()
+    s.start(e)
+    const realStart = s.active!.realStart
+    vi.setSystemTime(new Date(NOW.getTime() + 20 * 60000))
+    const rec = await s.finish('completed')
+    expect(rec?.status).toBe('extra')
+    expect(cal.moveSlot).toHaveBeenCalledWith(e, new Date(realStart), new Date(NOW.getTime() + 20 * 60000), 'one')
+  })
+
+  it('extra sem o evento em calendar.events não falha', async () => {
+    const s = useSessionsStore()
+    s.start(ev('x2', start, end, true))
+    await expect(s.finish('manual')).resolves.toBeTruthy()
+    expect(cal.moveSlot).not.toHaveBeenCalled()
+  })
+
+  it('startExtra usa o id real do evento criado e a estimativa', async () => {
+    cal.createSlot.mockResolvedValue(ev('real-id'))
+    const s = useSessionsStore()
+    await s.startExtra(trail())
+    expect(cal.createSlot).toHaveBeenCalledWith(expect.objectContaining({ trailId: 't1', extra: true, end: new Date(NOW.getTime() + 30 * 60000) }))
+    expect(s.active).toMatchObject({ eventId: 'real-id', extra: true, trailId: 't1' })
+  })
+
+  it('pendingJournal abre sem anotação e não abre se a sessão já tem journalId', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    await s.finish('manual')
+    expect(s.pendingJournal?.id).toBe('e1')
+    await s.saveJournal({ sessionId: 'e1', text: 'ok', mood: 3 })
+    expect(s.pendingJournal).toBeNull()
+    s.active = { eventId: 'e1', trailId: 't1', plannedStart: start.getTime(), plannedEnd: end.getTime(), realStart: NOW.getTime(), extra: false }
+    await s.finish('manual')
+    expect(s.pendingJournal).toBeNull()
+  })
+
+  it('backfillMissed rodado duas vezes grava as perdidas uma vez só', async () => {
+    const past = ev('m1', new Date(2026, 11, 8, 9, 0), new Date(2026, 11, 8, 10, 0))
+    cal.listTrailEventsBetween.mockResolvedValue([past])
+    localStorage.setItem(LAST_OPEN_KEY, String(new Date(2026, 11, 1).getTime()))
+    const s = useSessionsStore()
+    expect(await s.backfillMissed()).toBe(1)
+    localStorage.setItem(LAST_OPEN_KEY, String(new Date(2026, 11, 1).getTime()))
+    expect(await s.backfillMissed()).toBe(0)
+    expect(fakeDb.list('users/u1/sessions')).toHaveLength(1)
+    expect(stats('2026-12')).toMatchObject({ missed: 1, minutes: 0 })
+    expect(localStorage.getItem(LAST_OPEN_KEY)).toBe(String(NOW.getTime()))
+  })
+
+  it('backfill concorrente por dois aparelhos conta uma vez', async () => {
+    cal.listTrailEventsBetween.mockResolvedValue([ev('m1', new Date(2026, 11, 8, 9), new Date(2026, 11, 8, 10))])
+    localStorage.setItem(LAST_OPEN_KEY, String(new Date(2026, 11, 1).getTime()))
+    const s = useSessionsStore()
+    await Promise.all([s.backfillMissed(), s.backfillMissed()])
+    expect(stats('2026-12')?.missed).toBe(1)
+  })
+
+  it('backfill não registra perdida para sessão já gravada e limita a 90 dias', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    await s.finish('manual')
+    cal.listTrailEventsBetween.mockResolvedValue([ev('e1')])
+    localStorage.setItem(LAST_OPEN_KEY, '1')
+    await s.backfillMissed()
+    expect(stats('2026-12')?.missed ?? 0).toBe(0)
+    const [from] = cal.listTrailEventsBetween.mock.calls[0] as unknown as [Date]
+    expect(NOW.getTime() - from.getTime()).toBeLessThanOrEqual(90 * 86400000)
+  })
+
+  it('primeira abertura só marca a chave', async () => {
+    expect(await useSessionsStore().backfillMissed()).toBe(0)
+    expect(cal.listTrailEventsBetween).not.toHaveBeenCalled()
+    expect(localStorage.getItem(LAST_OPEN_KEY)).toBe(String(NOW.getTime()))
+  })
+
+  it('saveJournal editando o humor 4 -> 2 deixa moodSum=2 e moodCount=1', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    await s.finish('manual')
+    const j = await s.saveJournal({ sessionId: 'e1', text: 'a', mood: 4 })
+    expect(stats('2026-12')).toMatchObject({ moodSum: 4, moodCount: 1 })
+    await s.saveJournal({ sessionId: 'e1', text: 'b', mood: 2, id: j.id })
+    for (const k of ['2026-12', '2026']) expect(stats(k)).toMatchObject({ moodSum: 2, moodCount: 1 })
+    expect(fakeDb.get('users/u1/sessions/e1')).toMatchObject({ mood: 2, journalId: j.id })
+    expect(fakeDb.list('users/u1/journal')).toHaveLength(1)
+  })
+
+  it('deleteJournal reverte o humor, limpa a sessão e devolve a entrada', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    await s.finish('manual')
+    const j = await s.saveJournal({ sessionId: 'e1', text: 'a', mood: 5 })
+    const back = await s.deleteJournal(j.id)
+    expect(back.id).toBe(j.id)
+    expect(stats('2026-12')).toMatchObject({ moodSum: 0, moodCount: 0 })
+    expect(fakeDb.get('users/u1/sessions/e1')).toMatchObject({ mood: null, journalId: null })
+    expect(fakeDb.list('users/u1/journal')).toHaveLength(0)
+  })
+
+  it('loadJournal pagina de 50 em 50, por data desc', async () => {
+    const s = useSessionsStore()
+    for (let i = 0; i < 120; i++) {
+      await s.saveJournal({ sessionId: null, text: `n${i}`, mood: null, id: `j${String(i).padStart(3, '0')}` })
+      const d = fakeDb.get(`users/u1/journal/j${String(i).padStart(3, '0')}`)!
+      d.date = `2026-${String(1 + (i % 12)).padStart(2, '0')}-10`
+    }
+    const all = await s.loadJournal()
+    expect(all).toHaveLength(120)
+    const dates = all.map((e) => e.date)
+    expect(dates).toEqual([...dates].sort().reverse())
+  })
+
+  it('sessionsForRange filtra por data', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    await s.finish('manual')
+    expect(await s.sessionsForRange('2026-12-01', '2026-12-31')).toHaveLength(1)
+    expect(await s.sessionsForRange('2026-11-01', '2026-11-30')).toHaveLength(0)
+  })
+})

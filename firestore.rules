@@ -17,6 +17,21 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
+    // Sessões de estudo (v5): id = id do evento da agenda; só o dono
+    match /users/{uid}/sessions/{eventId} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Diário de estudo (v5): só o dono
+    match /users/{uid}/journal/{entryId} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Totais mensais (YYYY-MM) e anuais (YYYY) das sessões (v5): só o dono
+    match /users/{uid}/stats/{period} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
     // Favoritos de vídeos da biblioteca: só o dono
     match /users/{uid}/favorites/{videoId} {
       allow read, write: if signedIn() && request.auth.uid == uid;
