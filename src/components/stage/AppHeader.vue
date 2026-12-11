@@ -20,7 +20,7 @@ import StreakHistoryModal from '@/components/StreakHistoryModal.vue'
 import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
 import CuratorPanel from '@/components/CuratorPanel.vue'
 import { useCuratorRequest } from '@/composables/useCuratorRequest'
-import TrailsPage from '@/components/TrailsPage.vue'
+import AppTabs from '@/components/AppTabs.vue'
 import ReleaseNotesModal from '@/components/ReleaseNotesModal.vue'
 import { RELEASE_NOTES } from '@/data/releaseNotes'
 
@@ -76,7 +76,7 @@ const streakText = computed(() => {
 })
 // Telas navegáveis do cabeçalho; RouterLink marca a atual com .is-current e aria-current="page"
 const MODE_LINKS = [
-  { to: '/', label: 'Lições', tip: 'Lições', icon: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z' },
+  { to: '/foco', label: 'Foco', tip: 'Foco', icon: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z' },
   { to: '/afinador', label: 'Afinador em tela cheia', tip: 'Afinador', icon: 'M9 2v8a3 3 0 0 0 6 0V2M12 13v9M9 22h6' },
   { to: '/metronomo', label: 'Metrônomo em tela cheia', tip: 'Metrônomo', icon: 'M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10' },
 ] as const
@@ -86,7 +86,7 @@ const { isVoiceEnabled, toggleVoice } = useVoiceCoach()
 const { openLauncher } = useStartScreen()
 function goToLauncher() {
   close()
-  if (route.name !== 'home') void router.push('/')
+  void router.push('/foco')
   openLauncher()
 }
 
@@ -121,19 +121,6 @@ function openCurator() {
   close()
   showCurator.value = true
 }
-// Minhas trilhas (também aberta por trailsPageRequest, ex.: instrumento sem trilha visível)
-const showTrails = ref(false)
-const trailsFilter = ref<Instrument | null>(null)
-function openTrails() {
-  close()
-  trailsFilter.value = null
-  showTrails.value = true
-}
-watch(() => trailsStore.trailsPageRequest, (i) => {
-  if (!i) return
-  trailsFilter.value = i
-  showTrails.value = true
-}, { immediate: true })
 // Novidades: após uma atualização com notas, abre sozinho uma única vez só com a
 // versão mais recente (não na primeira instalação); ao fechar, não abre mais.
 const SEEN_KEY = 'trilha-canto-seen-version'
@@ -178,7 +165,7 @@ function onDocPointerDown(e: PointerEvent) {
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && openPanel.value) close()
   // Nas telas cheias o StageView não está montado: o próprio cabeçalho fecha a ajuda
-  else if (e.key === 'Escape' && props.showShortcuts && route.name !== 'home') emit('update:showShortcuts', false)
+  else if (e.key === 'Escape' && props.showShortcuts && route.name !== 'foco') emit('update:showShortcuts', false)
   else goToModeByKey(e)
 }
 // Atalhos 1/2/3: trocam entre Lições, Afinador e Metrônomo (vale em todas as telas)
@@ -189,11 +176,12 @@ function goToModeByKey(e: KeyboardEvent) {
   // Edição da rotina/card aberta: não sai da tela no meio da edição
   if (playerStore.routineEditing || playerStore.editingCardId) return
   if (e.key.toLowerCase() === 'i' && !pickerOpen.value) { close(); pickerOpen.value = true; return }
-  const link = MODE_LINKS[Number(e.key) - 1]
-  if (!link || route.path === link.to) return
+  const byLetter: Record<string, string> = { a: '/agenda', f: '/foco', p: '/planos', d: '/diario' }
+  const dest = byLetter[e.key.toLowerCase()] ?? MODE_LINKS[Number(e.key) - 1]?.to
+  if (!dest || route.path === dest) return
   close()
   emit('update:showShortcuts', false)
-  router.push(link.to)
+  router.push(dest)
 }
 onMounted(() => {
   document.addEventListener('pointerdown', onDocPointerDown, true)
@@ -228,9 +216,13 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     ['V', 'Ativar / desativar voz'],
   ] },
   { title: 'Telas', items: [
-    ['1', 'Ir para Lições'],
+    ['1', 'Ir para o Foco'],
     ['2', 'Ir para o Afinador'],
     ['3', 'Ir para o Metrônomo'],
+    ['A', 'Ir para a Agenda'],
+    ['F', 'Ir para o Foco'],
+    ['P', 'Ir para os Planos'],
+    ['D', 'Ir para o Diário'],
   ] },
   { title: 'Geral', items: [
     ['H', 'Mostrar esta ajuda'],
@@ -245,6 +237,8 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
       <AppLogo :play="brandHover" :done="playerStore.activeNode?.completed" />
       <span class="greet" v-tooltip="greeting">{{ greeting }}</span>
     </div>
+
+    <AppTabs mode="top" class="header-tabs" />
 
     <div class="actions">
       <button
@@ -370,7 +364,6 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
             <kbd class="menu-kbd">V</kbd>
           </button>
           <button type="button" role="menuitem" @click="goToLauncher"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10" /></svg>Página inicial</button>
-          <button type="button" role="menuitem" @click="openTrails"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h12" /></svg>Minhas trilhas</button>
           <button type="button" role="menuitem" @click="openImport"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h12M3 12h12M3 18h7" /><path d="M18 14v7M15 18l3 3 3-3" /></svg>Importar playlist</button>
           <button type="button" role="menuitem" @click="openCurator"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="m10 9 5 3-5 3z" /></svg>Curadoria de canais</button>
           <button v-if="canInstall && !isInstalled" type="button" role="menuitem" @click="promptInstall(); close()"><svg class="mi" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>Instalar app</button>
@@ -383,7 +376,6 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     <StreakHistoryModal v-if="streakOpen" @close="close" />
 
     <PlaylistImportModal v-if="showImport" @close="showImport = false" @done="onImported" />
-    <TrailsPage v-if="showTrails" :initial-instrument="trailsFilter" @close="showTrails = false" />
     <CuratorPanel v-if="showCurator" @close="showCurator = false" />
     <ReleaseNotesModal v-if="showNotes" :latest-only="notesLatestOnly" @close="closeNotes" @see-all="notesLatestOnly = false" />
     <p v-if="importToast" class="import-toast" role="status">{{ importToast }}</p>

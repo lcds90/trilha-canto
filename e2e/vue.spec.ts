@@ -14,7 +14,7 @@ async function salvarCard(page: Page) {
 }
 
 test('mostra a etapa atual com mapa, cards e barra de prática', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await expect(page.locator('h1')).toContainText('Respiração e Suporte')
   await expect(page.locator('.stage-map')).toBeVisible()
   await expect(page.locator('.card-list .card')).toHaveCount(5)
@@ -22,13 +22,13 @@ test('mostra a etapa atual com mapa, cards e barra de prática', async ({ page }
 })
 
 test('marca card como feito e atualiza o progresso', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await page.locator('.card-list .card').first().getByRole('button', { name: /como feito$/ }).click()
   await expect(page.locator('.progress-tip')).toContainText('1 de')
 })
 
 test('cria um card sem vídeo pelo formulário', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await novoCard(page)
   await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
   await page.getByLabel('Título').fill('Postura no espelho')
@@ -38,7 +38,7 @@ test('cria um card sem vídeo pelo formulário', async ({ page }) => {
 })
 
 test('reordena cards com os botões de mover', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   const titles = page.locator('.card-list .title')
   const first = await titles.nth(0).textContent()
   await page.getByRole('button', { name: 'Editar rotina' }).click()
@@ -47,13 +47,13 @@ test('reordena cards com os botões de mover', async ({ page }) => {
 })
 
 test('navega para a próxima etapa', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await page.getByRole('button', { name: /Próxima etapa: Aquecimento Corporal/ }).click()
   await expect(page.locator('h1')).toContainText('Aquecimento Corporal')
 })
 
 test('card com Cadência mostra badge, repetições e tooltip', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await novoCard(page)
   await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
   await page.getByLabel('Título').fill('Escala com cadência')
@@ -69,7 +69,7 @@ test('card com Cadência mostra badge, repetições e tooltip', async ({ page })
 })
 
 test('instrução aparece na barra de prática, no topo da coluna', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await novoCard(page)
   await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
   await page.getByLabel('Título').fill('Com instrução')
@@ -81,7 +81,7 @@ test('instrução aparece na barra de prática, no topo da coluna', async ({ pag
 })
 
 test('card sem instrução não mostra a linha', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await novoCard(page)
   await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
   await page.getByLabel('Título').fill('Sem instrução')
@@ -91,7 +91,7 @@ test('card sem instrução não mostra a linha', async ({ page }) => {
 
 test('mobile: barra no topo e mobile-bar com setas, Praticar e concluir', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto('/foco')
   await expect(page.locator('.main-inner > :first-child')).toHaveClass(/toolbar-desktop/)
   await expect(page.locator('.mobile-bar button')).toHaveCount(4)
   await expect(page.locator('.mobile-bar .mb-arrow')).toHaveCount(2)
@@ -99,7 +99,7 @@ test('mobile: barra no topo e mobile-bar com setas, Praticar e concluir', async 
 })
 
 test('barra não é sticky no desktop nem no mobile', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   const pos = () => page.locator('.toolbar-desktop').evaluate(el => getComputedStyle(el).position)
   expect(await pos()).not.toBe('sticky')
   await page.setViewportSize({ width: 390, height: 844 })
@@ -108,7 +108,7 @@ test('barra não é sticky no desktop nem no mobile', async ({ page }) => {
 
 test('instrução longa não gera overflow horizontal no mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto('/foco')
   await novoCard(page)
   await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
   await page.getByLabel('Título').fill('Longa')
@@ -120,13 +120,13 @@ test('instrução longa não gera overflow horizontal no mobile', async ({ page 
 
 test('painel de ajustes aberto cabe na tela baixa do desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 })
-  await page.goto('/')
+  await page.goto('/foco')
   await page.getByRole('button', { name: 'Ajustes do metrônomo e timer' }).click()
   expect(await page.locator('.toolbar-desktop').evaluate(el => getComputedStyle(el).position)).not.toBe('sticky')
 })
 
 test('instrução some da barra durante a edição do card', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await novoCard(page)
   await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
   await page.getByLabel('Título').fill('Editável')
@@ -140,7 +140,7 @@ test('instrução some da barra durante a edição do card', async ({ page }) =>
 
 test('tooltip da Cadência não ultrapassa a largura da tela no mobile', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 })
-  await page.goto('/')
+  await page.goto('/foco')
   await novoCard(page)
   await page.getByRole('button', { name: 'Sem vídeo · foto e mídias' }).click()
   await page.getByLabel('Título').fill('Tip')
@@ -153,7 +153,7 @@ test('tooltip da Cadência não ultrapassa a largura da tela no mobile', async (
 
 test('mobile reserva espaço da safe-area atrás da barra inferior', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto('/foco')
   const pb = await page.locator('.stage').evaluate(el => getComputedStyle(el).paddingBottom)
   const bar = await page.locator('.mobile-bar').evaluate(el => el.getBoundingClientRect().height)
   expect(parseFloat(pb)).toBeGreaterThanOrEqual(bar)
@@ -162,7 +162,7 @@ test('mobile reserva espaço da safe-area atrás da barra inferior', async ({ pa
 test.describe('sem login', () => {
   test('mostra a tela de entrada em vez dos exercícios', async ({ browser }) => {
     const page = await browser.newPage()
-    await page.goto('/')
+    await page.goto('/foco')
     await expect(page.getByRole('button', { name: 'Entrar com Google' })).toBeVisible()
     await expect(page.locator('.card-list')).toHaveCount(0)
     await page.close()
@@ -170,7 +170,7 @@ test.describe('sem login', () => {
 })
 
 test('instrumento: I + seta + Enter troca para Violão', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await page.keyboard.press('i')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
@@ -179,7 +179,7 @@ test('instrumento: I + seta + Enter troca para Violão', async ({ page }) => {
 })
 
 test('trilhas: criar do zero, excluir e desfazer; padrão não tem Excluir', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await page.getByRole('button', { name: /^Conta:/ }).click()
   await page.getByRole('menuitem', { name: 'Minhas trilhas' }).click()
   // Padrão não oferece Excluir

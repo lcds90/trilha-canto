@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { getLocalDayISO } from '@/lib/date'
 import { useRoutineStore, exerciseDuration } from '@/stores/routine'
 import { useTrailsStore } from '@/stores/trails'
@@ -16,11 +16,15 @@ import LoginScreen from '@/components/LoginScreen.vue'
 import ForceUpdateScreen from '@/components/ForceUpdateScreen.vue'
 import { useForceUpdate } from '@/composables/useForceUpdate'
 import AppHeader from '@/components/stage/AppHeader.vue'
-import StageMap from '@/components/stage/StageMap.vue'
-import StageView from '@/components/stage/StageView.vue'
+import AppTabs from '@/components/AppTabs.vue'
+import AgendaView from '@/views/AgendaView.vue'
+import FocusView from '@/views/FocusView.vue'
+import PlansView from '@/views/PlansView.vue'
+import DiaryView from '@/views/DiaryView.vue'
+import ProfileView from '@/views/ProfileView.vue'
 import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
-import TrailLauncher from '@/components/TrailLauncher.vue'
-import { useStartScreen } from '@/composables/useStartScreen'
+import { useSessionsStore } from '@/stores/sessions'
+import { useAppPrefs } from '@/composables/useAppPrefs'
 
 // Liga o tema cedo (inclusive na tela de login) e acompanha o sistema
 useTheme()
@@ -33,9 +37,27 @@ const routineStore = useRoutineStore()
 const streakStore = useStreakStore()
 const authStore = useAuthStore() // inicia o listener de autenticação (sync com Firestore ao logar)
 
+const router = useRouter()
 const showShortcuts = ref(false)
-// Página inicial: escolha da trilha ao abrir o app (pulada com "sempre a última")
-const { launcherOpen } = useStartScreen()
+// Importar garante a migração das chaves antigas de preferências na abertura
+useAppPrefs()
+
+// Instrumento sem trilha visível pede a página de trilhas: agora é a aba Planos
+const requestStore = useTrailsStore()
+watch(() => requestStore.trailsPageRequest, (i) => {
+  if (!i) return
+  requestStore.trailsPageRequest = null
+  void router.push({ path: '/planos', query: { instrumento: i } })
+}, { immediate: true })
+
+// Sessões perdidas: confere uma vez por abertura, depois do login
+const sessionsStore = useSessionsStore()
+let backfilled = false
+watch(() => [authStore.user, authStore.ready] as const, ([user, ready]) => {
+  if (!user || !ready || backfilled) return
+  backfilled = true
+  sessionsStore.backfillMissed().catch(e => console.error('Falha ao registrar sessões perdidas', e))
+}, { immediate: true })
 
 // ============ PWA: aviso de atualização ============
 const { needRefresh, offlineReady } = usePwa()
@@ -92,12 +114,13 @@ watch(
     <Transition name="route" mode="out-in">
       <TunerFullscreen v-if="route.name === 'afinador'" key="afinador" />
       <MetronomeFullscreen v-else-if="route.name === 'metronomo'" key="metronomo" />
-      <TrailLauncher v-else-if="launcherOpen" key="launcher" />
-      <div v-else key="home" class="app-body">
-        <StageMap />
-        <StageView v-model:shortcuts-open="showShortcuts" />
-      </div>
+      <AgendaView v-else-if="route.name === 'agenda'" key="agenda" />
+      <PlansView v-else-if="route.name === 'planos'" key="planos" />
+      <DiaryView v-else-if="route.name === 'diario'" key="diario" />
+      <ProfileView v-else-if="route.name === 'perfil'" key="perfil" />
+      <FocusView v-else key="foco" v-model:shortcuts-open="showShortcuts" />
     </Transition>
+    <AppTabs mode="bottom" />
 
     <!-- Toast PWA: pronto offline (nova versão vira tela cheia de bloqueio) -->
     <Transition name="toast">
@@ -290,15 +313,12 @@ html { scrollbar-color: var(--line-2) var(--bg); }
   overflow: hidden;
 }
 
-.app-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-}
-
 @media (max-width: 900px) {
   .app-layout { height: auto; min-height: 100dvh; overflow: visible; }
-  .app-body { flex-direction: column; }
+}
+/* Mobile: espaço para a barra de abas fixa embaixo não cobrir o conteúdo */
+@media (max-width: 768px) {
+  .app-layout { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
 
 /* Saída do splash: o app assume sem corte seco */

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import EmbeddedPage from '@/components/EmbeddedPage.vue'
 import FullPage from '@/components/FullPage.vue'
 import TrailCreatePage from '@/components/TrailCreatePage.vue'
 import TrailAiPage from '@/components/TrailAiPage.vue'
@@ -12,8 +14,14 @@ import { availableDefaultTrails, createDefaultTrail } from '@/lib/trails'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
 
 /** "Minhas trilhas": lista, filtra por instrumento e gerencia as trilhas (padrão, IA e próprias). */
-const props = defineProps<{ initialInstrument?: Instrument | null }>()
+const props = defineProps<{ initialInstrument?: Instrument | null; embedded?: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
+const router = useRouter()
+// Embutida na aba Planos: sem Voltar; "sair" leva ao Foco com a trilha ativa
+function leave() {
+  if (props.embedded) void router.push('/foco')
+  else emit('close')
+}
 
 const trails = useTrailsStore()
 const { offerUndo } = useUndo()
@@ -39,7 +47,7 @@ const done = (t: Trail) => t.nodes.filter(n => n.completed).length
 const pct = (t: Trail) => (t.nodes.length ? Math.round((done(t) / t.nodes.length) * 100) : 0)
 const originTag = (t: Trail) => t.origin === 'default' ? 'Padrão' : t.origin === 'ai' ? 'Criada com IA' : 'Criada por você'
 
-function activate(t: Trail) { trails.activate(t.id); emit('close') }
+function activate(t: Trail) { trails.activate(t.id); leave() }
 function startRename(t: Trail) { menuFor.value = null; renaming.value = t.id; renameValue.value = t.name }
 function commitRename() {
   if (renaming.value) trails.rename(renaming.value, renameValue.value)
@@ -68,9 +76,17 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 </script>
 
 <template>
-  <TrailCreatePage v-if="creating" :initial-instrument="filter === 'all' ? undefined : filter" @close="creating = false" @created="emit('close')" />
-  <TrailAiPage v-else-if="creatingAi" @close="creatingAi = false" @created="emit('close')" />
-  <FullPage v-else title="Trilhas" subtitle="Escolha, crie e organize suas rotinas de prática." back-label="Voltar" title-id="tp-title" width="read" @close="emit('close')">
+  <TrailCreatePage v-if="creating" :initial-instrument="filter === 'all' ? undefined : filter" @close="creating = false" @created="leave" />
+  <TrailAiPage v-else-if="creatingAi" @close="creatingAi = false" @created="leave" />
+  <component
+    :is="embedded ? EmbeddedPage : FullPage"
+    v-else
+    :title="embedded ? 'Planos' : 'Trilhas'"
+    subtitle="Escolha, crie e organize suas rotinas de prática."
+    title-id="tp-title"
+    v-bind="embedded ? {} : { backLabel: 'Voltar', width: 'read' }"
+    @close="emit('close')"
+  >
     <div class="tp-filters" role="group" aria-label="Filtrar por instrumento">
       <button type="button" class="chip" :class="{ on: filter === 'all' }" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todas · {{ countAll }}</button>
       <button v-for="i in INSTRUMENTS" :key="i.id" type="button" class="chip" :class="{ on: filter === i.id }" :aria-pressed="filter === i.id" @click="filter = i.id">{{ i.label }}</button>
@@ -136,7 +152,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
         <button type="button" class="btn-ghost" @click="creating = true">Criar do zero</button>
       </div>
     </template>
-  </FullPage>
+  </component>
 </template>
 
 <style scoped>

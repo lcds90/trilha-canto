@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures'
 
 test('piano: adiciona a trilha, toca a escala no piano da tela e conclui o card', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/foco')
   await page.getByRole('button', { name: /^Conta:/ }).click()
   await page.getByRole('menuitem', { name: 'Minhas trilhas' }).click()
   await page.locator('[data-offer="piano-essencial"]').getByRole('button', { name: 'Adicionar' }).click()
