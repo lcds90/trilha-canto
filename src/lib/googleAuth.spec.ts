@@ -161,4 +161,18 @@ describe('googleAuth', () => {
     await expect(auth2.connect()).rejects.toBeInstanceOf(CalendarAuthError)
     expect(auth2.state.value).toBe('disconnected')
   })
+
+  it('reconexão cancelada mantém needsReconnect', async () => {
+    const f = fakeGis([
+      { access_token: 'tok-1', expires_in: 10 },
+      { error: 'popup_closed' },
+      { error: 'popup_closed' },
+    ])
+    const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
+    await auth.connect()
+    await expect(auth.getToken()).rejects.toBeInstanceOf(CalendarAuthError)
+    expect(auth.state.value).toBe('needsReconnect')
+    await expect(auth.connect()).rejects.toBeInstanceOf(CalendarAuthError)
+    expect(auth.state.value).toBe('needsReconnect')
+  })
 })

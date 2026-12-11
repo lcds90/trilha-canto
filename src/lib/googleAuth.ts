@@ -125,7 +125,7 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
     try {
       await request('consent')
     } catch (e) {
-      if (state.value !== 'connected') state.value = 'disconnected'
+      if (state.value !== 'connected' && state.value !== 'needsReconnect') state.value = 'disconnected'
       throw e
     }
     try {
