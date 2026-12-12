@@ -15,6 +15,9 @@ const emit = defineEmits<{ (e: 'select', index: number): void }>()
 const playerStore = usePlayerStore()
 const stages = useStages()
 
+// Progresso de hoje é da trilha aberta, por isso fica junto do nome dela
+const doneCount = computed(() => stages.value.filter(s => s.completed).length)
+
 const metronomeStore = useMetronomeStore()
 const trails = useTrailsStore()
 
@@ -184,7 +187,10 @@ const STARS = [
       <path v-if="donePath" :d="donePath" stroke="#22C55E" stroke-opacity=".6" stroke-width="3" />
       <path v-if="flowPath" :d="flowPath" stroke="#FACC15" stroke-opacity=".55" stroke-width="3" stroke-dasharray="6 14" class="flow" />
     </svg>
-    <div class="map-title">{{ trails.activeTrail?.name ?? 'Sua trilha' }}</div>
+    <div class="map-head">
+      <div class="map-title">{{ trails.activeTrail?.name ?? 'Sua trilha' }}</div>
+      <div v-if="stages.length" class="map-today">hoje <b :class="{ some: doneCount > 0 }">{{ doneCount }}</b>/{{ stages.length }} etapas</div>
+    </div>
     <a
       v-for="st in stages"
       :key="st.id"
@@ -222,12 +228,14 @@ const STARS = [
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-3px); }
 }
-.map-title {
-  position: absolute; left: 0; top: 18px; width: 240px; text-align: center; font-size: var(--fs-caption);
-  letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim);
-}
+/* Recuo lateral: o nome não passa por baixo do botão de recolher */
+.map-head { position: absolute; left: 0; top: 16px; width: 240px; padding: 0 28px; box-sizing: border-box; text-align: center; }
+.map-title { font-size: var(--fs-caption); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.map-today { margin-top: 4px; font-size: var(--fs-label); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.map-today b { font-family: var(--font-display); font-weight: 700; color: var(--text); }
+.map-today b.some { color: var(--ok-ink); }
 .node {
-  position: absolute; text-decoration: none; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--text-dim);
+  position: absolute; width: max-content; text-decoration: none; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--text-dim);
 }
 /* Nós da direita: centralizados no x do caminho via `translate` (independe do transform da animação drift). */
 .node.right { translate: -50% 0; align-items: center; }
@@ -240,10 +248,10 @@ const STARS = [
 .node:focus, .node:focus-visible { outline: none; }
 .node:focus-visible .bubble { outline: 2px solid var(--accent); outline-offset: 3px; }
 .label {
-  padding: 4px 8px; border-radius: 8px; background: var(--surface-1); border: 1px solid var(--line-2); font-size: var(--fs-caption); white-space: nowrap;
-  max-width: 200px; overflow: hidden; text-overflow: ellipsis;
+  padding: 4px 8px; border-radius: 8px; background: var(--surface-1); border: 1px solid var(--line-2); font-size: var(--fs-caption); line-height: 1.3;
+  max-width: 168px; text-wrap: balance; /* o nome sempre aparece inteiro: quebra em linhas */
 }
-.node.right .label { max-width: 160px; }
+.node.right .label { max-width: 146px; text-align: center; }
 .node.done { color: var(--ok-ink); }
 .node.done .bubble { border-color: var(--ok); background: var(--ok-tint); }
 .node.active { color: var(--accent-ink); }

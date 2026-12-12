@@ -6,7 +6,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
 import { useAuthStore } from '@/stores/auth'
 import { useStreakStore } from '@/stores/streak'
-import { useRoutineStore } from '@/stores/routine'
 import { isFocusArea, shortcutBlocked } from '@/lib/shortcuts'
 import { usePlayerStore } from '@/stores/player'
 import StreakHistoryModal from '@/components/StreakHistoryModal.vue'
@@ -34,14 +33,9 @@ const authStore = useAuthStore()
 const brandHover = ref(false)
 const logo = useLogoState()
 const streakStore = useStreakStore()
-const routineStore = useRoutineStore()
 
 const playerStore = usePlayerStore()
 
-// Ofensiva conta dias; o que importa agora é o progresso de hoje
-const stagesTotal = computed(() => routineStore.nodes.length)
-const stagesDone = computed(() => routineStore.nodes.filter(n => n.completed).length)
-const litToday = computed(() => stagesTotal.value > 0 && stagesDone.value === stagesTotal.value)
 // Chama acesa quando o dia de hoje já conta para a ofensiva (≥1 etapa concluída)
 const flameLit = computed(() => !!streakStore.todayRecord)
 const plural = (n: number) => `${n} ${n === 1 ? 'dia' : 'dias'}`
@@ -175,14 +169,12 @@ const shortcutGroups = computed(() => inFocusArea.value
         ref="streakBtn"
         type="button"
         class="streak-pill"
-        :class="{ lit: litToday }"
         aria-haspopup="dialog"
-        :aria-label="`Ofensiva: ${streakText}. Hoje: ${stagesDone} de ${stagesTotal} etapas. ${streakTip}.`"
+        :aria-label="`Ofensiva: ${streakText}. ${streakTip}.`"
         @click="toggle('streak')"
       >
         <svg class="flame" :class="{ on: flameLit }" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-7 0-3-1.6-5.4-3.3-7.2-.4 1.6-1.3 2.7-2.7 3.2.3-3.3-1-6.4-3.5-9-.1 3-1.4 5-3.1 6.9C4.9 10.4 5 12.4 5 15c0 4.3 3 7 7 7Z" /></svg>
         <strong>{{ streakText }}</strong>
-        <span class="today"><span class="hide-sm">hoje </span><b class="done-n" :class="{ some: stagesDone > 0 }">{{ stagesDone }}</b>/{{ stagesTotal }}</span>
         <span class="pill-tip" role="tooltip">{{ streakTip }}</span>
       </button>
 
@@ -277,11 +269,6 @@ const shortcutGroups = computed(() => inFocusArea.value
 }
 .streak-pill { white-space: nowrap; }
 .streak-pill svg { color: var(--text-dim); flex: none; }
-.streak-pill.lit svg { color: var(--accent-ink); }
-.streak-pill .today { padding-left: 8px; border-left: 1px solid var(--line-2); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.streak-pill.lit .today { color: var(--ok-ink); }
-.streak-pill .done-n { font-weight: 700; color: var(--text-soft); }
-.streak-pill .done-n.some { color: var(--ok-ink); }
 /* Chama acesa: laranja com leve tremular (sem animação em reduzir movimento) */
 .streak-pill svg.flame.on { color: #fb923c; fill: rgb(251 146 60 / 0.3); transform-origin: 50% 90%; animation: flicker 1.6s ease-in-out infinite; }
 @keyframes flicker {
@@ -372,7 +359,6 @@ kbd {
   .actions { gap: 10px; }
   .greet { font-size: var(--fs-body); }
   .streak-pill { gap: 6px; padding: 0 14px 0 12px; }
-  .streak-pill .today { padding-left: 6px; }
   .icon-btn { padding: 0 10px; }
   /* Mobile: a ofensiva vira folha ancorada no cabeçalho, alinhada às margens dele */
   .account { position: static; }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { usePlayerStore } from '@/stores/player'
 import { useMapCollapsed } from '@/composables/useMapCollapsed'
 import { useStages } from './useStages'
@@ -11,6 +11,7 @@ import StageMapPath from './StageMapPath.vue'
  */
 const playerStore = usePlayerStore()
 const stages = useStages()
+const doneCount = computed(() => stages.value.filter(s => s.completed).length)
 const { collapsed, toggle } = useMapCollapsed()
 
 // ============ BOTTOM SHEET (MOBILE) ============
@@ -102,11 +103,16 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
       <span class="chev" aria-hidden="true">‹</span>
     </button>
 
+    <!-- Só o miolo rola: o botão fica por cima da barra de rolagem, na borda -->
+    <div class="map-scroll">
     <!-- Desktop expandido: mapa vertical animado -->
     <StageMapPath v-if="!collapsed" class="map-path" @select="playerStore.goTo" />
 
     <!-- Desktop recolhido: trilho fino -->
     <ol v-else class="map-rail">
+      <li v-if="stages.length" class="rail-today" :aria-label="`Hoje: ${doneCount} de ${stages.length} etapas`">
+        <b :class="{ some: doneCount > 0 }">{{ doneCount }}</b>/{{ stages.length }}
+      </li>
       <li v-for="(st, i) in stages" :key="st.id">
         <span v-if="i > 0" class="rail-line" :class="{ done: stages[i - 1]!.completed }" aria-hidden="true"></span>
         <button
@@ -126,6 +132,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
         </button>
       </li>
     </ol>
+    </div>
     <Teleport to="body">
       <div v-if="collapsed && railTip" class="rail-tip" role="tooltip" aria-hidden="true" :style="{ top: `${railTip.top}px`, left: `${railTip.left}px` }">
         <span class="rail-tip-status" :class="{ done: railTip.done }">{{ railTip.done ? 'Concluída' : 'Etapa' }}</span>
@@ -141,7 +148,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
         type="button"
         class="strip-open"
         aria-haspopup="dialog"
-        :aria-label="`Ver trilha completa — etapa ${(playerStore.activeNodeIndex ?? 0) + 1} de ${stages.length}`"
+        :aria-label="`Ver trilha completa — etapa ${(playerStore.activeNodeIndex ?? 0) + 1} de ${stages.length}, ${doneCount} concluídas hoje`"
         @click="openSheet"
       >
         <span class="strip-nodes" aria-hidden="true">
@@ -153,6 +160,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
           </template>
         </span>
       </button>
+      <span v-if="stages.length" class="strip-today" aria-hidden="true"><b :class="{ some: doneCount > 0 }">{{ doneCount }}</b>/{{ stages.length }}</span>
       <button type="button" class="strip-arrow" aria-label="Próxima etapa" :disabled="playerStore.isLastNode" @click="playerStore.nextNode()">›</button>
     </div>
 
@@ -181,22 +189,20 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
   flex: 0 0 240px;
   border-right: 1px solid var(--line);
   background: var(--map-bg);
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
   transition: flex-basis .25s ease;
 }
 .stage-map.collapsed { flex-basis: 64px; }
+.map-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 
 .collapse-btn {
-  position: absolute; top: 10px; right: 10px; z-index: 2;
-  width: 32px; height: 32px; border-radius: 999px; padding: 0;
+  position: absolute; top: 10px; right: 0; z-index: 2;
+  width: 22px; height: 44px; border-radius: 10px 0 0 10px; padding: 0;
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-title);
   display: flex; align-items: center; justify-content: center;
 }
 .collapse-btn:hover { border-color: var(--accent); }
 .collapse-btn .chev { display: inline-block; transition: transform .25s; line-height: 1; }
-.collapsed .collapse-btn { right: 16px; }
+.collapsed .collapse-btn { right: 16px; width: 32px; height: 32px; border-radius: 999px; }
 .collapsed .collapse-btn .chev { transform: rotate(180deg); }
 
 .map-rail { list-style: none; margin: 0; padding: 60px 0 24px; display: flex; flex-direction: column; align-items: center; }
@@ -212,6 +218,10 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .rail-node.active { width: 40px; height: 40px; border: 3px solid var(--accent); color: var(--accent-ink); background: var(--accent-tint); font-weight: 700; }
 
 .map-strip { display: none; }
+.rail-today, .strip-today { font-size: var(--fs-caption); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rail-today { margin-bottom: 10px; }
+.rail-today b, .strip-today b { font-family: var(--font-display); font-weight: 700; color: var(--text); }
+.rail-today b.some, .strip-today b.some { color: var(--ok-ink); }
 .rail-tip {
   position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none; max-width: 240px;
   padding: 8px 12px; border-radius: 10px; background: var(--surface-1); border: 1px solid var(--line-2);
@@ -230,16 +240,16 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 
 @media (max-width: 900px) {
   .stage-map, .stage-map.collapsed { flex: none; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; background: radial-gradient(circle at 20% 50%, var(--map-glow) 0, var(--bg) 75%); }
-  .collapse-btn, .map-path, .map-rail { display: none; }
-  .map-strip { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+  .collapse-btn, .map-scroll { display: none; }
+  .map-strip { display: flex; align-items: center; gap: 6px; padding: 12px 10px; }
   .strip-arrow {
     width: 44px; height: 44px; flex: none; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-title-lg);
   }
   .strip-arrow:disabled { color: var(--text-dim); background: var(--surface-1); }
   .strip-open { flex: 1; min-width: 0; min-height: 44px; background: transparent; border: 0; padding: 0; border-radius: 12px; }
   .strip-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .strip-nodes { display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .strip-line { width: 14px; height: 2px; background: var(--line-2); transition: background-color .3s; }
+  .strip-nodes { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .strip-line { flex: 0 1 14px; min-width: 0; height: 2px; background: var(--line-2); transition: background-color .3s; }
   .strip-line.done { background: var(--ok); }
   .strip-node {
     width: 32px; height: 32px; flex: none; border-radius: 999px; border: 2px solid var(--line-strong); color: var(--text-muted);
