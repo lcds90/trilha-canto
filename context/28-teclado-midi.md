@@ -13,3 +13,4 @@ Card `kind: 'midi'` que corrige, nota a nota, o que o aluno toca no teclado.
 - Fallback de entrada (`inputMode`): `midi` só com Web MIDI suportado e status `connected`; senão `screen` (piano na tela). Sem suporte (Safari/iOS) mostra `FALLBACK_MSG`, apontando piano na tela ou microfone.
 - Microfone: também pode responder o exercício (Pitchfinder). Para não ouvir o próprio piano, `micAccepts(now, mutedUntil, playing)` rejeita notas enquanto o app toca o exemplo (`playing`) e por `MIC_MUTE_MS = 300` ms depois de cada nota tocada pelo app.
 - Som: piano por samples (`useSoundInstrument.ts`); obrigatório liberar recursos no `onUnmounted`. Registra prática na ofensiva.
+- Responsivo: `PianoKeyboard` aceita `low`/`high` (MIDI); `MidiPracticeModule` mostra só a extensão do exercício (toque livre: C3–C6). Largura de tecla fluida por container query, setas ‹ › para rolar e foco automático na nota esperada.

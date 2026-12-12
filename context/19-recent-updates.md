@@ -2,6 +2,13 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.1.1 — Piano responsivo (2026-12-12)
+- `PianoKeyboard.vue`: `.kb-scroll` com `container-type: inline-size` (a largura do teclado não empurra o layout); tecla branca `clamp(36px, 100cqi / N, 56px)` e altura `clamp(130px, 30cqi, 200px)`; faixa por props `low`/`high` (padrão C3–C6).
+- `MidiPracticeModule.vue` calcula a faixa (`keyRange`) pela extensão dos passos, em teclas brancas e com mínimo de uma oitava; toque livre mantém C3–C6.
+- Teclas têm `touch-action: none`, então a rolagem é por setas ‹ › (uma oitava) e o teclado acompanha a nota esperada (`prefers-reduced-motion` respeitado).
+- `CardDetail.vue` (901–1200px): `.midi` ocupa as duas colunas, numa 4ª linha da grade.
+- `TodayTimeline.vue`: ícone e link "Conectar Google Agenda" menores e com cor discreta.
+
 ## v5.1.0 — Ícones do dia (2026-12-11)
 - O logo do cabeçalho e o favicon mostram o instrumento do momento: sessão ativa → horário em andamento → próximo horário de hoje → 🎶. Sem rótulo para o 🎶; com horário, `aria-label`/`title` no `.brand` (`Agora: Violão`, `Hoje às 19h: Piano`, `Agora: Violão · 18:45: Piano`).
 - Sobreposição: se o próximo horário começa antes do fim do atual, os dois ícones aparecem em profundidade e trocam de lugar em `progress = 0.5` (janela `APPROACH_MS` de 10 min). No máximo 2 ícones.

@@ -7,7 +7,7 @@ import { useSoundInstrument } from '@/composables/useSoundInstrument'
 import { usePitchTracker } from '@/composables/usePitchTracker'
 import { expectedNotes, pressMidi, startMidi, type MidiProgress } from '@/lib/midiExercise'
 import { FALLBACK_MSG, MIC_MUTE_MS, inputMode, micAccepts } from '@/lib/midiPractice'
-import { midiToNote, noteFrequency, noteToMidi, type NoteName } from '@/lib/notes'
+import { isBlackKey, midiToNote, noteFrequency, noteToMidi, type NoteName } from '@/lib/notes'
 import PianoKeyboard from '@/components/PianoKeyboard.vue'
 
 const props = defineProps<{ nodeId: string; exercise: Exercise }>()
@@ -17,6 +17,22 @@ const cfg = computed<MidiExerciseConfig>(() => props.exercise.midi ?? { mode: 'f
 const isFree = computed(() => cfg.value.mode === 'free')
 const progress = ref<MidiProgress>(startMidi(cfg.value))
 const expected = computed(() => expectedNotes(cfg.value, progress.value))
+
+/** Faixa do piano: só a extensão do exercício (arredondada para teclas brancas, mín. uma oitava); toque livre usa C3–C6. */
+const KB_LOW = 48
+const KB_HIGH = 84
+const keyRange = computed(() => {
+  const all = cfg.value.steps.flat().map(noteToMidi)
+  if (isFree.value || !all.length) return { low: KB_LOW, high: KB_HIGH }
+  let low = Math.max(KB_LOW, Math.min(...all))
+  let high = Math.min(KB_HIGH, Math.max(...all))
+  while (low > KB_LOW && isBlackKey(midiToNote(low))) low--
+  while (high < KB_HIGH && isBlackKey(midiToNote(high))) high++
+  if (high - low < 12) high = Math.min(KB_HIGH, low + 12)
+  while (high < KB_HIGH && isBlackKey(midiToNote(high))) high++
+  if (high - low < 12) low = Math.max(KB_LOW, high - 12)
+  return { low, high }
+})
 
 const MODE_LABEL: Record<MidiExerciseConfig['mode'], string> = {
   sequence: 'Toque as notas em ordem',
@@ -185,6 +201,8 @@ onUnmounted(() => {
       :held="keyboardHeld"
       :expected="expected"
       :wrong="wrong"
+      :low="keyRange.low"
+      :high="keyRange.high"
       @press="press($event, 'screen')"
       @release="release($event, 'screen')"
     />

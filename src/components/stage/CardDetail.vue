@@ -717,6 +717,9 @@ function collapse(el: Element, done: () => void) {
   .video-box, .ref-photo { grid-column: 1; grid-row: 2; }
   .seek { grid-column: 1; grid-row: 3; }
   .aside { grid-column: 2; grid-row: 2 / 4; }
+  /* Card de teclado: a coluna de prática é estreita aqui, então o piano ocupa a largura toda, abaixo de vídeo e painéis */
+  .detail:has(.midi) { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .midi { grid-column: 1 / -1; grid-row: 4; }
 }
 /* Painéis entram/saem (ex.: afinador ao trocar de etapa) e deslizam ao reordenar */
 .panel-enter-active { transition: opacity .22s ease, transform .26s cubic-bezier(0.16, 1, 0.3, 1); }

@@ -31,6 +31,14 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.1.1',
+    date: '2026-12-12',
+    items: [
+      { kind: 'fix', text: 'O piano na tela agora cabe em qualquer tela, sem empurrar a página para o lado, e mostra só as teclas do exercício.' },
+      { kind: 'fix', text: 'Quando o piano tem mais teclas do que cabem, aparecem setas para ir aos graves e agudos, e a nota da vez fica sempre à vista.' },
+    ],
+  },
+  {
     version: '5.1.0',
     date: '2026-12-11',
     items: [
