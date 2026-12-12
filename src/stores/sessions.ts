@@ -69,6 +69,12 @@ interface Fs {
 
 async function getFs(): Promise<Fs | null> {
   try {
+    // E2E: Firestore em memória quando o Playwright injeta o usuário falso (só em dev/VITE_E2E)
+    if ((import.meta.env.DEV || import.meta.env.VITE_E2E === 'true') && (window as { __E2E_USER__?: unknown }).__E2E_USER__) {
+      const w = window as { __E2E_FS__?: Fs }
+      w.__E2E_FS__ ??= (await import('@/lib/fakeFirestore')).createFakeFs() as unknown as Fs
+      return w.__E2E_FS__
+    }
     const { auth, db } = await import('@/lib/firebase')
     if (!auth.currentUser) return null
     const fs = await import('firebase/firestore')

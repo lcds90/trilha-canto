@@ -23,6 +23,7 @@ import FocusView from '@/views/FocusView.vue'
 import PlansView from '@/views/PlansView.vue'
 import DiaryView from '@/views/DiaryView.vue'
 import ProfileView from '@/views/ProfileView.vue'
+import JournalPromptModal from '@/components/diary/JournalPromptModal.vue'
 import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
 import { useSessionsStore } from '@/stores/sessions'
 import { useCalendarStore } from '@/stores/calendar'
@@ -156,6 +157,8 @@ watch(
       v-if="routineStore.showCompletionCelebration"
       @close="onCelebrationClose"
     />
+    <!-- Anotação do treino: só depois da celebração fechar e da sessão gravada -->
+    <JournalPromptModal v-if="sessionsStore.pendingJournal && !routineStore.showCompletionCelebration" />
   </div>
   </Transition>
 </template>

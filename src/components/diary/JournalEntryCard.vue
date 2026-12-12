@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import type { JournalEntry, SessionRecord } from '@/types'
+
+/** Linha do diário: anotação (com humor) ou sessão ainda sem anotação. Edição inline. */
+const props = defineProps<{ entry: JournalEntry | null; session: SessionRecord | null; trailName: string | null }>()
+const emit = defineEmits<{
+  (e: 'open'): void
+  (e: 'save', p: { text: string; mood: number | null }): void
+  (e: 'delete'): void
+}>()
+
+const MOODS = ['😞', '😕', '😐', '🙂', '😄']
+const editing = ref(false)
+const text = ref('')
+const mood = ref<number | null>(null)
+
+const shownMood = computed(() => props.entry?.mood ?? props.session?.mood ?? null)
+const meta = computed(() => {
+  const s = props.session
+  const parts = [props.trailName ?? 'Treino livre']
+  if (s && s.minutes > 0) parts.push(`${s.minutes} min`)
+  return parts.join(' · ')
+})
+
+function edit() {
+  text.value = props.entry?.text ?? ''
+  mood.value = shownMood.value
+  editing.value = true
+}
+function save() {
+  emit('save', { text: text.value.trim(), mood: mood.value })
+  editing.value = false
+}
+</script>
+
+<template>
+  <li class="jc">
+    <template v-if="!editing">
+      <button type="button" class="jc-main" @click="emit('open')">
+        <span class="jc-meta">{{ meta }}</span>
+        <span v-if="shownMood" class="jc-mood" role="img" :aria-label="`Humor ${shownMood} de 5`">{{ MOODS[shownMood - 1] }}</span>
+        <span v-if="entry?.text" class="jc-text">{{ entry.text }}</span>
+      </button>
+      <div class="jc-actions">
+        <button type="button" class="jc-btn" @click="edit">{{ entry ? 'Editar' : 'Adicionar anotação' }}</button>
+        <button v-if="entry" type="button" class="jc-btn danger" @click="emit('delete')">Excluir</button>
+      </div>
+    </template>
+    <form v-else class="jc-form" @submit.prevent="save">
+      <div class="jc-moods" role="radiogroup" aria-label="Humor">
+        <button
+          v-for="(m, i) in MOODS" :key="i" type="button" class="jc-mbtn" role="radio" :class="{ on: mood === i + 1 }"
+          :aria-checked="mood === i + 1" :aria-label="`Humor ${i + 1} de 5`" @click="mood = mood === i + 1 ? null : i + 1"
+        >{{ m }}</button>
+      </div>
+      <textarea v-model="text" rows="3" class="jc-area" aria-label="Anotação"></textarea>
+      <div class="jc-actions">
+        <button type="submit" class="jc-btn primary">Salvar</button>
+        <button type="button" class="jc-btn" @click="editing = false">Cancelar</button>
+      </div>
+    </form>
+  </li>
+</template>
+
+<style scoped>
+.jc { list-style: none; padding: 12px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 8px; }
+.jc-main { display: flex; flex-direction: column; gap: 4px; text-align: left; background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; padding: 0; }
+.jc-meta { color: var(--text-muted); font-size: var(--fs-body); }
+.jc-mood { font-size: 20px; }
+.jc-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.jc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.jc-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.jc-btn.primary { background: var(--accent); color: var(--on-accent, #fff); }
+.jc-btn.danger { color: var(--danger); }
+.jc-form { display: flex; flex-direction: column; gap: 8px; }
+.jc-moods { display: flex; gap: 6px; }
+.jc-mbtn { flex: 1; min-height: 40px; font-size: 20px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); cursor: pointer; }
+.jc-mbtn.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.jc-area { width: 100%; padding: 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; resize: vertical; }
+.jc-main:focus-visible, .jc-btn:focus-visible, .jc-mbtn:focus-visible, .jc-area:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
