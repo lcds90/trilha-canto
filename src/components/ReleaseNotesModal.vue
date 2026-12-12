@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
-import { RELEASE_NOTES } from '@/data/releaseNotes'
+import { notesBetween, RELEASE_NOTES } from '@/data/releaseNotes'
 import ReleaseNoteItem from '@/components/ReleaseNoteItem.vue'
 import FullPage from '@/components/FullPage.vue'
 
 /** Novidades: notas de versão (src/data/releaseNotes.ts), da mais recente para a mais antiga. */
 
-// latestOnly: só a atualização mais recente (aberto sozinho após atualizar)
-const props = defineProps<{ latestOnly?: boolean }>()
+// latestOnly: modal aberto sozinho após atualizar, só com o que veio depois de `since`
+const props = defineProps<{ latestOnly?: boolean; since?: string | null }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'see-all'): void }>()
 const current = __APP_VERSION__
 const dialogEl = ref<HTMLElement | null>(null)
@@ -21,7 +21,10 @@ function close() {
   closing.value = true
   setTimeout(() => emit('close'), 180)
 }
-const notes = computed(() => (props.latestOnly ? RELEASE_NOTES.slice(0, 1) : RELEASE_NOTES))
+const notes = computed(() => {
+  if (!props.latestOnly) return RELEASE_NOTES
+  return props.since ? notesBetween(RELEASE_NOTES, props.since, current) : RELEASE_NOTES.slice(0, 1)
+})
 
 function fmtDate(iso: string) {
   const [y, m, d] = iso.split('-').map(Number)
@@ -76,7 +79,7 @@ onUnmounted(() => {
           </button>
           <div class="head-text">
             <h2 id="notes-title">{{ latestOnly ? 'O que há de novo' : 'Novidades' }}</h2>
-            <small>{{ latestOnly ? `A Trilha foi atualizada para a versão ${current}` : `Você está na versão ${current}` }}</small>
+            <small>{{ latestOnly ? since ? `Tudo o que mudou da versão ${since} para a ${current}` : `A Trilha foi atualizada para a versão ${current}` : `Você está na versão ${current}` }}</small>
           </div>
         </header>
         <div class="body">

@@ -15,6 +15,8 @@ import AgendaClock from '@/components/agenda/AgendaClock.vue'
 import SlotForm from '@/components/agenda/SlotForm.vue'
 import LogoFigure from '@/components/LogoFigure.vue'
 import RecurrenceScopeDialog from '@/components/agenda/RecurrenceScopeDialog.vue'
+import AgendaList from '@/components/agenda/AgendaList.vue'
+import EventDetail from '@/components/agenda/EventDetail.vue'
 
 /** Aba Agenda: calendário animado com os horários de treino sincronizados com o Google Agenda. */
 type ViewKind = 'day' | 'week' | 'month'
@@ -46,6 +48,14 @@ const readFormat = (): DayFormat => {
 const dayFormat = ref<DayFormat>(readFormat())
 watch(dayFormat, (v) => { try { localStorage.setItem(DAY_FORMAT_KEY, v) } catch { /* sem storage */ } })
 const showClock = computed(() => view.value === 'day' && dayFormat.value === 'clock')
+// No celular, sete colunas não cabem texto: semana e mês viram lista (a grade segue montada, é ela que carrega o período)
+const mobileMq = typeof window !== 'undefined' ? window.matchMedia?.('(max-width: 768px)') : undefined
+const isMobile = ref(!!mobileMq?.matches)
+const onMq = (e: MediaQueryListEvent) => { isMobile.value = e.matches }
+mobileMq?.addEventListener?.('change', onMq)
+onBeforeUnmount(() => mobileMq?.removeEventListener?.('change', onMq))
+const showList = computed(() => isMobile.value && view.value !== 'day')
+const detail = ref<AgendaEvent | null>(null)
 const cal = ref<InstanceType<typeof AgendaCalendar> | null>(null)
 const range = ref<{ from: Date; to: Date } | null>(null)
 const sessionList = ref<SessionRecord[]>([])
@@ -149,6 +159,8 @@ function connect() {
 /** Caminho de teclado: abre o formulário na próxima meia hora cheia. */
 function newSlot() {
   const n = new Date()
+  // Na lista do mês o dia escolhido é o ponto de partida
+  if (showList.value && view.value === 'month') n.setFullYear(date.value.getFullYear(), date.value.getMonth(), date.value.getDate())
   const start = new Date(n.getFullYear(), n.getMonth(), n.getDate(), n.getHours(), n.getMinutes() < 30 ? 30 : 60)
   onCreate(start, addMinutes(start, 30))
 }
@@ -158,6 +170,10 @@ function onCreate(start: Date, end: Date) {
   form.value = { start, end, event: null }
 }
 function onOpen(ev: AgendaEvent) {
+  detail.value = ev
+}
+function onEdit(ev: AgendaEvent) {
+  detail.value = null
   actionError.value = null
   form.value = { start: ev.start, end: ev.end, event: ev }
 }
@@ -218,12 +234,12 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
       <div class="ag-tools">
         <span v-if="calendar.offline" class="ag-chip warn" role="status">offline</span>
         <button v-if="calendar.tokenState === 'needsReconnect'" type="button" class="ag-chip action" @click="reconnect">Reconectar agenda</button>
+        <div class="ag-seg" role="group" aria-label="Visualização">
+          <button v-for="v in VIEWS" :key="v.id" type="button" :class="{ on: view === v.id }" :aria-pressed="view === v.id" @click="view = v.id">{{ v.label }}</button>
+        </div>
         <div v-if="view === 'day'" class="ag-seg" role="group" aria-label="Formato do dia">
           <button type="button" :class="{ on: dayFormat === 'clock' }" :aria-pressed="dayFormat === 'clock'" @click="dayFormat = 'clock'">Relógio</button>
           <button type="button" :class="{ on: dayFormat === 'grid' }" :aria-pressed="dayFormat === 'grid'" @click="dayFormat = 'grid'">Grade</button>
-        </div>
-        <div class="ag-seg" role="group" aria-label="Visualização">
-          <button v-for="v in VIEWS" :key="v.id" type="button" :class="{ on: view === v.id }" :aria-pressed="view === v.id" @click="view = v.id">{{ v.label }}</button>
         </div>
         <button ref="newBtn" type="button" class="ag-new" :disabled="readonly" @click="newSlot">Novo horário</button>
         <RouterLink class="ag-ic" to="/perfil#agenda" aria-label="Preferências da agenda" title="Preferências da agenda">
@@ -240,11 +256,19 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
         :events="dayEvents"
         :date="date"
         :status-by-id="statusById"
-        :readonly="readonly"
         @open="onOpen"
       />
+      <AgendaList
+        v-if="showList"
+        :events="calendar.events"
+        :view="view === 'month' ? 'month' : 'week'"
+        :date="date"
+        :status-by-id="statusById"
+        @open="onOpen"
+        @select="date = $event"
+      />
       <AgendaCalendar
-        v-show="!showClock"
+        v-show="!showClock && !showList"
         ref="cal"
         :events="calendar.events"
         :view="view"
@@ -270,6 +294,14 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
       </div>
     </div>
 
+    <EventDetail
+      v-if="detail"
+      :event="detail"
+      :status="statusById[`${detail.calendarId}::${detail.id}`] ?? null"
+      :editable="detail.editable && !readonly"
+      @edit="onEdit(detail)"
+      @close="detail = null"
+    />
     <SlotForm
       v-if="form"
       :start="form.start"

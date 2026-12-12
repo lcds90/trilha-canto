@@ -35,6 +35,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Instrumentos e Trilhas (v3.0.0, ver `context/26`)
 - Seletor de instrumento (Canto/Violão/Teoria musical/Piano) ao lado do avatar; atalho global `I`.
+- **v5.7 (Agenda):** detalhes ao tocar em qualquer horário (`components/agenda/EventDetail.vue`); no celular, Semana e Mês usam `components/agenda/AgendaList.vue`.
 - **v5:** o launcher deu lugar a abas (Agenda, Foco, Planos, Diário, Perfil). A Agenda lê/escreve no Google Agenda (agenda `Trilha Musical`), o Foco sugere o treino do horário, o Diário registra sessões e humor e o Perfil concentra tema, voz, agenda e preferências. Ver `context/29-agenda-foco-diario.md`.
 - **v5.5:** sem horário pendente e sem nada iniciado no dia, o Foco abre na escolha da trilha; o mapa de etapas se ajusta à altura disponível. Ver `context/26-trilhas-e-instrumentos.md`.
 - Várias trilhas por usuário em `users/{uid}/trails/{id}`; padrões Canto Essencial, Violão Essencial e Teoria Musical (ocultar/restaurar); migração automática da rotina antiga; página "Minhas trilhas" (`TrailsPage.vue`), criar do zero (`TrailCreatePage.vue`) e com IA (`TrailAiPage.vue`, cota sempre visível; ações de IA bloqueadas a partir de 90% do limite diário ou no limite por minuto).
@@ -162,6 +163,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Versão e Novidades (Release Notes)
 - **Fonte única:** `src/data/releaseNotes.ts` (`RELEASE_NOTES`, mais recente primeiro). A primeira entrada é sempre a versão do `package.json` (garantido por `src/data/releaseNotes.spec.ts`). Texto voltado ao usuário.
+- **Várias versões de uma vez:** o modal automático e a tela de atualização listam tudo desde a versão do aparelho (`notesBetween`; `/version.json` leva `history`).
 - **Itens tipados por cor:** cada item é `{ kind: 'feat' | 'fix', text }`. `feat` aparece em verde (etiqueta "Novo") e `fix` em vermelho (etiqueta "Correção"), via `ReleaseNoteItem.vue`, no modal de Novidades e na tela de atualização (`/version.json` leva os itens tipados). O teste exige `kind` em todos os itens.
 - **Menu da conta › Novidades** (`ReleaseNotesModal.vue`, antes de "Sair"): histórico completo, versão atual destacada com a tag "Atual".
 - **Após atualizar:** na primeira abertura da nova versão o modal abre sozinho em modo `latestOnly` ("O que há de novo", só a versão mais recente). Ao fechar, grava `trilha-canto-seen-version` no `localStorage` e não abre mais. Não abre na primeira instalação; o item do menu mostra um ponto amarelo até ser visto.

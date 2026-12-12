@@ -1,0 +1,103 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { differenceInMinutes, format, isSameDay } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import type { AgendaEvent } from '@/types'
+import { useTrailsStore } from '@/stores/trails'
+import { useCalendarStore } from '@/stores/calendar'
+import { trapTab } from '@/composables/useFocusTrap'
+
+/** Detalhes de um horário (de treino ou pessoal): folha no celular, diálogo no desktop. */
+const props = defineProps<{ event: AgendaEvent; status?: 'done' | 'missed' | null; editable: boolean }>()
+const emit = defineEmits<{ (e: 'edit'): void; (e: 'close'): void }>()
+
+const trails = useTrailsStore()
+const calendar = useCalendarStore()
+const trail = computed(() => trails.trails.find((t) => t.id === props.event.trailId)?.name ?? null)
+const agenda = computed(() => calendar.calendars.find((c) => c.id === props.event.calendarId)?.summary ?? null)
+
+const day = computed(() => format(props.event.start, "EEEE, d 'de' MMMM", { locale: ptBR }))
+const time = computed(() => {
+  const { start, end } = props.event
+  const to = isSameDay(start, end) ? format(end, 'HH:mm') : format(end, "d MMM, HH:mm", { locale: ptBR })
+  return `${format(start, 'HH:mm')} – ${to}`
+})
+const duration = computed(() => {
+  const m = differenceInMinutes(props.event.end, props.event.start)
+  const h = Math.floor(m / 60), rest = m % 60
+  return h ? `${h} h${rest ? ` ${rest} min` : ''}` : `${rest} min`
+})
+// A descrição do Google pode vir em HTML: mostramos só o texto
+const notes = computed(() => {
+  const raw = props.event.description
+  if (!raw) return ''
+  const html = raw.replace(/<br\s*\/?>|<\/(p|li|div)>/gi, '\n')
+  return new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim() ?? ''
+})
+
+const dialog = ref<HTMLElement | null>(null)
+const closeBtn = ref<HTMLButtonElement | null>(null)
+const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
+function onKey(e: KeyboardEvent) {
+  e.stopPropagation() // nenhuma tecla chega aos atalhos globais
+  if (e.key === 'Escape') { e.preventDefault(); emit('close') }
+  trapTab(e, dialog.value)
+}
+onMounted(() => { window.addEventListener('keydown', onKey, true); closeBtn.value?.focus() })
+onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.focus?.() })
+</script>
+
+<template>
+  <Teleport to="body">
+    <div class="ed-back" @click.self="emit('close')">
+      <div ref="dialog" class="ed" role="dialog" aria-modal="true" aria-labelledby="ed-t">
+        <header>
+          <i class="ed-dot" :style="{ background: event.color }" aria-hidden="true" />
+          <h3 id="ed-t">{{ event.title || 'Sem título' }}</h3>
+        </header>
+        <p class="ed-time">{{ time }}</p>
+        <p class="ed-day">{{ day }} · {{ duration }}</p>
+        <dl>
+          <template v-if="status"><dt>Sessão</dt><dd :class="{ ok: status === 'done' }">{{ status === 'done' ? 'Feito' : 'Perdido' }}</dd></template>
+          <template v-if="trail"><dt>Trilha</dt><dd>{{ trail }}</dd></template>
+          <template v-if="agenda"><dt>Agenda</dt><dd>{{ agenda }}</dd></template>
+          <template v-if="event.recurringEventId"><dt>Repetição</dt><dd>Faz parte de uma série</dd></template>
+          <template v-if="event.location"><dt>Local</dt><dd>{{ event.location }}</dd></template>
+          <template v-if="notes"><dt>Descrição</dt><dd class="ed-notes">{{ notes }}</dd></template>
+        </dl>
+        <div class="ed-actions">
+          <button ref="closeBtn" type="button" class="ed-btn" @click="emit('close')">Fechar</button>
+          <button v-if="editable" type="button" class="ed-btn primary" @click="emit('edit')">Editar horário</button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<style scoped>
+.ed-back { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; background: rgb(4 5 14 / 0.6); }
+.ed { width: min(420px, 100%); max-height: 85dvh; overflow: auto; padding: 22px; border-radius: 18px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: ed-in .22s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes ed-in { from { opacity: 0; transform: translateY(16px); } }
+header { display: flex; align-items: baseline; gap: 10px; }
+.ed-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 600; color: var(--text-strong); }
+.ed-time { margin: 14px 0 0; font-family: var(--font-display); font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--text-strong); }
+.ed-day { margin: 4px 0 0; color: var(--text-muted); font-size: var(--fs-body); }
+.ed-day::first-letter { text-transform: uppercase; }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line-2); font-size: var(--fs-body); }
+dl:empty { display: none; }
+dt { color: var(--text-muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+dd.ok { color: var(--ok-ink); }
+.ed-notes { white-space: pre-line; }
+.ed-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.ed-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.ed-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.ed-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 768px) {
+  .ed-back { place-items: end stretch; padding: 0; }
+  .ed { width: 100%; border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .ed-btn { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .ed { animation: none; } }
+</style>

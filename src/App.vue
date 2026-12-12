@@ -70,7 +70,7 @@ function resetScroll() { if (appScroll.value) appScroll.value.scrollTop = 0 }
 useAppPrefs()
 // Importar/Curadoria/Novidades valem de qualquer rota (o Perfil só os abre)
 initAppModals()
-const { showImport, showCurator, showNotes, notesLatestOnly, importToast, closeImport, closeCurator, closeNotes, onImported } = useAppModals()
+const { showImport, showCurator, showNotes, notesLatestOnly, notesSince, importToast, closeImport, closeCurator, closeNotes, onImported } = useAppModals()
 
 // Instrumento sem trilha visível pede a página de trilhas: agora é a aba Planos
 const requestStore = useTrailsStore()
@@ -157,7 +157,7 @@ watch(
 
     <PlaylistImportModal v-if="showImport" @close="closeImport" @done="onImported" />
     <CuratorPanel v-if="showCurator" @close="closeCurator" />
-    <ReleaseNotesModal v-if="showNotes" :latest-only="notesLatestOnly" @close="closeNotes" @see-all="notesLatestOnly = false" />
+    <ReleaseNotesModal v-if="showNotes" :latest-only="notesLatestOnly" :since="notesSince" @close="closeNotes" @see-all="notesLatestOnly = false" />
     <p v-if="importToast" class="import-toast" role="status">{{ importToast }}</p>
 
     <!-- Toast PWA: pronto offline (nova versão vira tela cheia de bloqueio) -->

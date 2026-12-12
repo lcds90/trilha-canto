@@ -45,6 +45,8 @@ export type SlotScope = 'one' | 'following'
 interface RawEvent {
   id: string
   summary?: string
+  description?: string
+  location?: string
   start?: { dateTime?: string; date?: string }
   end?: { dateTime?: string; date?: string }
   recurringEventId?: string
@@ -91,6 +93,8 @@ export function fromGoogleEvent(
     id: raw.id,
     calendarId,
     title: raw.summary ?? '',
+    description: raw.description,
+    location: raw.location,
     start: parseDate(raw.start),
     end: parseDate(raw.end),
     color,

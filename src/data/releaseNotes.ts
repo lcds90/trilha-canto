@@ -1,3 +1,5 @@
+import { compareVersions } from '../lib/version'
+
 /**
  * Notas de versão exibidas em "Novidades" (menu da conta).
  * Mais recente primeiro. A cada commit feat/fix na main que incrementa a
@@ -29,7 +31,22 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
       ['feat', 'fix'].includes((n as { kind?: unknown }).kind as string)))
 }
 
+/** Entradas depois de `since` (exclusive) até `upTo` (inclusive): tudo o que mudou entre as duas versões. */
+export function notesBetween<T extends { version: string }>(list: T[], since: string, upTo?: string): T[] {
+  return list.filter(n => compareVersions(n.version, since) > 0 && (!upTo || compareVersions(n.version, upTo) <= 0))
+}
+
 export const RELEASE_NOTES: ReleaseNote[] = [
+  {
+    version: '5.7.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'Toque em qualquer horário da Agenda, inclusive os pessoais, para ver os detalhes: hora, duração, agenda, local e descrição.' },
+      { kind: 'feat', text: 'No celular, a Semana virou uma lista por dia e o Mês mostra pontos no calendário, com os horários do dia escolhido embaixo.' },
+      { kind: 'fix', text: 'Ao pular várias versões, as Novidades agora mostram tudo o que mudou, não só a última.' },
+      { kind: 'fix', text: 'Relógio e Grade agora ficam abaixo de Dia, Semana e Mês.' },
+    ],
+  },
   {
     version: '5.6.0',
     date: '2026-12-12',

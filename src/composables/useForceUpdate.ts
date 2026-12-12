@@ -1,4 +1,4 @@
-import { parseReleaseItems, type ReleaseItem } from '@/data/releaseNotes'
+import { notesBetween, parseReleaseItems, type ReleaseItem } from '@/data/releaseNotes'
 import { ref } from 'vue'
 import { compareVersions } from '@/lib/version'
 
@@ -23,9 +23,12 @@ async function check() {
   try {
     const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' })
     if (!res.ok) return
-    const { version, minVersion, notes } = (await res.json()) as { version?: string; minVersion?: string; notes?: unknown }
+    const { version, minVersion, notes, history } = (await res.json()) as {
+      version?: string; minVersion?: string; notes?: unknown; history?: { version: string; items: unknown }[]
+    }
     if (version) latestVersion.value = version
-    latestNotes.value = parseReleaseItems(notes)
+    const missed = Array.isArray(history) ? notesBetween(history, currentVersion) : []
+    latestNotes.value = missed.length ? missed.flatMap(n => parseReleaseItems(n.items)) : parseReleaseItems(notes)
     if (!minVersion) return
     requiredVersion.value = minVersion
     mustUpdate.value = compareVersions(currentVersion, minVersion) < 0

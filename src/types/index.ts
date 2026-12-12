@@ -215,6 +215,8 @@ export interface AgendaEvent {
   extra: boolean
   recurringEventId: string | null
   editable: boolean
+  description?: string
+  location?: string
 }
 
 export type SessionStatus = 'done' | 'partial' | 'missed' | 'extra'

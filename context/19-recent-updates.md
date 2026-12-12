@@ -2,6 +2,12 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.7.0 — Agenda no celular, detalhes do horário e Novidades acumuladas (2026-12-12)
+- `EventDetail.vue`: toque em qualquer evento (inclusive pessoal ou offline) abre os detalhes; edição passa por "Editar horário". `AgendaEvent` ganhou `description` e `location`.
+- `AgendaList.vue`: em ≤768px, Semana é lista por dia e Mês é calendário com pontos + lista do dia; a vue-cal segue montada (oculta) para carregar o período. Nesse modo não há arrastar.
+- `notesBetween` (`releaseNotes.ts`): o modal pós-atualização lista tudo desde a versão vista; `/version.json` publica `history` para a tela de atualização fazer o mesmo (`notes` fica para clientes antigos).
+- Ordem dos controles: Dia/Semana/Mês antes de Relógio/Grade.
+
 ## v5.6.0 — Acervo em lista única e animações (2026-12-12)
 - "Sugestões", "Favoritos" e "Biblioteca" viraram uma lista: Sugestões de hoje + Histórico; busca e **Salvos** (marcados ∪ na rotina) em "Resultados".
 - `VideoCard.vue` substitui o card duplicado: sem Assistir/Fechar, compacto no Histórico, player com `playsinline` e mínimo de 200px.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import pkg from '../../package.json'
-import { RELEASE_NOTES } from './releaseNotes'
+import { notesBetween, RELEASE_NOTES } from './releaseNotes'
 import { compareVersions } from '@/lib/version'
 
 describe('RELEASE_NOTES', () => {
@@ -20,5 +20,18 @@ describe('RELEASE_NOTES', () => {
       expect(typeof it).toBe('object')
       expect(['feat', 'fix']).toContain((it as { kind: string }).kind)
     }
+  })
+})
+
+describe('notesBetween', () => {
+  const list = ['5.0.0', '4.2.0', '4.1.1', '4.0.0'].map(version => ({ version }))
+
+  it('traz todas as versões entre a vista e a atual, não só a última', () => {
+    expect(notesBetween(list, '4.0.0', '5.0.0').map(n => n.version)).toEqual(['5.0.0', '4.2.0', '4.1.1'])
+  })
+
+  it('ignora o que está acima da versão atual e não repete a já vista', () => {
+    expect(notesBetween(list, '4.1.1', '4.2.0').map(n => n.version)).toEqual(['4.2.0'])
+    expect(notesBetween(list, '5.0.0', '5.0.0')).toEqual([])
   })
 })

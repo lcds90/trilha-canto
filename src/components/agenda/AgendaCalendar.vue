@@ -148,7 +148,7 @@ function onReady({ view }: { view: { start: Date; end: Date; extendedStart?: Dat
 interface Raw { start?: unknown; end?: unknown; agenda?: AgendaEvent }
 function onEventClick({ event }: { event: Raw }) {
   const ag = agendaOf(event)
-  if (ag?.editable && !props.readonly) emit('open', ag)
+  if (ag) emit('open', ag)
 }
 function onDrop({ event }: { event: Raw }) {
   const ag = agendaOf(event)
@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
           :status="statusById[`${agendaOf(event)!.calendarId}::${agendaOf(event)!.id}`] ?? null"
           :now="now"
           :compact="view === 'month'"
-          :tabindex="agendaOf(event)!.editable ? 0 : undefined"
+          tabindex="0"
           @keydown.enter.prevent="onEventClick({ event })"
           @keydown.space.prevent.stop="onEventClick({ event })"
         />
@@ -283,7 +283,6 @@ onBeforeUnmount(() => {
 .ag-cal :deep(.vuecal__event--dragging) { opacity: .85; box-shadow: 0 10px 28px rgb(0 0 0 / .4); }
 .ag-cal :deep(.vuecal__event--dragging-ghost) { opacity: .35; }
 .ag-cal :deep(.vuecal__event-resizer) { height: 8px; cursor: ns-resize; }
-.ag-cal :deep(.ag-ev--personal) { cursor: default; }
 .ag-cal.v-month :deep(.vuecal__event) { position: relative; margin-bottom: 2px; }
 @media (max-width: 768px) { .ag-cal :deep(.vuecal) { border-radius: 10px; } }
 @media (prefers-reduced-motion: reduce) { .ag-cal :deep(*) { --vuecal-transition-duration: .01s; } }

@@ -13,8 +13,7 @@ const props = withDefaults(defineProps<{
   events: AgendaEvent[]
   date: Date
   statusById?: Record<string, 'done' | 'missed'>
-  readonly?: boolean
-}>(), { statusById: () => ({}), readonly: false })
+}>(), { statusById: () => ({}) })
 const emit = defineEmits<{ (e: 'open', ev: AgendaEvent): void }>()
 
 const C = 500, R = 360, RI = 150, A1 = 205, A2 = 348, RING = 374
@@ -170,7 +169,7 @@ const countLabel = computed(() => {
 })
 const summary = computed(() => arcs.value.map((a) => `${a.time} ${a.ev.title}`).join('; '))
 
-function open(ev: AgendaEvent) { if (ev.editable && !props.readonly) emit('open', ev) }
+function open(ev: AgendaEvent) { emit('open', ev) }
 </script>
 
 <template>
@@ -195,12 +194,11 @@ function open(ev: AgendaEvent) { if (ev.editable && !props.readonly) emit('open'
       <g
         v-for="a in arcs"
         :key="a.k"
-        class="arc"
+        class="arc clickable"
         :data-k="a.k"
-        :class="{ clickable: a.ev.editable && !readonly }"
-        :role="a.ev.editable && !readonly ? 'button' : 'img'"
-        :tabindex="a.ev.editable && !readonly ? 0 : undefined"
-        :aria-label="`${a.time}, ${a.ev.title}${a.statusText ? `, ${a.statusText}` : ''}${a.ev.editable && !readonly ? ', editar' : ''}`"
+        role="button"
+        tabindex="0"
+        :aria-label="`${a.time}, ${a.ev.title}${a.statusText ? `, ${a.statusText}` : ''}, ver detalhes`"
         @click="open(a.ev)"
         @keydown.enter.prevent="open(a.ev)"
         @keydown.space.prevent="open(a.ev)"
@@ -246,8 +244,7 @@ function open(ev: AgendaEvent) { if (ev.editable && !props.readonly) emit('open'
       <li v-for="a in arcs" :key="`l${a.k}`">
         <time>{{ hhmm(a.ev.start) }}</time>
         <i :style="{ background: a.ev.color }" />
-        <button v-if="a.ev.editable && !readonly" type="button" class="t" @click="open(a.ev)">{{ a.ev.title }}</button>
-        <span v-else class="t">{{ a.ev.title }}</span>
+        <button type="button" class="t" @click="open(a.ev)">{{ a.ev.title }}</button>
         <span v-if="a.statusText" class="st" :class="{ ok: a.done }">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path v-if="a.done" d="m5 12 5 5 9-10" /><path v-else d="M6 6l12 12M18 6 6 18" /></svg>
           <span class="sr">{{ a.statusText }}</span>

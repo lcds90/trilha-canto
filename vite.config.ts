@@ -28,6 +28,8 @@ function appVersionManifest(): Plugin {
           version: appVersion,
           minVersion: pkg.minAppVersion,
           notes: RELEASE_NOTES.find(n => n.version === appVersion)?.items ?? [],
+          // history: quem está várias versões atrás vê tudo o que mudou, não só a última
+          history: RELEASE_NOTES.slice(0, 40).map(n => ({ version: n.version, items: n.items })),
         }),
       })
     },

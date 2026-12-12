@@ -42,6 +42,9 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificado
 - Piano na tela (`PianoKeyboard.vue`): além do ponteiro, Enter/Espaço tocam a tecla focada.
 - Foco (v5.3): `components/focus/FocusSession.vue`, dentro da `FocusBar`, mostra "Agora HH:mm · título" com "Encerrar treino", ou o `NextSlotCountdown` (só "Começar antes"); `SlotSuggestion` abre abaixo da linha. "Hoje (n)" é uma lista sobreposta (`TodayTimeline`).
 
+- **Detalhes (v5.7):** clique/toque em qualquer evento abre `EventDetail.vue` (folha no celular, diálogo no desktop); "Editar horário" só em evento de treino com agenda conectada.
+- **Celular (v5.7):** Semana e Mês usam `AgendaList.vue` (≤768px) no lugar das sete colunas; a vue-cal fica oculta e continua emitindo `@range`.
+
 ## Sessões, Diário e totais
 
 - `src/lib/schedule.ts`: `currentSlot`, `nextSlot`, `todayTimeline` (`done | partial | missed | now | upcoming`), `estimateMinutes` (soma de `exerciseDuration` dos cards não arquivados, arredondada para cima a múltiplos de 5; `30` se 0), `weekWindow`.
