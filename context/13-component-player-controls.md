@@ -259,4 +259,6 @@ Ao ativar `playerStore.editModeNodeId` (via tecla `E`, botão ⚙️ na cena ou 
 > **Atualização (stage view):** o modo de edição da lista agora é global (`playerStore.routineEditing`) e trava/esmaece o painel de prática do `StageView`; ver `context/19-recent-updates.md` e `GEMINI.md`.
 
 ## v3.0.0
+Atalhos de navegação (v5): `A` Agenda, `F` Foco, `P` Planos, `D` Diário e `1` Foco (`2` Afinador, `3` Metrônomo). Ver contexto 29.
+
 Novo atalho global `I` abre/foca o seletor de instrumento. Ver contexto 26.

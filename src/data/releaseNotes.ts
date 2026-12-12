@@ -31,6 +31,17 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.0.0',
+    date: '2026-12-11',
+    items: [
+      { kind: 'feat', text: 'Nova Agenda: veja seus treinos junto com a sua rotina do Google Agenda.' },
+      { kind: 'feat', text: 'Foco: o treino do horário, o que vem a seguir e o que já passou.' },
+      { kind: 'feat', text: 'Diário: anote como foi cada treino e reveja depois.' },
+      { kind: 'feat', text: 'Planos: suas trilhas ganharam uma aba própria.' },
+      { kind: 'feat', text: 'Perfil: tema, voz do coach, agenda e preferências num só lugar.' },
+    ],
+  },
+  {
     version: '4.1.0',
     date: '2026-12-10',
     items: [

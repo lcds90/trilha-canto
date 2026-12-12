@@ -10,6 +10,7 @@ O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrument
 - Firestore: `users/{uid}/trails/{id}` (sync debounced por trilha). **Breaking:** rotina antiga migra para esse caminho; `minAppVersion` = `3.0.0`.
 
 ## UI
+- **v5:** o launcher foi substituído pela aba Planos (`/planos`, `PlansView.vue`, com `?instrumento=`); ver contexto 29.
 - `components/stage/InstrumentPicker.vue` no `AppHeader`, ao lado do avatar; atalho global `I` (também na ajuda). Ícones em `lib/instrumentIcons.ts`; lógica em `lib/instrumentPicker.ts`.
 - `TrailsPage.vue` ("Minhas trilhas"), `TrailCreatePage.vue` (do zero) e `TrailAiPage.vue` (com IA), todas em `FullPage`.
 - `TrailLauncher.vue` (página inicial): escolhe a trilha ao abrir o app; com "Sempre abrir na última trilha" (`useStartScreen`, também toggle no menu da conta) a página é pulada.

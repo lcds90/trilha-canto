@@ -30,7 +30,7 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 
 **LER `GEMINI.md` quando:**
 1. A tarefa criar uma **nova funcionalidade**, alterar fluxos de usuário ou cruzar **múltiplos domínios** (ex.: integrar Player, Metrônomo, Voice Coach, Roadmap, Celebração ou Firestore).
-2. Precisar validar **regras globais de produto ou UX**: estrutura das 5 seções do roadmap, atalhos de teclado globais (`Space`, setas, `C`, `M`, `T`, `V`, `H`, `E`, `I`, `1`/`2`/`3`, `Esc`), comportamento responsivo/Bottom Sheet no mobile, limites de rate-limit da IA no plano Spark (`1500 req/dia`, `10 req/min`) ou paleta visual.
+2. Precisar validar **regras globais de produto ou UX**: estrutura das 5 seções do roadmap, atalhos de teclado globais (`Space`, setas, `C`, `M`, `T`, `V`, `H`, `E`, `I`, `A`/`F`/`P`/`D`, `1`/`2`/`3`, `Esc`), comportamento responsivo/Bottom Sheet no mobile, limites de rate-limit da IA no plano Spark (`1500 req/dia`, `10 req/min`) ou paleta visual.
 3. Precisar **mapear rapidamente** onde uma funcionalidade vive na arquitetura do projeto antes de sair explorando `src/`.
 4. **Antes de executar `git commit` ou abrir Pull Request**, para revisar e garantir que `GEMINI.md` reflita todas as mudanças realizadas.
 
@@ -57,6 +57,7 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 | **Cena, UI & Design** | `context/13-component-player-controls.md` | Sidebar do player, modo de edição, atalhos e transporte | Ao mexer em `src/components/PlayerControls.vue` |
 | **Cena, UI & Design** | `context/14-component-streak-history-modal.md` | Modal de ofensiva: calendário mensal, detalhe do dia, frases de incentivo | Ao mexer em `src/components/StreakHistoryModal.vue`, `src/data/streakPhrases.ts` ou no botão de ofensiva do `AppHeader` |
 | **Cena, UI & Design** | `context/18-design-system.md` | Paleta dark (`#080816`), glassmorphism, cores de estado e CSS | Antes de estilizar ou criar qualquer componente visual |
+| **Estado (Pinia)** | `context/29-agenda-foco-diario.md` | Abas Agenda/Foco/Planos/Diário/Perfil, Google Agenda (escopos, cache, offline), sessões, totais e setup do Google Cloud | Ao mexer em `src/stores/calendar.ts`, `sessions.ts`, `src/lib/googleAuth.ts`, `calendarApi.ts`, `schedule.ts`, `useSessionTracker.ts`, `useAppPrefs.ts`, `AppTabs.vue` ou nas views Agenda/Foco/Diário/Perfil/Planos |
 | **Estado (Pinia)** | `context/26-trilhas-e-instrumentos.md` | Instrumentos, múltiplas trilhas (`users/{uid}/trails`), migração, Minhas trilhas, criar com IA, afinador por instrumento | Ao mexer em `src/stores/trails.ts`, `src/lib/trails.ts`, `trailAi.ts`, `guitarTuning.ts`, `TrailsPage.vue`, `TrailAiPage.vue`, `InstrumentPicker.vue` ou no atalho `I` |
 | **Áudio & Módulos Vocais** | `context/27-treino-intervalos.md` | Treino de intervalos de ouvido (rodadas, desbloqueio) | Ao mexer em `IntervalTrainerModule.vue` ou `src/lib/intervals.ts` |
 | **Áudio & Módulos Vocais** | `context/28-teclado-midi.md` | Cards de teclado MIDI (modos, entrada MIDI/tela/microfone, acorde pendente) | Ao mexer em `MidiPracticeModule.vue`, `PianoKeyboard.vue`, `src/lib/midiExercise.ts` ou `midiPractice.ts` |

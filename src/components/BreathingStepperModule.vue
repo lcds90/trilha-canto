@@ -118,6 +118,8 @@ const phaseColor = computed<string>(() => {
       return '#8b5cf6' // Roxo staccato
     case 'exhale':
       return '#22c55e' // Verde expiração controlada
+    default:
+      return '#22c55e'
   }
 })
 
@@ -131,6 +133,8 @@ const phaseBadgeLabel = computed<string>(() => {
       return `⚡ Staccato ('${activeStep.value.staccatoConsonant?.toUpperCase() ?? 'S'}')`
     case 'exhale':
       return '🌊 Expiração Contínua'
+    default:
+      return ''
   }
 })
 

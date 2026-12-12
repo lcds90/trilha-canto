@@ -35,7 +35,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Instrumentos e Trilhas (v3.0.0, ver `context/26`)
 - Seletor de instrumento (Canto/Violão/Teoria musical/Piano) ao lado do avatar; atalho global `I`.
-- Página inicial (`TrailLauncher.vue` + `useStartScreen.ts`): escolha da trilha ao abrir o app, com opção "Sempre abrir na última trilha" (também como toggle no menu da conta, junto do item "Página inicial").
+- **v5:** o launcher deu lugar a abas (Agenda, Foco, Planos, Diário, Perfil). A Agenda lê/escreve no Google Agenda (agenda `Trilha Musical`), o Foco sugere o treino do horário, o Diário registra sessões e humor e o Perfil concentra tema, voz, agenda e preferências. Ver `context/29-agenda-foco-diario.md`.
 - Várias trilhas por usuário em `users/{uid}/trails/{id}`; padrões Canto Essencial, Violão Essencial e Teoria Musical (ocultar/restaurar); migração automática da rotina antiga; página "Minhas trilhas" (`TrailsPage.vue`), criar do zero (`TrailCreatePage.vue`) e com IA (`TrailAiPage.vue`, cota sempre visível; ações de IA bloqueadas a partir de 90% do limite diário ou no limite por minuto).
 - Piano (v4.0.0): trilha Piano Essencial (14 aulas, oferta "Novo", nunca semeada). Card MIDI (`kind: 'midi'`, `MidiPracticeModule.vue`, ver `context/28`) com teclado MIDI, piano na tela ou microfone. Login com vitrine de trilhas e pré-seleção (`pendingTrail.ts`) e palco animado (`LoginStage.vue`).
 - Ofensiva global entre instrumentos; histórico por trilha; calendário mostra os instrumentos do dia.
@@ -91,7 +91,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - Linha principal unificada:⏮, ▶/⏸, ⏭ e **Checkbox de Conclusão de Aula** lado a lado (`.complete-toggle-pill`).
   - **Checkbox Junto ao Player:** O usuário marca ou desmarca a conclusão do exercício diretamente na barra de transporte com um clique ou via atalho `C`.
   - Linha secundária compacta: Slider discreto de volume, toggle de "Avançar automaticamente" e botão do **Voice Coach** (`🎙️ Voz On/Off`).
-- **Atalhos de Teclado Globais:** Space (Play/Pause), Setas Esquerda/Direita (Voltar/Avançar), C (Concluir), M (Metrônomo), T (Timer), V (Voz on/off — também via botão 🔈/🔇 no header), H (Header), E (Modo de Edição), 1/2/3 (ir para Lições/Afinador/Metrônomo, em qualquer tela), Esc (Sair).
+- **Atalhos de Teclado Globais:** Space (Play/Pause), Setas Esquerda/Direita (Voltar/Avançar), C (Concluir), M (Metrônomo), T (Timer), V (Voz on/off — também via botão 🔈/🔇 no header), H (Header), E (Modo de Edição), A/F/P/D (Agenda/Foco/Planos/Diário), 1/2/3 (ir para Foco/Afinador/Metrônomo, em qualquer tela), Esc (Sair).
 - **Auto-advance:** Avança automaticamente para o próximo exercício ao concluir (via timer ou checkbox).
 
 ### Metrônomo e Temporizador Integrados (Web Audio API & Voice Coach)
@@ -227,7 +227,7 @@ Para atender múltiplos agentes de IA (Gemini/Antigravity e Claude Code) sem inf
 
 1. **`CLAUDE.md` (Camada 1 — Roteador):** Carregado automaticamente pelo Claude Code. Define comandos, invariantes técnicos e os gatilhos explícitos de quando ler `GEMINI.md` ou consultar cada documento em `context/`. Não usa imports `@arquivo` inline para preservar o carregamento sob demanda.
 2. **`GEMINI.md` (Camada 2 — Visão Consolidada):** Carregado automaticamente pelo Gemini/Antigravity e consultado sob demanda pelo Claude em tarefas cross-domain, novas funcionalidades, validação de regras globais de UX/produto e revisão pré-commit.
-3. **`context/01..27-*.md` (Camada 3 — Especificação Modular):** Documentação técnica por domínio, lida apenas quando o agente atua no módulo correspondente:
+3. **`context/01..29-*.md` (Camada 3 — Especificação Modular):** Documentação técnica por domínio, lida apenas quando o agente atua no módulo correspondente:
    - **Arquitetura, Config, Types & Layout:** `01-arquitetura.md`, `02-configuracao.md`, `03-types.md`, `15-app-vue.md`, `16-main-ts.md`
    - **Stores Pinia:** `06-store-routine.md`, `07-store-player.md`, `08-store-streak.md`, `09-store-ai-usage.md`, `20-store-auth.md`, `22-store-metronome.md`
    - **Componentes & Design:** `11-component-roadmap-scene.md`, `12-component-exercise-modal.md`, `13-component-player-controls.md`, `14-component-streak-history-modal.md`, `18-design-system.md`

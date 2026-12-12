@@ -48,7 +48,7 @@ function practiceFromBar(ev: MouseEvent) {
 const node = computed(() => playerStore.activeNode)
 
 // Guias "Rotina" | "Sugestões" do painel (Sugestões inclui a biblioteca, via chips) da etapa (última escolha lembrada)
-const { daily } = useDailySuggestions()
+useDailySuggestions()
 const savedTab = localStorage.getItem('stage-tab')
 const stageTab = ref<'routine' | 'suggestions'>(savedTab === 'suggestions' || savedTab === 'library' ? 'suggestions' : 'routine')
 watch(stageTab, t => localStorage.setItem('stage-tab', t))

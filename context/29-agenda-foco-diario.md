@@ -1,0 +1,50 @@
+# Agenda, Foco, Diário, Perfil e Planos (v5.0.0)
+
+Spec: `docs/superpowers/specs/2026-12-11-v5-agenda-foco-diario-design.md`. A v5 troca a página inicial (launcher) por abas: **Agenda**, **Foco**, **Planos**, **Diário** e **Perfil**. A agenda de treinos mora no Google Agenda do usuário.
+
+## Rotas e abas
+
+| Rota | Tela | Observação |
+|---|---|---|
+| `/` | redirect | `resolveInitialRoute` (`src/lib/initialRoute.ts`): `/foco` se há horário agora e `focusOnOpen`, senão `/agenda` |
+| `/agenda` | `views/AgendaView.vue` | semana, criar/mover/editar horários, treino extra |
+| `/foco` | `views/FocusView.vue` | horário atual, próximo, linha do tempo de hoje, entra na lição |
+| `/planos` | `views/PlansView.vue` | Minhas trilhas (antes `TrailsPage`); aceita `?instrumento=` |
+| `/diario` | `views/DiaryView.vue` | sessões, humor, anotações, totais mensais/anuais |
+| `/perfil` | `views/ProfileView.vue` | tema, voz do coach, agenda, preferências, Novidades (substitui o menu do avatar) |
+| `/afinador`, `/metronomo` | telas cheias | inalteradas |
+
+`App.vue` não usa `<router-view>`: escolhe a tela por `route.name`. `components/AppTabs.vue` é a barra de abas (rodapé no mobile, topo no desktop). No mobile ela some com `body.sheet-lock` (StageMap) ou `playerStore.isPlaying`.
+
+Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, `keysCaptured`, modificadores): `A` Agenda, `F` Foco, `P` Planos, `D` Diário; `1` Foco ("Ir para o Foco"), `2` Afinador, `3` Metrônomo.
+
+## Google Agenda
+
+- `src/lib/googleAuth.ts`: Google Identity Services (token client, carregado sob demanda). Escopos exatos (`CALENDAR_SCOPES`): `calendar.app.created`, `calendar.calendarlist.readonly`, `calendar.events.readonly`. Escrita só na agenda criada pelo app; as demais são só leitura.
+- Token de acesso **só em memória**. `localStorage` guarda apenas o marcador `trilha-musical-cal-connected:v1` ("já conectou antes", sem o token). Estados: `disconnected | connected | needsReconnect | unavailable`.
+- `unavailable` quando falta `VITE_GOOGLE_CLIENT_ID`: a aba Agenda mostra "Agenda indisponível neste ambiente" e o resto do app funciona.
+- `src/lib/calendarApi.ts`: cliente REST (`createCalendarApi`), `toGoogleEvent`/`fromGoogleEvent`, escopo de edição `SlotScope = 'one' | 'following'`. "Este e os seguintes" em recorrência: o evento antigo termina antes da ocorrência (`UNTIL`) e um novo começa nela com a nova regra (`src/lib/rrule.ts`). Sem internet lança `CalendarOfflineError`.
+- Agenda criada: `Trilha Musical`. Propriedades privadas do evento: `app=trilha`, `trailId=<id>`, opcional `kind=extra`. Lembrete padrão `{ method: 'popup', minutes: 10 }`.
+- `src/stores/calendar.ts` (`useCalendarStore`): agendas, visíveis, `trailEvents`, `offline`, `needsReconnect`. Leitura: janela = semana visível −7 dias … +7 dias, `singleEvents=true`, `orderBy=startTime`, sem `syncToken`. Cache por `calendarId+janela`, validade `CACHE_TTL_MS = 300_000` (5 min), persistido em `trilha-musical-cal-cache:v1` (até 6 janelas) para uso offline.
+- Falhas: 401 desfaz a mudança otimista e vira `needsReconnect` ("Reconectar agenda"); offline mostra o cache com selo "offline" e desabilita criar/mover (`OFFLINE_MSG`); o Foco continua sugerindo o horário a partir do cache.
+- Preferências da agenda no doc `users/{uid}`, campo `calendarPrefs: { trailCalendarId, visible: string[] }`.
+- Visualização: `vue-cal` via `src/lib/agendaAdapter.ts`; componentes em `src/components/agenda/` (`AgendaCalendar`, `AgendaEventCard`, `SlotForm`, `RecurrenceScopeDialog`). Testes/E2E usam `src/lib/fakeCalendar.ts` (`createFakeCalendarDeps`, `setCalendarDeps`).
+
+## Sessões, Diário e totais
+
+- `src/lib/schedule.ts`: `currentSlot`, `nextSlot`, `todayTimeline` (`done | partial | missed | now | upcoming`), `estimateMinutes` (soma de `exerciseDuration` dos cards não arquivados, arredondada para cima a múltiplos de 5; `30` se 0), `weekWindow`.
+- `src/lib/sessions.ts` (puro): `classifySession` (`missed | extra | done | partial`), `statsKeys`, `statsDelta`, `moodDelta`, `missedToBackfill`.
+- `src/stores/sessions.ts` (`useSessionsStore`): sessão ativa em `trilha-musical-active-session:v1` (sobrevive a recarga; `finishing` guarda o fim real para retry), `startExtra`, `finish(reason)` com `completed | timeEnded | manual`, entradas de diário (paginadas, 50), backfill de perdidos (no máx. 90 dias, a partir de `trilha-musical-last-open:v1`).
+- `id` da sessão = `id` da instância do evento no Google: determinístico e idempotente entre aparelhos e no backfill (um documento só; totais incrementados uma vez, via transação).
+- Sessão que atravessa a meia-noite ou o fuso entra no dia/mês do **início local**.
+- `src/composables/useSessionTracker.ts`: relógio de 30 s; horário atual, próximo, conflito (sessão ativa de outra trilha), fim por tempo, entrada automática e horários dispensados.
+- `src/composables/useAppPrefs.ts`: `trilha-musical-auto-enter-slot:v1` (padrão `false`) e `trilha-musical-focus-on-open:v1` (padrão `true`). `trilha-musical-start-last:v1` foi removida junto com o launcher.
+
+Firestore: `users/{uid}/sessions/{eventId}`, `users/{uid}/journal/{id}`, `users/{uid}/stats/{YYYY-MM}` e `users/{uid}/stats/{YYYY}` (`minutes`, contagens por status, `byInstrument`, `byTrail`, `days`, `moodSum`/`moodCount`). Regras em `firestore.rules`.
+
+## Setup do Google Cloud
+
+1. No projeto do Firebase/Google Cloud, ativar a **Google Calendar API**.
+2. Em Credenciais, criar um **OAuth Client ID** do tipo *Aplicativo da Web* com as **origens JavaScript autorizadas**: `http://localhost:5173` (dev) e a origem de produção (sem redirect URIs: o fluxo é o token client do GIS).
+3. Tela de consentimento OAuth em modo **Teste**, adicionando o(s) usuário(s) de teste (os escopos são sensíveis; publicar exige verificação do Google).
+4. Colocar o Client ID em `VITE_GOOGLE_CLIENT_ID` (`.env.local`; modelo em `.env.example`; tipagem em `env.d.ts`).

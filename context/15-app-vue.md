@@ -38,4 +38,6 @@ O layout só é montado com usuário logado; sem sessão o `App.vue` renderiza `
   - Fecha ao clicar em "Continuar", no backdrop, no botão fechar (✕), tecla `Escape` ou automaticamente após 8 segundos.
 
 ## Rotas dos modos em tela cheia (v2.0.0)
+**v5:** o `/` redireciona para `/foco` ou `/agenda` e há as rotas `agenda`, `foco`, `planos`, `diario` e `perfil`; `App.vue` renderiza `AgendaView`/`FocusView`/`PlansView`/`DiaryView`/`ProfileView` por `route.name` e a barra `AppTabs`. Ver `context/29-agenda-foco-diario.md`.
+
 `router/index.ts` ganhou `afinador` (`/afinador`) e `metronomo` (`/metronomo`) antes do catch-all `home`. `App.vue` não usa `<router-view>`: mantém o `AppHeader` e troca `.app-body` (mapa + etapa) por `TunerFullscreen`/`MetronomeFullscreen` (`defineAsyncComponent`) conforme `route.name`. Os atalhos globais do `StageView` ficam inativos nessas telas. O `AppHeader` tem dois botões `.mode-btn` ("Afinador em tela cheia", "Metrônomo em tela cheia"), amarelos na rota ativa.

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createApp, defineComponent, h, reactive } from 'vue'
+import { createApp, defineComponent, h } from 'vue'
 import type { AgendaEvent } from '@/types'
 
 const cal = vi.hoisted(() => ({ trailEvents: [] as AgendaEvent[], retrailSlot: vi.fn(async (..._a: unknown[]) => {}) }))
