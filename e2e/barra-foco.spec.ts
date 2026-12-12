@@ -93,3 +93,13 @@ test('900px: a saudação não aparece cortada', async ({ page }) => {
   await page.goto('/foco')
   await expect(page.locator('.app-header .greet')).toBeHidden()
 })
+
+test('1/2/3 não trocam de tela com um diálogo aberto', async ({ page }) => {
+  await page.goto('/foco')
+  await expect(page.locator('.focus-bar .mode-nav')).toBeVisible()
+  await page.keyboard.press('h')
+  await expect(page.getByRole('dialog', { name: 'Atalhos de teclado' })).toBeVisible()
+  await page.keyboard.press('2')
+  await page.waitForTimeout(500)
+  await expect(page).toHaveURL(/\/foco$/)
+})

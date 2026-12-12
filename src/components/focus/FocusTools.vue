@@ -35,8 +35,10 @@ const MODE_LINKS = [
 ] as const
 function onKey(e: KeyboardEvent) {
   if (shortcutBlocked(e, { captured: keysCaptured.value, editing: playerStore.routineEditing || !!playerStore.editingCardId })) return
+  // Com um diálogo aberto, a tela de trás não muda
+  if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
   if (e.key.toLowerCase() === 'i') {
-    if (!pickerOpen.value && !document.querySelector('[role="dialog"][aria-modal="true"]')) pickerOpen.value = true
+    pickerOpen.value = true
     return
   }
   const dest = MODE_LINKS[Number(e.key) - 1]?.to
