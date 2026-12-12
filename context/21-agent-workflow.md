@@ -28,3 +28,7 @@ Para garantir que todos os agentes e participantes do projeto mantenham o contex
 3. **Commit da Documentação:** As atualizações na pasta `/context`, no `GEMINI.md` e no `CLAUDE.md` devem ser incluídas no commit das funcionalidades que modificaram o comportamento do app.
 
 **Nota para o Agente:** Você deve sempre aderir a essa regra. Ao finalizar uma tarefa que envolva escrita de código, seu último passo antes do commit DEVE ser revisar e atualizar a arquitetura de contexto.
+
+## Regra Pós-Merge
+
+**Apagar a branch mergeada:** após todo merge de uma branch na `main` (inclusive fast-forward ou PR), conferir que ela entrou por completo (`git branch --merged main`) e então apagá-la: local com `git branch -d <branch>` e, se existir, remota com `git push origin --delete <branch>` (remover antes o worktree, se houver). Nunca usar `-D` para forçar; se o Git recusar, há commits fora da `main` — avisar o usuário. A `main` nunca é apagada.

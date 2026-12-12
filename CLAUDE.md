@@ -103,3 +103,9 @@ Sempre antes de executar `git commit`, `git push` ou abrir Pull Request:
    - Sem entrada para a versão, o modal pós-atualização não abre e a tela de atualização não lista novidades.
    - `context/19-recent-updates.md` continua sendo o changelog técnico (para devs); `releaseNotes.ts` é o que o usuário vê.
 5. Atualizar este `CLAUDE.md` caso haja novos arquivos em `context/`, novos domínios, mudança nos comandos de build/test/lint ou novos invariantes arquiteturais.
+
+---
+
+## 6. Regra Crítica Pós-Merge (CRITICAL)
+
+**Apagar a branch mergeada:** após todo merge de uma branch na `main` (inclusive fast-forward ou PR), conferir que ela entrou por completo (`git branch --merged main`) e então apagá-la: local com `git branch -d <branch>` e, se existir, remota com `git push origin --delete <branch>` (remover antes o worktree, se houver). Nunca usar `-D` para forçar; se o Git recusar, há commits fora da `main` — avisar o usuário. A `main` nunca é apagada.
