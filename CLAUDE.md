@@ -56,6 +56,7 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 | **Cena, UI & Design** | `context/12-component-exercise-modal.md` | Modal de exercícios, mídias e análise com IA | Ao mexer em `src/components/ExerciseModal.vue` |
 | **Cena, UI & Design** | `context/13-component-player-controls.md` | Sidebar do player, modo de edição, atalhos e transporte | Ao mexer em `src/components/PlayerControls.vue` |
 | **Cena, UI & Design** | `context/14-component-streak-history-modal.md` | Modal de ofensiva: calendário mensal, detalhe do dia, frases de incentivo | Ao mexer em `src/components/StreakHistoryModal.vue`, `src/data/streakPhrases.ts` ou no botão de ofensiva do `AppHeader` |
+| **Cena, UI & Design** | `DESIGN.md` (seção *Logo and Icon Family*) + `src/lib/logoArt.ts` | Logo, ícones do dia, favicon e ícone instalado (`npm run icons`) | Ao mexer em `AppLogo.vue`, `logoArt.ts`, `logoState.ts` ou nos ícones de `public/` |
 | **Cena, UI & Design** | `context/18-design-system.md` | Paleta dark (`#080816`), glassmorphism, cores de estado e CSS | Antes de estilizar ou criar qualquer componente visual |
 | **Estado (Pinia)** | `context/29-agenda-foco-diario.md` | Abas Agenda/Foco/Planos/Diário/Perfil, Google Agenda (escopos, cache, offline), sessões, totais e setup do Google Cloud | Ao mexer em `src/stores/calendar.ts`, `sessions.ts`, `src/lib/googleAuth.ts`, `calendarApi.ts`, `schedule.ts`, `useSessionTracker.ts`, `useAppPrefs.ts`, `AppTabs.vue` ou nas views Agenda/Foco/Diário/Perfil/Planos |
 | **Estado (Pinia)** | `context/26-trilhas-e-instrumentos.md` | Instrumentos, múltiplas trilhas (`users/{uid}/trails`), migração, Minhas trilhas, criar com IA, afinador por instrumento | Ao mexer em `src/stores/trails.ts`, `src/lib/trails.ts`, `trailAi.ts`, `guitarTuning.ts`, `TrailsPage.vue`, `TrailAiPage.vue`, `InstrumentPicker.vue` ou no atalho `I` |
@@ -79,7 +80,7 @@ Este repositório usa uma arquitetura de contexto em **4 camadas sob demanda** (
 ## 4. Padrões e Invariantes de Código
 
 - **Vue 3 & TypeScript:** Usar Composition API com `<script setup lang="ts">` e tipagem estrita (`~6.0`).
-- **UI Nativa (Sem UI Frameworks):** 100% HTML/CSS/SVG nativos seguindo o tema escuro (`#080816`) com glassmorphism, amarelo (`#ffe500`) para ativo, verde (`#22c55e`) para concluído/afinado e roxo (`#8b5cf6`) para IA. Não introduzir Quasar, Vuetify, Tailwind ou similares sem solicitação explícita.
+- **UI Nativa (Sem UI Frameworks):** 100% HTML/CSS/SVG nativos seguindo o tema escuro (`#080816`) com glassmorphism, amarelo Trail Yellow (`#FACC15`, `var(--accent)`; o `#ffe500` é legado) para ativo, verde (`#22c55e`) para concluído/afinado e roxo (`#8b5cf6`) para IA. Não introduzir Quasar, Vuetify, Tailwind ou similares sem solicitação explícita.
 - **Limpeza de Áudio e Microfone:** Em qualquer componente ou composable usando Web Audio API, `getUserMedia`, `requestAnimationFrame` ou `Tone.js`, é obrigatório parar todas as `MediaStreamTrack` (`track.stop()`), cancelar `requestAnimationFrame`, fechar `AudioContext` e executar `dispose()`/`stopAllAudio()` dentro de `onUnmounted`.
 - **Preservar Comentários/Docstrings:** Não remover comentários ou docstrings existentes não relacionados à sua alteração.
 

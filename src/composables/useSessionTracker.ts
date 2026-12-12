@@ -1,12 +1,11 @@
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import type { AgendaEvent } from '@/types'
 import { useCalendarStore } from '@/stores/calendar'
 import { useSessionsStore } from '@/stores/sessions'
 import { useTrailsStore } from '@/stores/trails'
 import { useAppPrefs } from '@/composables/useAppPrefs'
 import { currentSlot, nextSlot } from '@/lib/schedule'
-
-const TICK_MS = 30_000
+import { useClock } from '@/composables/useClock'
 
 // Memória da sessão do app: horários dispensados, entrados sozinhos e já encerrados por tempo
 const dismissed = ref<Set<string>>(new Set())
@@ -27,8 +26,7 @@ export function useSessionTracker() {
   const trails = useTrailsStore()
   const { autoEnterSlot } = useAppPrefs()
 
-  const now = ref(new Date())
-  let timer = 0
+  const now = useClock()
 
   const slot = computed<AgendaEvent | null>(() => currentSlot(calendar.trailEvents, now.value))
   const next = computed<AgendaEvent | null>(() => nextSlot(calendar.trailEvents, now.value))
@@ -86,7 +84,6 @@ export function useSessionTracker() {
   }
 
   function tick(): void {
-    now.value = new Date()
     const a = sessions.active
     if (a && !a.extra && now.value.getTime() >= a.plannedEnd && !timeEnded.has(a.eventId)) {
       timeEnded.add(a.eventId)
@@ -109,11 +106,9 @@ export function useSessionTracker() {
     { immediate: true },
   )
 
-  onMounted(() => {
-    tick()
-    timer = window.setInterval(tick, TICK_MS)
-  })
-  onUnmounted(() => window.clearInterval(timer))
+  // O relógio compartilhado marca o passo (30 s); cada tick confere o fim por tempo
+  onMounted(tick)
+  watch(now, tick, { flush: 'sync' })
 
   return { now, slot, next, conflict, suggestion, enter, enterWithTrail, swapSlotTrail, endNow }
 }

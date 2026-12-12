@@ -55,3 +55,14 @@ test('P dentro de um campo de texto não navega', async ({ page }) => {
   await page.keyboard.press('d')
   await expect(page).toHaveURL(/\/planos$/)
 })
+
+test('sem Agenda conectada o cartão usa o calendário da família de ícones, sem amarelo', async ({ page }) => {
+  await page.goto('/agenda')
+  const icon = page.locator('.ag-card-msg svg[data-icon="agenda"]')
+  await expect(icon).toBeVisible()
+  const colors = await page.evaluate(() => {
+    const el = document.querySelector('.ag-card-msg svg[data-icon="agenda"]')!
+    return { icon: getComputedStyle(el).color, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() }
+  })
+  expect(colors.icon).not.toBe(colors.accent)
+})

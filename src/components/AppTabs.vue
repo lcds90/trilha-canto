@@ -3,12 +3,13 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import gsap from 'gsap'
 import { usePlayerStore } from '@/stores/player'
+import { LOGO_FIGURES } from '@/lib/logoArt'
 
 /** Abas Agenda/Foco/Planos/Diário: no topo (desktop) ou fixas embaixo (mobile). */
 const props = defineProps<{ mode: 'top' | 'bottom' }>()
 
 const TABS = [
-  { to: '/agenda', label: 'Agenda', icon: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4' },
+  { to: '/agenda', label: 'Agenda', icon: LOGO_FIGURES.agenda.stroke },
   { to: '/foco', label: 'Foco', icon: 'M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 12h.01' },
   { to: '/planos', label: 'Planos', icon: 'M3 6h18M3 12h18M3 18h12' },
   { to: '/diario', label: 'Diário', icon: 'M5 3h12a2 2 0 0 1 2 2v16H7a2 2 0 0 1-2-2zM9 8h6M9 12h6' },

@@ -11,6 +11,9 @@ import { usePlayerStore } from '@/stores/player'
 import { useMetronomeStore } from '@/stores/metronome'
 import { usePwa } from '@/composables/usePwa'
 import { useTheme } from '@/composables/useTheme'
+import { useLogoState } from '@/composables/useLogoState'
+import { useDynamicFavicon } from '@/composables/useDynamicFavicon'
+import { frontIcon } from '@/lib/logoState'
 import AppSplash from '@/components/AppSplash.vue'
 import LoginScreen from '@/components/LoginScreen.vue'
 import ForceUpdateScreen from '@/components/ForceUpdateScreen.vue'
@@ -36,6 +39,8 @@ import { initAppModals, useAppModals } from '@/composables/useAppModals'
 
 // Liga o tema cedo (inclusive na tela de login) e acompanha o sistema
 useTheme()
+const appLogo = useLogoState()
+useDynamicFavicon(computed(() => frontIcon(appLogo.value)))
 
 // Modos livres em tela cheia, carregados só quando a rota pede
 const TunerFullscreen = defineAsyncComponent(() => import('@/views/TunerFullscreen.vue'))

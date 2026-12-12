@@ -2,6 +2,15 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.1.0 — Ícones do dia (2026-12-11)
+- O logo do cabeçalho e o favicon mostram o instrumento do momento: sessão ativa → horário em andamento → próximo horário de hoje → 🎶. Sem rótulo para o 🎶; com horário, `aria-label`/`title` no `.brand` (`Agora: Violão`, `Hoje às 19h: Piano`, `Agora: Violão · 18:45: Piano`).
+- Sobreposição: se o próximo horário começa antes do fim do atual, os dois ícones aparecem em profundidade e trocam de lugar em `progress = 0.5` (janela `APPROACH_MS` de 10 min). No máximo 2 ícones.
+- Fonte única dos desenhos: `src/lib/logoArt.ts` (`LOGO_FIGURES`, `LOGO_FRAME`, `renderLogoSvg`). `AppLogo`, favicon e `scripts/generate-icons.mjs` leem dali; `instrumentIcons.ts` deriva do traço. Decisão pura em `src/lib/logoState.ts` (`resolveLogoState`).
+- `useClock` (um só `setInterval` de 30 s) alimenta `useLogoState` e `useSessionTracker`; `useDynamicFavicon` só regrava o `href` quando o ícone da frente muda.
+- O ícone instalado passa a ser o 🎶: `npm run icons` gera `public/icon.svg`, os PNGs e o `favicon.ico`. Há um teste garantindo que `icon.svg` é exatamente a arte do 🎶.
+- Agenda entra na família (`LogoFigure.vue` no cartão "Conectar Google Agenda", traço na aba).
+- Armadilha: nas figuras SVG, não aplicar `transform-origin`/`transform-box` por CSS em elemento que tem atributo `transform` (desloca a figura em repouso); envolver num `<g>` e animar o `<g>`.
+
 ## v5.0.0 — Agenda, Foco, Diário, Perfil e Planos (2026-12-11)
 - Breaking: a página inicial passa a ser a Agenda e o menu do avatar vira a página Perfil. O launcher (`TrailLauncher.vue`) deixou de ser a página inicial: virou um painel aberto a partir do Foco por "Treinar outra trilha" (`useStartScreen.ts` só expõe `launcherOpen`/`openLauncher`/`closeLauncher`). A preferência "Sempre abrir na última trilha" e a chave `trilha-musical-start-last:v1` foram removidas (`useAppPrefs` apaga a chave antiga).
 - Abas `/agenda`, `/foco`, `/planos`, `/diario`, `/perfil` (`AppTabs.vue`), atalhos `A`/`F`/`P`/`D` e `1` agora vai ao Foco.

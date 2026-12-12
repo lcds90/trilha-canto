@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppLogo from '@/components/AppLogo.vue'
+import { useLogoState } from '@/composables/useLogoState'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
@@ -35,6 +36,7 @@ watch(keysCaptured, async () => {
 const router = useRouter()
 const authStore = useAuthStore()
 const brandHover = ref(false)
+const logo = useLogoState()
 const streakStore = useStreakStore()
 const routineStore = useRoutineStore()
 const trailsStore = useTrailsStore()
@@ -163,8 +165,15 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
 
 <template>
   <header class="app-header" :class="{ 'picker-open': pickerOpen }">
-    <div class="brand" @mouseenter="brandHover = true" @mouseleave="brandHover = false">
-      <AppLogo :play="brandHover" :done="playerStore.activeNode?.completed" />
+    <div
+      class="brand"
+      :title="logo.label ?? undefined"
+      :aria-label="logo.label ?? undefined"
+      :role="logo.label ? 'img' : undefined"
+      @mouseenter="brandHover = true"
+      @mouseleave="brandHover = false"
+    >
+      <AppLogo :play="brandHover" :done="playerStore.activeNode?.completed" :state="logo" />
       <span class="greet" v-tooltip="greeting">{{ greeting }}</span>
     </div>
 

@@ -45,7 +45,8 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - **Instalação Nativa:**
   - Suporte completo a Progressive Web App via `vite-plugin-pwa` e manifest web (`manifest.webmanifest`).
   - Instalável em smartphones (Android e iOS) e computadores (Chrome, Edge, macOS, Windows e Linux).
-  - Ícones adaptativos completos (`64x64`, `192x192`, `512x512`, `maskable-icon-512x512`, `apple-touch-icon-180x180` e `icon.svg`).
+  - Ícones adaptativos completos (`64x64`, `192x192`, `512x512`, `maskable-icon-512x512`, `apple-touch-icon-180x180`, `favicon.ico` e `icon.svg`), gerados por `npm run icons` a partir de `src/lib/logoArt.ts` (arte do 🎶).
+  - **Ícones do dia (v5.1):** o logo do cabeçalho e o favicon acompanham o instrumento do momento (`src/lib/logoState.ts`, `useLogoState`, `useDynamicFavicon`, relógio único `useClock`); `AppLogo.vue` desenha até 2 ícones em profundidade; `LogoFigure.vue` mostra só a figura (cartão da Agenda).
   - Botão e chip de instalação rápida ("📲 Instalar") integrados diretamente no cabeçalho do player e no card expansível, com instruções passo a passo para iOS Safari.
   - Service worker com precache de assets do app shell e cache runtime para fontes e imagens/thumbnails.
   - Nova versão disponível bloqueia o app com a `ForceUpdateScreen` em tela cheia (sem "Depois"), assim que player e metrônomo param; toast em `App.vue` só para aviso de prontidão offline.

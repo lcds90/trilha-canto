@@ -19,6 +19,7 @@ Permitir que o aplicativo seja instalado em qualquer dispositivo (Android, iOS, 
       - `pwa-64x64.png`, `pwa-192x192.png`, `pwa-512x512.png`.
       - `maskable-icon-512x512.png` com `purpose: 'maskable'`.
       - `icon.svg` com `sizes: 'any'`.
+      - Os ícones são gerados por `npm run icons` (`scripts/generate-icons.mjs`) a partir de `src/lib/logoArt.ts`: `public/icon.svg` é exatamente a arte do 🎶 (um teste confere). Não edite os arquivos de `public/` à mão.
   - Workbox configurado para precache de assets do app shell e runtime caching de Google Fonts e thumbnails do YouTube.
 - **HTML (`index.html`):**
   - `<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">`

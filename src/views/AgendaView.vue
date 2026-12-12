@@ -11,6 +11,7 @@ import { useCalendarStore } from '@/stores/calendar'
 import { useSessionsStore } from '@/stores/sessions'
 import AgendaCalendar from '@/components/agenda/AgendaCalendar.vue'
 import SlotForm from '@/components/agenda/SlotForm.vue'
+import LogoFigure from '@/components/LogoFigure.vue'
 import RecurrenceScopeDialog from '@/components/agenda/RecurrenceScopeDialog.vue'
 
 /** Aba Agenda: calendário animado com os horários de treino sincronizados com o Google Agenda. */
@@ -219,6 +220,7 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
       />
       <div v-if="calendar.tokenState === 'unavailable' || calendar.tokenState === 'disconnected'" class="ag-veil">
         <div class="ag-card-msg" role="status">
+          <LogoFigure icon="agenda" :size="96" class="ag-card-icon" />
           <template v-if="calendar.tokenState === 'unavailable'">
             <p>Agenda indisponível neste ambiente.</p>
           </template>
@@ -272,6 +274,7 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
 .ag-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ag-veil { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; border-radius: 14px; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(2px); z-index: 5; }
 .ag-card-msg { max-width: 380px; padding: 22px; text-align: center; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); }
+.ag-card-icon { margin: 0 auto 12px; color: var(--text-dim); }
 .ag-card-msg p { margin: 0 0 14px; color: var(--text-soft); font-size: var(--fs-body); }
 .ag-card-msg p:last-child { margin-bottom: 0; }
 .ag-connect { padding: 10px 18px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }

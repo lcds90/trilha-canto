@@ -31,6 +31,15 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.1.0',
+    date: '2026-12-11',
+    items: [
+      { kind: 'feat', text: 'O ícone do app muda conforme o seu treino: mostra o instrumento do horário de agora ou do próximo de hoje.' },
+      { kind: 'feat', text: 'Quando dois horários se cruzam, os dois ícones aparecem e o próximo vai chegando na frente.' },
+      { kind: 'feat', text: 'Novo ícone do app 🎶. Se já instalou, o celular pode levar um tempo para mostrar o novo ícone (no iPhone, só reinstalando).' },
+    ],
+  },
+  {
     version: '5.0.0',
     date: '2026-12-11',
     items: [

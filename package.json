@@ -1,6 +1,6 @@
 {
   "name": "trilha-canto",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "minAppVersion": "4.0.0",
   "private": true,
   "type": "module",
@@ -15,7 +15,8 @@
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
     "format": "prettier --write --experimental-cli src/",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@tiptap/starter-kit": "^3.31.3",

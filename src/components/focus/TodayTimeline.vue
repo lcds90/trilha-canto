@@ -8,6 +8,7 @@ import { useCalendarStore } from '@/stores/calendar'
 import { useSessionsStore } from '@/stores/sessions'
 import { todayTimeline, type TimelineState } from '@/lib/schedule'
 import { getLocalDayISO } from '@/lib/date'
+import LogoFigure from '@/components/LogoFigure.vue'
 
 /** Linha do tempo de hoje, recolhível no mobile. */
 const props = defineProps<{ now: Date }>()
@@ -50,7 +51,10 @@ const LABEL: Record<TimelineState, string> = { done: 'Feito', partial: 'Parcial'
         <li v-if="!items.length" class="empty">Nenhum horário hoje.</li>
       </ol>
     </template>
-    <RouterLink v-else class="connect" to="/perfil#agenda">Conectar Google Agenda</RouterLink>
+    <RouterLink v-else class="connect" to="/perfil#agenda">
+      <LogoFigure icon="agenda" :size="40" class="connect-icon" />
+      Conectar Google Agenda
+    </RouterLink>
   </section>
 </template>
 
@@ -68,5 +72,6 @@ const LABEL: Record<TimelineState, string> = { done: 'Feito', partial: 'Parcial'
 .badge.partial { color: var(--purple-soft); background: var(--purple-tint); }
 .badge.now { background: var(--accent); color: var(--on-accent); }
 .empty { color: var(--text-muted); padding: 4px 2px; }
-.connect { color: var(--accent-ink); font-size: .8rem; }
+.connect { display: inline-flex; align-items: center; gap: 10px; color: var(--accent-ink); font-size: .8rem; }
+.connect-icon { color: var(--text-dim); }
 </style>

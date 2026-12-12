@@ -261,3 +261,10 @@ A 96px circular readout (80px at ≤640px) showing the timer in Space Grotesk bo
 - **Don't** reuse green, purple or rose outside their single meaning.
 - **Don't** introduce UI frameworks or utility CSS; styles are native scoped CSS against the `:root` variables in `src/App.vue`.
 - **Don't** follow `context/18-design-system.md`'s older glassmorphism palette (`#080816`, `#ffe500`, `#3b82f6`); it predates the current tokens.
+
+## Logo and Icon Family
+
+- One art source: `src/lib/logoArt.ts`. A shared frame (radial navy, five stars, trail with a start dot and a stage dot) plus one figure per icon: `base` (🎶, the installed icon), `canto`, `violao`, `teoria` (treble clef), `piano`, `agenda`. Always SVG, never emoji.
+- Front figure is Trail Yellow `#FACC15` (`var(--accent)`), green (`var(--ok)`) when the stage is done. The back figure uses `var(--text-dim)`, never yellow. The big calendar in Agenda uses text color, never yellow.
+- Overlapping slots show two figures in depth (back one scaled 0.78, up and right, 45% opacity) and swap at progress 0.5 over the 10 min before the next slot. Reduced motion: opacity and color only.
+- Every figure stays inside the maskable safe circle (radius 0.4 × 512). Splash, login and the update screen always show `base`.
