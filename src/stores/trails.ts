@@ -251,7 +251,9 @@ export const useTrailsStore = defineStore('trails', () => {
         const migrated = migrateLegacy(legacyNodes, [])
         for (const t of migrated) if (!(legacyNodes && t.id === 'canto-essencial')) normalizeTrail(t, false)
         // Trilhas criadas antes do login sobem junto
-        const extras = trails.value.filter(t => t.origin !== 'default')
+        // (inclui trilhas padrão não semeadas, como Piano, adicionadas pelo usuário)
+        const migratedIds = new Set(migrated.map(t => t.id))
+        const extras = trails.value.filter(t => !migratedIds.has(t.id))
         // Reset diário antes de subir: a nuvem nunca recebe concluídos de ontem
         if (stale) clearCompletion([...migrated, ...extras])
         trails.value = [...migrated, ...extras]
@@ -262,7 +264,9 @@ export const useTrailsStore = defineStore('trails', () => {
         const missing = migrateLegacy(null, remote).map(t => normalizeTrail(t, false))
         // Trilhas locais não padrão ausentes da nuvem (criadas offline) são preservadas e sobem
         const remoteIds = new Set(remote.map(t => t.id))
-        const localOnly = trails.value.filter(t => t.origin !== 'default' && !remoteIds.has(t.id))
+        // Inclui padrão não semeada (ex.: Piano) adicionada localmente e ainda não sincronizada
+        const missingIds = new Set(missing.map(t => t.id))
+        const localOnly = trails.value.filter(t => !remoteIds.has(t.id) && !missingIds.has(t.id))
         const toWrite = [...missing, ...localOnly]
         if (stale) {
           for (const t of clearCompletion(remote)) scheduleCloud(t.id)

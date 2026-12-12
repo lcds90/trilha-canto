@@ -31,6 +31,13 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.2.2',
+    date: '2026-12-12',
+    items: [
+      { kind: 'fix', text: 'A trilha de Piano (e outras adicionadas por você) não some mais depois de voltar ao app; o histórico do dia deixa de mostrar "Trilha removida".' },
+    ],
+  },
+  {
     version: '5.2.1',
     date: '2026-12-12',
     items: [

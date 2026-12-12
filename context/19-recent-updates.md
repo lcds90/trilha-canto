@@ -2,6 +2,9 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.2.2 — Trilhas padrão não semeadas sobrevivem ao sync (2026-12-12)
+- `trails.ts` `syncFromCloud`: trilhas locais ausentes da nuvem (inclusive padrão não semeadas, como Piano) são preservadas e sobem, em vez de só `origin !== 'default'`. Antes, a trilha de Piano sumia e o histórico mostrava "Trilha removida".
+
 ## v5.2.1 — Acabamento da revisão de design (2026-12-12)
 - `DiaryView.vue`: erro de carga com "Tentar de novo" (sem a mensagem de vazio junto) e vazio por filtro com "Limpar filtros" (`hasFilters`), separado do diário vazio.
 - `PianoKeyboard.vue`: Enter/Espaço tocam a tecla focada (`kdown`/`kup`, sem repetição, solta no `blur` e ao desmontar).
