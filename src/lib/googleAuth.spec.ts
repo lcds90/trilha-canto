@@ -44,7 +44,6 @@ describe('googleAuth', () => {
     })
     expect(auth.state.value).toBe('connected')
     expect(localStorage.getItem('trilha-musical-cal-connected:v1')).toBe('true')
-    expect(JSON.stringify(localStorage)).not.toContain('tok-123')
   })
 
   it('getToken usa o token em memória e, perto de expirar, pede reconexão sem abrir janela', async () => {
@@ -204,5 +203,21 @@ describe('googleAuth', () => {
     expect(auth.state.value).toBe('needsReconnect')
     await expect(auth.reconnect()).rejects.toBeInstanceOf(CalendarAuthError)
     expect(auth.state.value).toBe('needsReconnect')
+  })
+
+  it('token salvo sobrevive à recarga até expirar e é apagado ao esquecer', () => {
+    localStorage.setItem('trilha-musical-cal-connected:v1', 'true')
+    localStorage.setItem('trilha-musical-cal-token:v1', JSON.stringify({ token: 't', expiresAt: Date.now() + 600_000 }))
+    const auth = createGoogleAuth({ clientId: 'id' })
+    expect(auth.state.value).toBe('connected')
+    auth.forget()
+    expect(localStorage.getItem('trilha-musical-cal-token:v1')).toBeNull()
+  })
+
+  it('token salvo vencido é descartado', () => {
+    localStorage.setItem('trilha-musical-cal-connected:v1', 'true')
+    localStorage.setItem('trilha-musical-cal-token:v1', JSON.stringify({ token: 't', expiresAt: Date.now() }))
+    expect(createGoogleAuth({ clientId: 'id' }).state.value).toBe('needsReconnect')
+    expect(localStorage.getItem('trilha-musical-cal-token:v1')).toBeNull()
   })
 })

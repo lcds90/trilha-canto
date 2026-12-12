@@ -4,7 +4,7 @@ import { createApp, nextTick } from 'vue'
 
 const h0 = await vi.hoisted(async () => {
   const { defineComponent, h } = await import('vue')
-  const state = { tokenState: 'connected', trailEvents: [] as unknown[] }
+  const state = { tokenState: 'connected', trailEvents: [] as unknown[], connect: vi.fn(async () => {}), reconnect: vi.fn(async () => {}) }
   return { state, defineComponent, h }
 })
 const { state } = h0
@@ -61,6 +61,27 @@ describe('TodayTimeline', () => {
     state.trailEvents = []
     const t = mount()
     expect(t.el.textContent).toContain('Conectar Google Agenda')
+    t.stop()
+  })
+  it('conecta direto na tela, sem ir ao Perfil', () => {
+    state.tokenState = 'disconnected'
+    state.trailEvents = []
+    const t = mount()
+    t.el.querySelector<HTMLButtonElement>('button.connect')!.click()
+    expect(state.connect).toHaveBeenCalledOnce()
+    t.stop()
+  })
+  it('conexão expirada reconecta direto e mostra o erro se falhar', async () => {
+    state.tokenState = 'needsReconnect'
+    state.trailEvents = []
+    state.reconnect.mockRejectedValueOnce(new Error('popup_closed'))
+    const t = mount()
+    const b = t.el.querySelector<HTMLButtonElement>('button.connect')!
+    expect(b.textContent).toContain('Reconectar agenda')
+    b.click()
+    await new Promise((r) => setTimeout(r))
+    expect(state.reconnect).toHaveBeenCalledOnce()
+    expect(t.el.querySelector('[role="alert"]')).not.toBeNull()
     t.stop()
   })
 })

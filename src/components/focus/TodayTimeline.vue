@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import type { SessionRecord } from '@/types'
@@ -37,6 +36,16 @@ onUnmounted(() => {
   document.removeEventListener('pointerdown', onPointer, true)
 })
 
+const busy = ref(false)
+const failed = ref(false)
+// Chamada direta no toque: a janela do Google só abre dentro do gesto
+function connect() {
+  busy.value = true
+  failed.value = false
+  const action = calendar.tokenState === 'needsReconnect' ? calendar.reconnect() : calendar.connect()
+  action.catch(() => { failed.value = true }).finally(() => { busy.value = false })
+}
+
 async function load() {
   const day = getLocalDayISO(new Date())
   try { records.value = await sessions.sessionsForRange(day, day) } catch { /* offline: segue só com a agenda */ }
@@ -70,10 +79,13 @@ const LABEL: Record<TimelineState, string> = { done: 'Feito', partial: 'Parcial'
         <li v-if="!items.length" class="empty">Nenhum horário hoje.</li>
       </ol>
     </template>
-    <RouterLink v-else class="connect" to="/perfil#agenda">
-      <LogoFigure icon="agenda" :size="20" class="connect-icon" />
-      Conectar Google Agenda
-    </RouterLink>
+    <template v-else-if="calendar.tokenState !== 'unavailable'">
+      <button type="button" class="connect" :disabled="busy" @click="connect">
+        <LogoFigure icon="agenda" :size="20" class="connect-icon" />
+        {{ calendar.tokenState === 'needsReconnect' ? 'Reconectar agenda' : 'Conectar Google Agenda' }}
+      </button>
+      <p v-if="failed" class="error" role="alert">Não foi possível conectar. Tente de novo.</p>
+    </template>
   </section>
 </template>
 
@@ -95,6 +107,8 @@ const LABEL: Record<TimelineState, string> = { done: 'Feito', partial: 'Parcial'
 @media (max-width: 640px) { .tl { position: static; } .list { top: 100%; left: 12px; } }
 .badge.now { background: var(--accent); color: var(--on-accent); }
 .empty { color: var(--text-muted); padding: 4px 2px; }
-.connect { min-height: 40px; display: inline-flex; align-items: center; gap: 10px; color: var(--text-dim); font-size: .8rem; }
+.connect { min-height: 40px; display: inline-flex; align-items: center; gap: 10px; color: var(--text-dim); font: inherit; font-size: .8rem; background: none; border: 0; padding: 0 4px; cursor: pointer; }
+.connect:disabled { opacity: .6; cursor: default; }
+.error { margin: 0; color: var(--text-soft); font-size: var(--fs-caption); }
 .connect-icon { color: var(--text-dim); }
 </style>

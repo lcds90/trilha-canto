@@ -72,14 +72,14 @@ describe('calendar store', () => {
     expect(api.listEvents.mock.calls.length).toBe(n * 2)
   })
 
-  it('pré-carrega o script do Google ao abrir sem token, e não quando já conectado', async () => {
+  it('pré-carrega o script do Google ao abrir, com ou sem token', async () => {
     const { store, auth } = setup({}, 'needsReconnect')
     await store.loadWindow(T)
     expect(auth.preload).toHaveBeenCalledTimes(1)
     setActivePinia(createPinia())
     const c = setup()
     await c.store.loadWindow(T)
-    expect(c.auth.preload).not.toHaveBeenCalled()
+    expect(c.auth.preload).toHaveBeenCalledTimes(1)
   })
 
   it('offline: usa o cache do localStorage e marca offline', async () => {

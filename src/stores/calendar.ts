@@ -123,8 +123,8 @@ export const useCalendarStore = defineStore('calendar', () => {
       watched = d.auth
       tokenState.value = d.auth.state.value
       watch(d.auth.state, (s) => { tokenState.value = s })
-      // Sem token ainda: deixa o script do Google pronto para o toque em Conectar/Reconectar
-      if (d.auth.state.value !== 'connected') d.auth.preload?.()
+      // Deixa o script do Google pronto para o toque em Conectar/Reconectar (o token expira em ~1 h)
+      d.auth.preload?.()
     }
     return d
   }
@@ -263,6 +263,8 @@ export const useCalendarStore = defineStore('calendar', () => {
       // Sem preferências na nuvem: volta ao padrão (nada herdado de outra conta)
       trailCalendarId.value = p?.trailCalendarId ?? null
       visibleIds.value = Array.isArray(p?.visible) ? p.visible : []
+      // Com token restaurado, a carga da abertura pode ter rodado antes das preferências
+      if (tokenState.value === 'connected') await loadRange(window.value.timeMin, window.value.timeMax, { force: true })
     } catch (err) {
       console.error('Failed to sync calendar prefs', err)
     }
@@ -284,16 +286,21 @@ export const useCalendarStore = defineStore('calendar', () => {
     await loadRange(window.value.timeMin, window.value.timeMax, { force: true })
   }
 
+  /** O id da agenda principal é o e-mail da conta: o Google pula a escolha de conta. */
+  function accountHint(): string | undefined {
+    return calendars.value.find((c) => c.primary)?.id
+  }
+
   async function connect(): Promise<void> {
     const d = bind()
-    await d.auth.connect()
+    await d.auth.connect(accountHint())
     await afterToken(d)
   }
 
   /** "Reconectar agenda": sem a tela de consentimento completa. */
   async function reconnect(): Promise<void> {
     const d = bind()
-    await d.auth.reconnect()
+    await d.auth.reconnect(accountHint())
     await afterToken(d)
   }
 
