@@ -304,6 +304,9 @@ onBeforeUnmount(() => {
 .ag-cal :deep(.vuecal__event--dragging) { opacity: .85; box-shadow: 0 10px 28px rgb(0 0 0 / .4); }
 .ag-cal :deep(.vuecal__event--dragging-ghost) { opacity: .35; }
 .ag-cal :deep(.vuecal__event-resizer) { height: 8px; cursor: ns-resize; }
+/* No Dia há uma coluna só: destacar "hoje" pintaria a grade inteira (a linha do agora já diz) */
+.ag-cal.v-day :deep(.vuecal__cell--today), .ag-cal.v-day :deep(.vuecal__cell--selected) { background: transparent; }
+.ag-cal.v-day :deep(.vuecal__cell--today:before), .ag-cal.v-day :deep(.vuecal__cell--selected:before) { background-color: transparent !important; }
 .ag-cal.v-month :deep(.vuecal__event) { position: relative; margin-bottom: 2px; }
 @media (max-width: 768px) { .ag-cal :deep(.vuecal) { border-radius: 10px; } }
 @media (prefers-reduced-motion: reduce) { .ag-cal :deep(*) { --vuecal-transition-duration: .01s; } }

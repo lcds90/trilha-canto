@@ -18,7 +18,7 @@ function write(key: string, v: boolean) {
 
 try { localStorage.removeItem(LEGACY_START_LAST_KEY) } catch { /* modo privado */ }
 
-/** Visualização em que a Agenda abre; `null` = automática pelo tamanho da tela. */
+/** Visualização em que a Agenda abre; sem escolha salva, Dia · Relógio. */
 export const AGENDA_VIEW_KEY = 'trilha-musical-agenda-view:v1'
 export const AGENDA_VIEWS = [
   { value: 'day-clock', label: 'Dia · Relógio' },
@@ -27,14 +27,14 @@ export const AGENDA_VIEWS = [
   { value: 'month', label: 'Mês' },
 ] as const
 export type AgendaDefaultView = (typeof AGENDA_VIEWS)[number]['value']
-function readAgendaView(): AgendaDefaultView | null {
+function readAgendaView(): AgendaDefaultView {
   try {
     const v = localStorage.getItem(AGENDA_VIEW_KEY)
-    return AGENDA_VIEWS.find((x) => x.value === v)?.value ?? null
-  } catch { return null }
+    return AGENDA_VIEWS.find((x) => x.value === v)?.value ?? 'day-clock'
+  } catch { return 'day-clock' }
 }
 
-const agendaView = ref<AgendaDefaultView | null>(readAgendaView())
+const agendaView = ref<AgendaDefaultView>(readAgendaView())
 const autoEnterSlot = ref(read(AUTO_ENTER_SLOT_KEY, false))
 const focusOnOpen = ref(read(FOCUS_ON_OPEN_KEY, true))
 

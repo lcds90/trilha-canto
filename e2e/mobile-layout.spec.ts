@@ -65,7 +65,7 @@ test.describe('tela baixa (360x640)', () => {
   test('trocar de aba abre no topo', async ({ page }) => {
     await page.goto('/agenda')
     const scroller = page.locator('.app-scroll')
-    await expect(page.locator('.vuecal__scrollable').first()).toBeVisible()
+    await expect(page.locator('.clock')).toBeVisible()
     await scroller.evaluate(el => { el.scrollTop = el.scrollHeight })
     await page.locator('.app-tabs.is-bottom').getByRole('link', { name: 'Planos' }).click()
     await expect(page).toHaveURL(/\/planos$/)

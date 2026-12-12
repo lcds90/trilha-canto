@@ -38,6 +38,17 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.9.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'fix', text: 'No celular, o topo da Agenda ficou mais baixo: o "Novo horário" virou um botão "+".' },
+      { kind: 'fix', text: 'A grade do Dia não fica mais toda amarelada, e os horários do relógio aparecem sem precisar rolar tanto.' },
+      { kind: 'fix', text: 'No computador, o relógio fica centralizado e cresce conforme o espaço da tela.' },
+      { kind: 'feat', text: 'Durante um horário de treino, o detalhe na Agenda tem "Começar treino" ou "Continuar treino".' },
+      { kind: 'feat', text: 'Sem nada configurado, a Agenda abre no Relógio do dia.' },
+    ],
+  },
+  {
     version: '5.8.0',
     date: '2026-12-12',
     items: [

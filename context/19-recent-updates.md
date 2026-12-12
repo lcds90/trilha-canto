@@ -2,6 +2,13 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.9.0 — Começar pelo detalhe e revisão de layout da Agenda (2026-12-12)
+- Celular: Dia/Semana/Mês, "+" (Novo horário) e preferências numa linha; título fluido; sem a frase de ajuda do relógio.
+- Visão Dia sem o tingimento de "hoje"; em larguras médias as ferramentas alinham à direita.
+- Desktop: o SVG do relógio preenche a área livre, centralizado.
+- Sem preferência, a Agenda abre em Dia · Relógio em qualquer tela (saiu a memória `trilha:agenda-dia`).
+- `EventDetail`: horário de treino em andamento oferece Começar/Continuar (`enterSlot`, exportado de `useSessionTracker`).
+
 ## v5.8.0 — Visualização inicial da Agenda (2026-12-12)
 - Perfil › Agenda › "Abrir a Agenda em" (`useAppPrefs.agendaView`, por aparelho): Dia Relógio/Grade, Semana ou Mês; sem escolha, dia no celular e semana no desktop.
 - O formato do dia (Relógio/Grade) passou para o grupo do "Hoje": ícones com `v-tooltip` no desktop, texto no celular.

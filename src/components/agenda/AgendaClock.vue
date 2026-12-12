@@ -285,9 +285,13 @@ text { font-family: inherit; }
 /* Celular: o SVG encolhe para ~30% (1300 unidades em ~390px). O que a lista já diz sai do anel; o que fica sobe de tamanho. */
 @media (max-width: 768px) {
   .list { display: block; }
-  .meta, .in { display: none; }
+  .meta, .in, .hint { display: none; }
   .hl { font-size: 56px; }
   .ctr.big { font-size: 84px; }
+}
+/* Desktop: o relógio cresce com o espaço livre e fica no centro (o SVG se ajusta à caixa sem distorcer) */
+@media (min-width: 769px) {
+  svg { flex: 1 1 0; width: 100%; height: 0; min-height: 420px; max-width: none; max-height: none; }
 }
 @media (prefers-reduced-motion: reduce) { .arc { transition: none; } }
 </style>

@@ -35,6 +35,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 
 ### Instrumentos e Trilhas (v3.0.0, ver `context/26`)
 - Seletor de instrumento (Canto/Violão/Teoria musical/Piano) ao lado do avatar; atalho global `I`.
+- **v5.9 (Agenda):** padrão Dia · Relógio; Começar/Continuar treino no detalhe do horário em andamento.
 - **v5.8 (Agenda):** visualização inicial configurável em Perfil › Agenda; Relógio/Grade ao lado de "Hoje".
 - **v5.7 (Agenda):** detalhes ao tocar em qualquer horário (`components/agenda/EventDetail.vue`); no celular, Semana e Mês usam `components/agenda/AgendaList.vue`.
 - **v5:** o launcher deu lugar a abas (Agenda, Foco, Planos, Diário, Perfil). A Agenda lê/escreve no Google Agenda (agenda `Trilha Musical`), o Foco sugere o treino do horário, o Diário registra sessões e humor e o Perfil concentra tema, voz, agenda e preferências. Ver `context/29-agenda-foco-diario.md`.

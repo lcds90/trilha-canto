@@ -19,6 +19,21 @@ export function resetSessionTracker(): void {
   timeEnded.clear()
 }
 
+/**
+ * Único ponto que inicia sessão: ativa a trilha do horário e encerra antes a que estiver em curso,
+ * para não perdê-la. Fica fora do composable para a Agenda usar sem ligar o "entrar sozinho".
+ */
+export async function enterSlot(ev: AgendaEvent): Promise<void> {
+  const sessions = useSessionsStore()
+  if (ev.trailId) useTrailsStore().activate(ev.trailId)
+  // Horário anterior já vencido encerra por tempo; o que ainda está em curso, manualmente
+  if (sessions.active) {
+    await sessions.finishIfExpired()
+    if (sessions.active) await sessions.finish('manual')
+  }
+  sessions.start(ev)
+}
+
 /** Acompanha o horário em andamento, o próximo, conflitos e o fim por tempo da sessão ativa. */
 export function useSessionTracker() {
   const calendar = useCalendarStore()
@@ -46,23 +61,12 @@ export function useSessionTracker() {
     return s
   })
 
-  /** Único ponto que inicia sessão: encerra antes a que estiver em curso, para não perdê-la. */
-  async function startSession(ev: AgendaEvent): Promise<void> {
-    // Horário anterior já vencido encerra por tempo; o que ainda está em curso, manualmente
-    if (sessions.active) {
-      await sessions.finishIfExpired()
-      if (sessions.active) await sessions.finish('manual')
-    }
-    sessions.start(ev)
-  }
-
   async function enter(ev: AgendaEvent, mode: 'replace' | 'extra'): Promise<void> {
     if (mode === 'extra') {
       dismissed.value = new Set(dismissed.value).add(ev.id)
       return
     }
-    if (ev.trailId) trails.activate(ev.trailId)
-    await startSession(ev)
+    await enterSlot(ev)
   }
 
   /** Horário sem trilha: grava a trilha escolhida no evento e só então entra. */
@@ -76,7 +80,7 @@ export function useSessionTracker() {
     const t = trails.activeTrail
     if (!t) return
     await calendar.retrailSlot(ev, t.id, 'one')
-    if (sessions.active?.eventId !== ev.id) await startSession({ ...ev, trailId: t.id })
+    if (sessions.active?.eventId !== ev.id) await enterSlot({ ...ev, trailId: t.id })
   }
 
   async function endNow(): Promise<void> {

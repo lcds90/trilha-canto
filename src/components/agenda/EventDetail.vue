@@ -6,10 +6,18 @@ import type { AgendaEvent } from '@/types'
 import { useTrailsStore } from '@/stores/trails'
 import { useCalendarStore } from '@/stores/calendar'
 import { trapTab } from '@/composables/useFocusTrap'
+import { useSessionsStore } from '@/stores/sessions'
+import { useClock } from '@/composables/useClock'
 
 /** Detalhes de um horário (de treino ou pessoal): folha no celular, diálogo no desktop. */
 const props = defineProps<{ event: AgendaEvent; status?: 'done' | 'missed' | null; editable: boolean }>()
-const emit = defineEmits<{ (e: 'edit'): void; (e: 'close'): void }>()
+const emit = defineEmits<{ (e: 'edit'): void; (e: 'close'): void; (e: 'start'): void }>()
+
+const sessions = useSessionsStore()
+const now = useClock()
+// Começar/continuar só no horário de treino em andamento (eventos pessoais não são treino)
+const live = computed(() => props.editable && props.event.start <= now.value && now.value < props.event.end)
+const resumes = computed(() => sessions.active?.eventId === props.event.id || props.status === 'done')
 
 const trails = useTrailsStore()
 const calendar = useCalendarStore()
@@ -67,7 +75,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
         </dl>
         <div class="ed-actions">
           <button ref="closeBtn" type="button" class="ed-btn" @click="emit('close')">Fechar</button>
-          <button v-if="editable" type="button" class="ed-btn primary" @click="emit('edit')">Editar horário</button>
+          <button v-if="editable" type="button" class="ed-btn" :class="{ primary: !live }" @click="emit('edit')">Editar horário</button>
+          <button v-if="live" type="button" class="ed-btn primary" @click="emit('start')">{{ resumes ? 'Continuar treino' : 'Começar treino' }}</button>
         </div>
       </div>
     </div>
@@ -90,14 +99,14 @@ dt { color: var(--text-muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
 dd.ok { color: var(--ok-ink); }
 .ed-notes { white-space: pre-line; }
-.ed-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.ed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .ed-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .ed-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .ed-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 768px) {
   .ed-back { place-items: end stretch; padding: 0; }
   .ed { width: 100%; border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
-  .ed-btn { flex: 1; }
+  .ed-btn { flex: 1 1 auto; }
 }
 @media (prefers-reduced-motion: reduce) { .ed { animation: none; } }
 </style>

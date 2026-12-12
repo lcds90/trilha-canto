@@ -35,9 +35,6 @@ function scrollToHash() {
 }
 onMounted(() => nextTick(scrollToHash))
 watch(() => route.hash, () => nextTick(scrollToHash))
-
-// Sem escolha salva, marca o que este aparelho usa hoje
-const shownAgendaView = computed(() => agendaView.value ?? (window.matchMedia?.('(max-width: 768px)').matches ? 'day-grid' : 'week'))
 </script>
 
 <template>
@@ -98,8 +95,8 @@ const shownAgendaView = computed(() => agendaView.value ?? (window.matchMedia?.(
             :key="v.value"
             type="button"
             role="radio"
-            :aria-checked="shownAgendaView === v.value"
-            :class="{ on: shownAgendaView === v.value }"
+            :aria-checked="agendaView === v.value"
+            :class="{ on: agendaView === v.value }"
             @click="setAgendaView(v.value)"
           >{{ v.label }}</button>
         </div>

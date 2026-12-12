@@ -34,7 +34,7 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificado
 
 ## Interface (revisão v5.2)
 
-- Relógio do dia (`AgendaClock.vue`): 4 quadrantes de 6 h com divisórias em 00/06/12/18 (cores só dos tokens), "agora" amarelo, selo/ícone de feito e perdido (arco e lista mobile). No celular o formato do dia sem preferência salva (`trilha:agenda-dia`) abre em Grade.
+- Relógio do dia (`AgendaClock.vue`): 4 quadrantes de 6 h com divisórias em 00/06/12/18 (cores só dos tokens), "agora" amarelo, selo/ícone de feito e perdido (arco e lista mobile). Sem preferência, a Agenda abre em Dia · Relógio.
 - Diálogos (`SlotForm`, `RecurrenceScopeDialog`, `JournalPromptModal`): Esc, retorno de foco ao abridor e `trapTab` (`composables/useFocusTrap.ts`). O `SlotForm` não prende o foco enquanto o diálogo de escopo está por cima (`suspended`).
 - Avisos: `useUndo().notify(msg, action?)` mostra um aviso sem ação ou com ação (ex.: "Tentar de novo" do treino extra); `offerUndo` é o caso com "Desfazer". Excluir horário avulso oferece desfazer (recria o evento); em série não, porque o escopo já foi confirmado.
 - Humor: `MoodFace.vue` + `lib/moods.ts`; a cor é uma escala de dados derivada dos tokens, não um estado de interface.
@@ -42,6 +42,7 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificado
 - Piano na tela (`PianoKeyboard.vue`): além do ponteiro, Enter/Espaço tocam a tecla focada.
 - Foco (v5.3): `components/focus/FocusSession.vue`, dentro da `FocusBar`, mostra "Agora HH:mm · título" com "Encerrar treino", ou o `NextSlotCountdown` (só "Começar antes"); `SlotSuggestion` abre abaixo da linha. "Hoje (n)" é uma lista sobreposta (`TodayTimeline`).
 
+- **Treino (v5.9):** no detalhe de um horário de treino em andamento há Começar/Continuar, que leva ao Foco.
 - **Entrada (v5.8):** `useAppPrefs.agendaView` (Perfil › Agenda) define a visualização inicial; o formato do dia fica ao lado de "Hoje".
 - **Detalhes (v5.7):** clique/toque em qualquer evento abre `EventDetail.vue` (folha no celular, diálogo no desktop); "Editar horário" só em evento de treino com agenda conectada.
 - **Celular (v5.7):** Semana e Mês usam `AgendaList.vue` (≤768px) no lugar das sete colunas; a vue-cal fica oculta e continua emitindo `@range`.

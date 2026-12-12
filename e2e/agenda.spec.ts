@@ -20,8 +20,12 @@ const seed: CalendarSeed = {
   ],
 }
 
+/** O padrão é Dia · Relógio; estes testes partem da grade semanal. */
+const openOnWeek = () => { localStorage.setItem('trilha-musical-agenda-view:v1', 'week') }
+
 test.describe('com agenda conectada', () => {
   test.use({ calendar: seed })
+  test.beforeEach(async ({ page }) => { await page.addInitScript(openOnWeek) })
 
   test('cria um horário pelo formulário e o card aparece na semana', async ({ page }) => {
     await page.goto('/agenda')
@@ -65,6 +69,7 @@ test.describe('com agenda conectada', () => {
   test('a grade do dia abre nas 07:00 ao voltar do Relógio', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/agenda')
+    await page.getByRole('button', { name: 'Dia', exact: true }).click()
     await page.getByRole('button', { name: 'Relógio' }).click()
     await page.getByRole('button', { name: 'Mês' }).click()
     await page.getByRole('button', { name: 'Dia', exact: true }).click()
@@ -114,6 +119,7 @@ test('sem semente, a agenda real mostra o aviso de indisponível ou conexão', a
 
 // Mês fixo (março de 2027, grade de 1 mar a 4 abr): evento na última semana, longe do âncora 15/mar
 test.describe('mês', () => {
+  test.beforeEach(async ({ page }) => { await page.addInitScript(openOnWeek) })
   test.use({
     calendar: {
       ...seed,
@@ -156,5 +162,25 @@ test.describe('celular com a lista cheia', () => {
       expect((await page.locator('.ag-head').boundingBox())!.y).toBe(head)
       expect(await page.locator('.app-scroll').evaluate((el) => el.scrollTop)).toBe(0)
     }
+  })
+})
+
+test.describe('horário em andamento', () => {
+  test.use({
+    calendar: {
+      ...seed,
+      events: [{
+        id: 't1', calendarId: 'trail', title: 'Treino agora', color: '#8b5cf6', trailId: null, extra: false,
+        recurringEventId: null, editable: true, start: new Date(Date.now() - 600000), end: new Date(Date.now() + 1800000),
+      }],
+    },
+  })
+
+  test('sem preferência abre em Dia · Relógio e o detalhe leva ao treino', async ({ page }) => {
+    await page.goto('/agenda')
+    await expect(page.getByRole('button', { name: 'Relógio' })).toHaveAttribute('aria-pressed', 'true')
+    await page.locator('.clock .arc').first().click()
+    await page.getByRole('button', { name: 'Começar treino' }).click()
+    await expect(page).toHaveURL(/\/foco/)
   })
 })

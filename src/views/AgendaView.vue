@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   addDays, addMonths, addWeeks, addMinutes, endOfWeek, format, isSameMonth, isSameYear, parseISO, startOfWeek, isValid,
 } from 'date-fns'
@@ -16,42 +16,32 @@ import SlotForm from '@/components/agenda/SlotForm.vue'
 import LogoFigure from '@/components/LogoFigure.vue'
 import RecurrenceScopeDialog from '@/components/agenda/RecurrenceScopeDialog.vue'
 import AgendaList from '@/components/agenda/AgendaList.vue'
+import { enterSlot } from '@/composables/useSessionTracker'
+import { useTrailsStore } from '@/stores/trails'
 import { useAppPrefs } from '@/composables/useAppPrefs'
 import EventDetail from '@/components/agenda/EventDetail.vue'
 
 /** Aba Agenda: calendário animado com os horários de treino sincronizados com o Google Agenda. */
 type ViewKind = 'day' | 'week' | 'month'
 const route = useRoute()
+const router = useRouter()
 const calendar = useCalendarStore()
 const sessions = useSessionsStore()
+const trails = useTrailsStore()
 const { offerUndo } = useUndo()
 
-// A preferência do Perfil manda na entrada; sem ela, dia no celular e semana no desktop
+// A visualização de entrada vem do Perfil (padrão: Dia · Relógio)
 const preferred = useAppPrefs().agendaView.value
-const view = ref<ViewKind>(
-  preferred ? (preferred.startsWith('day') ? 'day' : preferred as ViewKind)
-    : typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches ? 'day' : 'week')
+const view = ref<ViewKind>(preferred === 'week' || preferred === 'month' ? preferred : 'day')
 const dateFromRoute = (): Date => {
   const q = route.query.data
   const d = typeof q === 'string' ? parseISO(q) : null
   return d && isValid(d) ? d : new Date()
 }
 const date = ref(dateFromRoute())
-/**
- * Formato da visão do dia: relógio de 24 h ou grade de horas. Lembrado entre visitas.
- * Sem escolha salva, o celular abre na grade (legível a distância) e o desktop no relógio.
- */
+/** Formato da visão do dia: relógio de 24 h ou grade de horas. */
 type DayFormat = 'clock' | 'grid'
-const DAY_FORMAT_KEY = 'trilha:agenda-dia'
-const readFormat = (): DayFormat => {
-  const fallback: DayFormat = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches ? 'grid' : 'clock'
-  try {
-    const saved = localStorage.getItem(DAY_FORMAT_KEY)
-    return saved === 'grid' || saved === 'clock' ? saved : fallback
-  } catch { return fallback }
-}
-const dayFormat = ref<DayFormat>(preferred === 'day-clock' ? 'clock' : preferred === 'day-grid' ? 'grid' : readFormat())
-watch(dayFormat, (v) => { try { localStorage.setItem(DAY_FORMAT_KEY, v) } catch { /* sem storage */ } })
+const dayFormat = ref<DayFormat>(preferred === 'day-grid' ? 'grid' : 'clock')
 const showClock = computed(() => view.value === 'day' && dayFormat.value === 'clock')
 // No celular, sete colunas não cabem texto: semana e mês viram lista (a grade segue montada, é ela que carrega o período)
 const mobileMq = typeof window !== 'undefined' ? window.matchMedia?.('(max-width: 768px)') : undefined
@@ -177,6 +167,14 @@ function onCreate(start: Date, end: Date) {
 function onOpen(ev: AgendaEvent) {
   detail.value = ev
 }
+/** Começa (ou retoma) o treino do horário e vai para o Foco; sem trilha, o Foco pede para escolher. */
+async function onStart(ev: AgendaEvent) {
+  detail.value = null
+  if (ev.trailId && sessions.active?.eventId !== ev.id) {
+    if (!(await guarded(() => enterSlot(ev)))) return
+  } else if (ev.trailId) trails.activate(ev.trailId)
+  void router.push('/foco')
+}
 function onEdit(ev: AgendaEvent) {
   detail.value = null
   actionError.value = null
@@ -252,7 +250,10 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
         <div class="ag-seg" role="group" aria-label="Visualização">
           <button v-for="v in VIEWS" :key="v.id" type="button" :class="{ on: view === v.id }" :aria-pressed="view === v.id" @click="view = v.id">{{ v.label }}</button>
         </div>
-        <button ref="newBtn" type="button" class="ag-new" :disabled="readonly" @click="newSlot">Novo horário</button>
+        <button ref="newBtn" type="button" class="ag-new" :disabled="readonly" aria-label="Novo horário" @click="newSlot">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          <span>Novo horário</span>
+        </button>
         <RouterLink class="ag-ic" to="/perfil#agenda" aria-label="Preferências da agenda" title="Preferências da agenda">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
         </RouterLink>
@@ -311,6 +312,7 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
       :status="statusById[`${detail.calendarId}::${detail.id}`] ?? null"
       :editable="detail.editable && !readonly"
       @edit="onEdit(detail)"
+      @start="onStart(detail)"
       @close="detail = null"
     />
     <SlotForm
@@ -336,13 +338,14 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
 .ag-nav { display: flex; align-items: center; gap: 6px; }
 .ag-title { flex: 1; min-width: 180px; margin: 0; font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 600; letter-spacing: -0.01em; }
 .ag-title::first-letter { text-transform: uppercase; }
-.ag-tools { display: flex; align-items: center; gap: 8px; }
+.ag-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .ag-fmt button { display: inline-flex; align-items: center; justify-content: center; }
 .ag-fmt span { display: none; }
 .ag-ic { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-1) 80%, transparent); color: var(--text-soft); cursor: pointer; transition: border-color .15s, transform .15s; }
 .ag-ic:hover { border-color: var(--accent); color: var(--text-strong); }
 .ag-ic:active { transform: scale(.94); }
 .ag-new { height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
+.ag-new svg { display: none; }
 .ag-new:disabled { opacity: .5; cursor: not-allowed; }
 .ag-new:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ag-today { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
@@ -367,10 +370,10 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
   .ag-view { padding: 0 12px 8px; }
   .ag-head { position: sticky; top: 0; z-index: 6; padding-top: 12px; background: var(--bg); }
   .ag-head { gap: 8px; }
-  .ag-title { order: -1; flex-basis: 100%; font-size: 20px; }
-  /* Celular: ferramentas quebram em linhas (segmentados lado a lado, ação principal por último) e alvos de 44px. */
+  .ag-title { order: -1; flex-basis: 100%; font-size: clamp(17px, 5.2vw, 20px); }
+  /* Celular: uma linha só com Dia/Semana/Mês, "+" e preferências; alvos de 44px. */
   .ag-tools { flex: 1 1 100%; flex-wrap: wrap; }
-  .ag-seg { flex: 1 1 100%; }
+  .ag-seg { flex: 1 1 0; min-width: 0; }
   .ag-seg button { flex: 1 1 0; min-height: 44px; padding: 0 12px; }
   .ag-ic, .ag-today { width: 44px; height: 44px; }
   /* Celular: o formato do dia divide a linha do "Hoje", por extenso */
@@ -380,7 +383,9 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
   .ag-fmt svg { display: none; }
   .ag-fmt span { display: inline; }
   .ag-today { width: auto; }
-  .ag-new { flex: 1 1 0; min-width: 0; height: 44px; white-space: nowrap; }
+  .ag-new { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+  .ag-new svg { display: block; }
+  .ag-new span { display: none; }
   .ag-chip.action { flex: 1 1 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 }
 </style>
