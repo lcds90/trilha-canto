@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useTheme, type ThemePreference } from '@/composables/useTheme'
 import { useVoiceCoach } from '@/composables/useVoiceCoach'
-import { useAppPrefs } from '@/composables/useAppPrefs'
+import { AGENDA_VIEWS, useAppPrefs } from '@/composables/useAppPrefs'
 import { usePwa } from '@/composables/usePwa'
 import { useAppModals } from '@/composables/useAppModals'
 import CalendarSettings from '@/components/profile/CalendarSettings.vue'
@@ -14,7 +14,7 @@ const appVersion = __APP_VERSION__
 const authStore = useAuthStore()
 const { preference: themePref, setTheme } = useTheme()
 const { isVoiceEnabled, toggleVoice } = useVoiceCoach()
-const { autoEnterSlot, focusOnOpen, setAutoEnterSlot, setFocusOnOpen } = useAppPrefs()
+const { agendaView, setAgendaView, autoEnterSlot, focusOnOpen, setAutoEnterSlot, setFocusOnOpen } = useAppPrefs()
 const { canInstall, isInstalled, promptInstall } = usePwa()
 const { notesUnseen, openImport, openCurator, openNotes } = useAppModals()
 
@@ -35,6 +35,9 @@ function scrollToHash() {
 }
 onMounted(() => nextTick(scrollToHash))
 watch(() => route.hash, () => nextTick(scrollToHash))
+
+// Sem escolha salva, marca o que este aparelho usa hoje
+const shownAgendaView = computed(() => agendaView.value ?? (window.matchMedia?.('(max-width: 768px)').matches ? 'day-grid' : 'week'))
 </script>
 
 <template>
@@ -87,6 +90,20 @@ watch(() => route.hash, () => nextTick(scrollToHash))
 
     <section id="agenda" class="card" aria-labelledby="h-agenda">
       <h2 id="h-agenda">Agenda</h2>
+      <div class="theme-field">
+        <span id="agenda-view-label" class="label">Abrir a Agenda em</span>
+        <div class="theme-seg view-seg" role="radiogroup" aria-labelledby="agenda-view-label">
+          <button
+            v-for="v in AGENDA_VIEWS"
+            :key="v.value"
+            type="button"
+            role="radio"
+            :aria-checked="shownAgendaView === v.value"
+            :class="{ on: shownAgendaView === v.value }"
+            @click="setAgendaView(v.value)"
+          >{{ v.label }}</button>
+        </div>
+      </div>
       <CalendarSettings />
     </section>
 
@@ -156,6 +173,8 @@ h2 { margin: 0; font-size: var(--fs-label); font-weight: 600; letter-spacing: .0
 }
 .theme-seg button:hover { background: var(--surface-1); color: var(--text); }
 .theme-seg button.on { background: var(--surface-1); color: var(--text-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+.view-seg { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 600px) { .view-seg { grid-template-columns: repeat(2, 1fr); } }
 .toggle-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .grow { flex: 1; font-size: var(--fs-body); }
 kbd { margin-left: 6px; min-width: 22px; padding: 1px 6px; color: var(--text-muted); font-size: var(--fs-caption); }

@@ -361,6 +361,8 @@ html { scrollbar-color: var(--line-2) var(--bg); }
   /* As telas crescem dentro dele: sem rolagem dentro de rolagem */
   .app-scroll > :deep(*) { flex: 1 0 auto; min-height: auto; }
   .app-scroll > :deep(.focus-bar) { flex: none; }
+  /* Agenda: ocupa só a altura da tela; o cabeçalho fica e quem rola é o corpo (grade, relógio ou lista) */
+  .app-scroll > :deep(.ag-view) { flex: 1 1 0; min-height: 0; }
 }
 /* Mobile: espaço para a barra de abas fixa embaixo não cobrir o conteúdo */
 @media (max-width: 768px) {

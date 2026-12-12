@@ -16,6 +16,7 @@ import SlotForm from '@/components/agenda/SlotForm.vue'
 import LogoFigure from '@/components/LogoFigure.vue'
 import RecurrenceScopeDialog from '@/components/agenda/RecurrenceScopeDialog.vue'
 import AgendaList from '@/components/agenda/AgendaList.vue'
+import { useAppPrefs } from '@/composables/useAppPrefs'
 import EventDetail from '@/components/agenda/EventDetail.vue'
 
 /** Aba Agenda: calendário animado com os horários de treino sincronizados com o Google Agenda. */
@@ -25,7 +26,11 @@ const calendar = useCalendarStore()
 const sessions = useSessionsStore()
 const { offerUndo } = useUndo()
 
-const view = ref<ViewKind>(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches ? 'day' : 'week')
+// A preferência do Perfil manda na entrada; sem ela, dia no celular e semana no desktop
+const preferred = useAppPrefs().agendaView.value
+const view = ref<ViewKind>(
+  preferred ? (preferred.startsWith('day') ? 'day' : preferred as ViewKind)
+    : typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches ? 'day' : 'week')
 const dateFromRoute = (): Date => {
   const q = route.query.data
   const d = typeof q === 'string' ? parseISO(q) : null
@@ -45,7 +50,7 @@ const readFormat = (): DayFormat => {
     return saved === 'grid' || saved === 'clock' ? saved : fallback
   } catch { return fallback }
 }
-const dayFormat = ref<DayFormat>(readFormat())
+const dayFormat = ref<DayFormat>(preferred === 'day-clock' ? 'clock' : preferred === 'day-grid' ? 'grid' : readFormat())
 watch(dayFormat, (v) => { try { localStorage.setItem(DAY_FORMAT_KEY, v) } catch { /* sem storage */ } })
 const showClock = computed(() => view.value === 'day' && dayFormat.value === 'clock')
 // No celular, sete colunas não cabem texto: semana e mês viram lista (a grade segue montada, é ela que carrega o período)
@@ -229,6 +234,16 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
         <button type="button" class="ag-ic" aria-label="Próximo" @click="shift(1)">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
         </button>
+        <div v-if="view === 'day'" class="ag-seg ag-fmt" role="group" aria-label="Formato do dia">
+          <button type="button" :class="{ on: dayFormat === 'clock' }" :aria-pressed="dayFormat === 'clock'" aria-label="Relógio" v-tooltip="'Relógio de 24 horas'" @click="dayFormat = 'clock'">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            <span>Relógio</span>
+          </button>
+          <button type="button" :class="{ on: dayFormat === 'grid' }" :aria-pressed="dayFormat === 'grid'" aria-label="Grade" v-tooltip="'Grade de horas'" @click="dayFormat = 'grid'">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9.5h18M3 15h18M9 4v16" /></svg>
+            <span>Grade</span>
+          </button>
+        </div>
       </div>
       <h1 class="ag-title" aria-live="polite">{{ title }}</h1>
       <div class="ag-tools">
@@ -236,10 +251,6 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
         <button v-if="calendar.tokenState === 'needsReconnect'" type="button" class="ag-chip action" @click="reconnect">Reconectar agenda</button>
         <div class="ag-seg" role="group" aria-label="Visualização">
           <button v-for="v in VIEWS" :key="v.id" type="button" :class="{ on: view === v.id }" :aria-pressed="view === v.id" @click="view = v.id">{{ v.label }}</button>
-        </div>
-        <div v-if="view === 'day'" class="ag-seg" role="group" aria-label="Formato do dia">
-          <button type="button" :class="{ on: dayFormat === 'clock' }" :aria-pressed="dayFormat === 'clock'" @click="dayFormat = 'clock'">Relógio</button>
-          <button type="button" :class="{ on: dayFormat === 'grid' }" :aria-pressed="dayFormat === 'grid'" @click="dayFormat = 'grid'">Grade</button>
         </div>
         <button ref="newBtn" type="button" class="ag-new" :disabled="readonly" @click="newSlot">Novo horário</button>
         <RouterLink class="ag-ic" to="/perfil#agenda" aria-label="Preferências da agenda" title="Preferências da agenda">
@@ -326,6 +337,8 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
 .ag-title { flex: 1; min-width: 180px; margin: 0; font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 600; letter-spacing: -0.01em; }
 .ag-title::first-letter { text-transform: uppercase; }
 .ag-tools { display: flex; align-items: center; gap: 8px; }
+.ag-fmt button { display: inline-flex; align-items: center; justify-content: center; }
+.ag-fmt span { display: none; }
 .ag-ic { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-1) 80%, transparent); color: var(--text-soft); cursor: pointer; transition: border-color .15s, transform .15s; }
 .ag-ic:hover { border-color: var(--accent); color: var(--text-strong); }
 .ag-ic:active { transform: scale(.94); }
@@ -351,7 +364,8 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
 .ag-connect { padding: 10px 18px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
 .ag-ic:focus-visible, .ag-today:focus-visible, .ag-seg button:focus-visible, .ag-connect:focus-visible, .ag-chip.action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 768px) {
-  .ag-view { padding: 12px 12px 8px; }
+  .ag-view { padding: 0 12px 8px; }
+  .ag-head { position: sticky; top: 0; z-index: 6; padding-top: 12px; background: var(--bg); }
   .ag-head { gap: 8px; }
   .ag-title { order: -1; flex-basis: 100%; font-size: 20px; }
   /* Celular: ferramentas quebram em linhas (segmentados lado a lado, ação principal por último) e alvos de 44px. */
@@ -359,6 +373,12 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
   .ag-seg { flex: 1 1 100%; }
   .ag-seg button { flex: 1 1 0; min-height: 44px; padding: 0 12px; }
   .ag-ic, .ag-today { width: 44px; height: 44px; }
+  /* Celular: o formato do dia divide a linha do "Hoje", por extenso */
+  .ag-nav { flex: 1 1 100%; }
+  .ag-nav .ag-fmt { flex: 1 1 0; min-width: 0; margin-left: 4px; padding: 0 2px; }
+  .ag-fmt button { padding: 0 4px; min-height: 40px; }
+  .ag-fmt svg { display: none; }
+  .ag-fmt span { display: inline; }
   .ag-today { width: auto; }
   .ag-new { flex: 1 1 0; min-width: 0; height: 44px; white-space: nowrap; }
   .ag-chip.action { flex: 1 1 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }

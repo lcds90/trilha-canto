@@ -141,8 +141,18 @@ function onRange(v: { start: Date; end: Date; extendedStart?: Date; extendedEnd?
 }
 function onReady({ view }: { view: { start: Date; end: Date; extendedStart?: Date; extendedEnd?: Date } }) {
   onRange(view)
-  if (props.view !== 'month') nextTick(() => cal.value?.view?.scrollToTime(7 * 60))
+  scrollToMorning()
 }
+
+// Dia e semana abrem nas 07:00. Escondida (Relógio ou lista) a grade não rola, então repete quando volta a aparecer.
+let scrollTimer: ReturnType<typeof setTimeout> | undefined
+let resize: ResizeObserver | undefined
+function scrollToMorning() {
+  if (scrollTimer) clearTimeout(scrollTimer)
+  // espera a transição de visão da vue-cal terminar
+  scrollTimer = setTimeout(() => { if (props.view !== 'month') cal.value?.view?.scrollToTime(7 * 60) }, 320)
+}
+watch(() => props.view, scrollToMorning)
 
 /** Evento (Date da vue-cal) -> AgendaEvent original. */
 interface Raw { start?: unknown; end?: unknown; agenda?: AgendaEvent }
@@ -190,10 +200,21 @@ function onCellClick({ cell, cursor, e }: { cell: { start: Date }; cursor?: { da
 onMounted(() => {
   ctx = gsap.context(() => {}, root.value ?? undefined)
   clock = setInterval(() => { now.value = new Date() }, 30000)
+  if (typeof ResizeObserver !== 'undefined' && root.value) {
+    let hidden = true
+    resize = new ResizeObserver(([entry]) => {
+      const nowHidden = !entry?.contentRect.height
+      if (hidden && !nowHidden) scrollToMorning()
+      hidden = nowHidden
+    })
+    resize.observe(root.value)
+  }
 })
 onBeforeUnmount(() => {
   if (clock) clearInterval(clock)
   if (suppressTimer) clearTimeout(suppressTimer)
+  if (scrollTimer) clearTimeout(scrollTimer)
+  resize?.disconnect()
   ctx?.revert()
   ctx = null
 })

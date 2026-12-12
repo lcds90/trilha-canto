@@ -38,6 +38,16 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.8.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'Escolha em Perfil › Agenda como ela abre: Dia (Relógio ou Grade), Semana ou Mês.' },
+      { kind: 'fix', text: 'Relógio e Grade ficam ao lado de "Hoje": com ícones no computador e por extenso no celular.' },
+      { kind: 'fix', text: 'A Grade do dia e da semana volta a abrir nas 07:00 quando você troca de visualização.' },
+      { kind: 'fix', text: 'No celular, o topo da Agenda fica fixo e só o conteúdo rola.' },
+    ],
+  },
+  {
     version: '5.7.0',
     date: '2026-12-12',
     items: [

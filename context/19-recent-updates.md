@@ -2,6 +2,12 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.8.0 — Visualização inicial da Agenda (2026-12-12)
+- Perfil › Agenda › "Abrir a Agenda em" (`useAppPrefs.agendaView`, por aparelho): Dia Relógio/Grade, Semana ou Mês; sem escolha, dia no celular e semana no desktop.
+- O formato do dia (Relógio/Grade) passou para o grupo do "Hoje": ícones com `v-tooltip` no desktop, texto no celular.
+- A grade rola para as 07:00 também ao trocar de visão ou voltar do Relógio/lista (`ResizeObserver` em `AgendaCalendar`).
+- Celular: `.ag-view` ocupa a altura da tela (`App.vue`), `.ag-head` fixo e rolagem só no corpo.
+
 ## v5.7.0 — Agenda no celular, detalhes do horário e Novidades acumuladas (2026-12-12)
 - `EventDetail.vue`: toque em qualquer evento (inclusive pessoal ou offline) abre os detalhes; edição passa por "Editar horário". `AgendaEvent` ganhou `description` e `location`.
 - `AgendaList.vue`: em ≤768px, Semana é lista por dia e Mês é calendário com pontos + lista do dia; a vue-cal segue montada (oculta) para carregar o período. Nesse modo não há arrastar.

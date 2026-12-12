@@ -62,6 +62,26 @@ test.describe('com agenda conectada', () => {
     await expect(page.getByLabel('Duração')).not.toHaveValue('30')
   })
 
+  test('a grade do dia abre nas 07:00 ao voltar do Relógio', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/agenda')
+    await page.getByRole('button', { name: 'Relógio' }).click()
+    await page.getByRole('button', { name: 'Mês' }).click()
+    await page.getByRole('button', { name: 'Dia', exact: true }).click()
+    await page.getByRole('button', { name: 'Grade' }).click()
+    await expect.poll(() => page.locator('.vuecal__scrollable').first().evaluate((el) => el.scrollTop)).toBeGreaterThan(300)
+  })
+
+  test('no celular o cabeçalho fica e só o corpo rola', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 })
+    await page.goto('/agenda')
+    for (const v of ['Semana', 'Mês', 'Dia']) {
+      await page.getByRole('button', { name: v, exact: true }).click()
+      await expect.poll(() => page.locator('.app-scroll').evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+      await expect(page.locator('.ag-head')).toBeInViewport()
+    }
+  })
+
   test('botão Novo horário abre o formulário', async ({ page }) => {
     await page.goto('/agenda')
     await page.getByRole('button', { name: 'Novo horário' }).click()
@@ -109,5 +129,32 @@ test.describe('mês', () => {
     await page.goto('/agenda?data=2027-03-15')
     await page.getByRole('button', { name: 'Mês' }).click()
     await expect(page.locator('.ag-card', { hasText: 'Fim da grade' }).first()).toBeVisible()
+  })
+})
+
+test.describe('celular com a lista cheia', () => {
+  test.use({
+    calendar: {
+      ...seed,
+      events: Array.from({ length: 40 }, (_, i) => ({
+        id: `n${i}`, calendarId: 'primary', title: `Compromisso ${i + 1}`, color: '#3b82f6', trailId: null, extra: false,
+        recurringEventId: null, editable: false, start: at(6, i * 15), end: at(6, i * 15 + 15),
+      })),
+    },
+  })
+
+  test('Semana e Mês rolam só a lista, com o cabeçalho no lugar', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 })
+    await page.goto('/agenda')
+    for (const v of ['Semana', 'Mês']) {
+      await page.getByRole('button', { name: v, exact: true }).click()
+      const head = (await page.locator('.ag-head').boundingBox())!.y
+      const list = page.locator('.al')
+      await list.getByText('Compromisso 40').scrollIntoViewIfNeeded()
+      await expect(list.getByText('Compromisso 40')).toBeInViewport()
+      expect(await list.evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+      expect((await page.locator('.ag-head').boundingBox())!.y).toBe(head)
+      expect(await page.locator('.app-scroll').evaluate((el) => el.scrollTop)).toBe(0)
+    }
   })
 })
