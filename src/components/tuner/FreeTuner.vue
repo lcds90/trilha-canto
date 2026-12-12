@@ -144,11 +144,17 @@ onUnmounted(() => {
 
 <template>
   <div class="free-tuner">
-    <div class="seg" role="radiogroup" aria-label="Tipo de afinação">
-      <button v-for="t in TUNINGS" :key="t.id" type="button" role="radio" :aria-checked="tuning === t.id" :class="{ on: tuning === t.id }" @click="chooseTuning(t.id)">{{ t.label }}</button>
+    <!-- Celular: tipo e naipe viram selects lado a lado; no desktop o wrapper some (display: contents) -->
+    <div class="tune-row">
+      <div class="seg tuning-seg" role="radiogroup" aria-label="Tipo de afinação">
+        <button v-for="t in TUNINGS" :key="t.id" type="button" role="radio" :aria-checked="tuning === t.id" :class="{ on: tuning === t.id }" @click="chooseTuning(t.id)">{{ t.label }}</button>
+      </div>
+      <select class="tuning-select" aria-label="Tipo de afinação" :value="tuning" @change="chooseTuning(($event.target as HTMLSelectElement).value as TunerTuning)">
+        <option v-for="t in TUNINGS" :key="t.id" :value="t.id">{{ t.label }}</option>
+      </select>
+      <VoicePartPicker v-if="isVoice" v-model="prefs.voice" />
     </div>
-    <VoicePartPicker v-if="isVoice" v-model="prefs.voice" />
-    <div v-else-if="tuning === 'violao'" class="strings" aria-label="Cordas do violão">
+    <div v-if="tuning === 'violao'" class="strings" aria-label="Cordas do violão">
       <span v-for="n in GUITAR_STRINGS" :key="n" :class="{ on: nearest?.note === n, ok: nearest?.note === n && inTune }">{{ n }}</span>
     </div>
 
@@ -217,7 +223,7 @@ onUnmounted(() => {
       <p class="range">Faixa {{ voice.label }}: {{ voice.low }}–{{ voice.high }}</p>
       <p v-if="keyboardMode" class="kbd-hint">
         Toque também pelo teclado do computador: <kbd>A</kbd>…<kbd>;</kbd> tocam {{ kbdSpan }} ·
-        <kbd>Z</kbd> <kbd>X</kbd> descem e sobem a oitava. Os atalhos do app ficam desativados neste modo.
+        <kbd>Z</kbd> <kbd>X</kbd> descem e sobem a oitava. Neste modo, dos atalhos do app só <kbd>1</kbd> a <kbd>4</kbd> e <kbd>←</kbd> <kbd>→</kbd> seguem ativos.
       </p>
       <!-- Troca de modo só com entrada: o painel novo aparece no lugar, sem quadro vazio -->
       <PianoKeyboard
@@ -240,6 +246,8 @@ onUnmounted(() => {
 
 <style scoped>
 .free-tuner { display: flex; flex-direction: column; gap: 14px; }
+.tune-row { display: contents; }
+.tuning-select { display: none; }
 
 /* ---- Medidor ---- */
 .meter { padding: 14px; border-radius: 16px; background: var(--surface-0); border: 1px solid var(--line-3); display: flex; flex-direction: column; gap: 12px; transition: border-color .3s; }
@@ -328,6 +336,21 @@ onUnmounted(() => {
   .free-tuner { gap: 18px; }
   .ro strong, .cents { font-size: var(--fs-display); }
   .gauge { height: 18px; }
+}
+
+@media (max-width: 719px) {
+  .tune-row { display: flex; gap: 8px; }
+  .tuning-seg { display: none; }
+  .tune-row .tuning-select { flex: 0 0 37%; }
+  .tune-row .tuning-select:last-child { flex: 1; }
+  .tuning-select, .tune-row :deep(.voice-select) {
+    display: block; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: 12px;
+    border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); font: inherit; font-size: 16px; cursor: pointer;
+  }
+  /* Microfone: ação em largura total e o seletor embaixo, com o rótulo por cima */
+  .mic-row { flex-direction: column; align-items: stretch; }
+  .mic { justify-content: center; }
+  .hint { text-align: center; }
 }
 
 /* Movimento reduzido: sem deslocamento/escala; cor, opacidade e brilho estático confirmam o estado */

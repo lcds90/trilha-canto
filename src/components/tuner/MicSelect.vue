@@ -23,4 +23,8 @@ const model = defineModel<string | null>({ required: true })
   background: var(--surface-1); color: var(--text); font: inherit; text-overflow: ellipsis; cursor: pointer;
 }
 .mic-select select:hover { background: var(--surface-2); }
+@media (max-width: 719px) {
+  .mic-select { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  .mic-select select { width: 100%; max-width: none; font-size: 16px; }
+}
 </style>

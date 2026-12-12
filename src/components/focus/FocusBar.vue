@@ -30,5 +30,10 @@ const showSession = computed(() => route.name !== 'afinador' && route.name !== '
 .sep, .focus-bar :deep(.sep) { flex: none; align-self: center; width: 1px; height: 24px; background: var(--line-2); }
 /* Dentro da sessão o espaço da linha é menor: iguala o respiro do primeiro separador */
 .focus-bar :deep(.session .sep) { margin-inline: 8px; }
-@media (max-width: 640px) { .sep, .focus-bar :deep(.sep) { display: none; } }
+@media (max-width: 640px) {
+  .sep, .focus-bar :deep(.sep) { display: none; }
+  /* Celular: ferramentas, agenda, horário e ações centralizados */
+  .focus-bar { justify-content: center; text-align: center; }
+  .focus-bar :deep(.actions) { justify-content: center; }
+}
 </style>

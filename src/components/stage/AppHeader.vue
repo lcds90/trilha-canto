@@ -282,6 +282,8 @@ const shortcutGroups = computed(() => inFocusArea.value
 .pill-tip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 50; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); color: var(--text-soft); font-size: var(--fs-label); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -4px); transition: opacity .15s ease-out, transform .15s ease-out; }
 @media (hover: hover) { .streak-pill:hover .pill-tip { opacity: 1; transform: translate(-50%, 0); transition-delay: .3s; } }
 .streak-pill:focus-visible .pill-tip { opacity: 1; transform: translate(-50%, 0); }
+/* No celular a ofensiva fica perto da borda: o tooltip (mesmo invisível) alinha à direita para não criar rolagem */
+@media (max-width: 640px) { .pill-tip { left: auto; right: 0; translate: 50% 0; } }
 /* Atalhos só fazem sentido com teclado */
 @media (pointer: coarse), (max-width: 640px) { .icon-btn.shortcuts-btn { display: none; } }
 .icon-btn {

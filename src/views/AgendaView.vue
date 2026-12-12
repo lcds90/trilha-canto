@@ -324,11 +324,11 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
   .ag-title { order: -1; flex-basis: 100%; font-size: 20px; }
   /* Celular: ferramentas quebram em linhas (segmentados lado a lado, ação principal por último) e alvos de 44px. */
   .ag-tools { flex: 1 1 100%; flex-wrap: wrap; }
-  .ag-seg { flex: 1 1 auto; }
+  .ag-seg { flex: 1 1 100%; }
   .ag-seg button { flex: 1 1 0; min-height: 44px; padding: 0 12px; }
   .ag-ic, .ag-today { width: 44px; height: 44px; }
   .ag-today { width: auto; }
   .ag-new { flex: 1 1 0; min-width: 0; height: 44px; white-space: nowrap; }
-  .ag-chip.action { min-height: 44px; display: inline-flex; align-items: center; }
+  .ag-chip.action { flex: 1 1 100%; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 }
 </style>

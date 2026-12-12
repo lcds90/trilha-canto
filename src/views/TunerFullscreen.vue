@@ -48,7 +48,7 @@ const MODES: { id: TunerMode; label: string; hint: string }[] = [
 <style scoped>
 /* Entrada da tela: chega com desaceleração, sem esperar coreografia */
 .tuner-fs {
-  display: flex; flex-direction: column; gap: 14px; padding: 12px 14px 24px; max-width: 960px; width: 100%; margin: 0 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 16px; padding: 8px; max-width: 90vw; width: 100%; margin: 0 auto; min-height: 0; overflow-y: auto;
   animation: view-in .32s cubic-bezier(.16, 1, .3, 1);
 }
 @keyframes view-in { from { opacity: 0; transform: translateY(8px); } }
@@ -68,11 +68,6 @@ const MODES: { id: TunerMode; label: string; hint: string }[] = [
 .vocalizes { width: 100%; max-width: 640px; margin: 0 auto; }
 
 .modes button:active { transform: scale(.98); }
-
-
-@media (min-width: 720px) {
-  .tuner-fs { padding: 20px 24px 32px; gap: 18px; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .tuner-fs { animation-name: view-fade; }
