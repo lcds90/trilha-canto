@@ -5,6 +5,7 @@ import { auth } from '@/lib/firebase'
 import { useTrailsStore } from './trails'
 import { useStreakStore } from './streak'
 import { useCalendarStore } from './calendar'
+import { useSessionsStore } from './sessions'
 
 const HYDRATE_TIMEOUT_MS = 4000
 
@@ -19,6 +20,14 @@ export const useAuthStore = defineStore('auth', () => {
   const ready = computed(() => !loading.value && !hydrating.value)
   const signingIn = ref(false)
   const error = ref<string | null>(null)
+  // Última conta vista: trocar de conta (ou sair) zera o que era da anterior
+  let lastUid: string | null = null
+
+  /** Token, agenda e sessão em curso são da conta: não passam para a próxima pessoa. */
+  function resetAccountState() {
+    useCalendarStore().resetForLogout()
+    useSessionsStore().resetForLogout()
+  }
 
   // E2E: o Playwright injeta um usuário falso via addInitScript (e2e/fixtures.ts).
   // Só vale no dev ou num build com VITE_E2E=true; sem sync com o Firestore.
@@ -30,10 +39,14 @@ export const useAuthStore = defineStore('auth', () => {
     loading.value = false
   } else onAuthStateChanged(auth, async (u) => {
     if (!u) {
+      if (lastUid) resetAccountState()
+      lastUid = null
       user.value = null
       loading.value = false
       return
     }
+    if (lastUid && lastUid !== u.uid) resetAccountState()
+    lastUid = u.uid
     // Segura o splash até os dados da nuvem chegarem (com teto: offline, o
     // Firestore pode demorar e o cache local já serve para praticar).
     hydrating.value = true
@@ -74,6 +87,9 @@ export const useAuthStore = defineStore('auth', () => {
       await signOut(auth)
       // When logging out, we can optionally clear or reset state
       // For now we keep the local state so the user can continue using it offline
+      // (exceto o que é da conta: token/agenda e sessão em curso)
+      resetAccountState()
+      lastUid = null
     } catch (err) {
       console.error('Logout error', err)
     }
