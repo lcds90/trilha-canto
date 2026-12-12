@@ -249,11 +249,11 @@ onBeforeUnmount(() => {
 .ag-cal { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .ag-cal :deep(.vuecal) {
   flex: 1; min-height: 0; height: 100%;
-  --vuecal-primary-color: var(--purple);
+  --vuecal-primary-color: var(--accent-ink);
   --vuecal-secondary-color: transparent;
   --vuecal-base-color: var(--text);
   --vuecal-contrast-color: var(--bg);
-  --vuecal-border-color: var(--line);
+  --vuecal-border-color: var(--line-strong);
   --vuecal-header-color: var(--text-muted);
   --vuecal-event-color: var(--text);
   --vuecal-event-border-color: transparent;
@@ -267,7 +267,7 @@ onBeforeUnmount(() => {
 .ag-cal :deep(.vuecal__weekday) { font-size: var(--fs-label); font-weight: 600; letter-spacing: .02em; color: var(--text-muted); }
 .ag-cal :deep(.vuecal__weekday-day:first-letter) { text-transform: uppercase; }
 .ag-cal :deep(.vuecal__weekday-date), .ag-cal :deep(.vuecal__cell-date) { background: transparent !important; }
-.ag-cal :deep(.vuecal__cell--today:before) { background: color-mix(in srgb, var(--accent) 7%, transparent) !important; }
+.ag-cal :deep(.vuecal__cell--today:before) { background-color: color-mix(in srgb, var(--accent) 7%, transparent) !important; }
 .ag-cal :deep(.vuecal__weekday--today .vuecal__weekday-date), .ag-cal :deep(.vuecal__cell--today .vuecal__cell-date) { background: var(--accent) !important; color: var(--on-accent) !important; border-radius: 999px; }
 .ag-cal :deep(.vuecal__weekday--today) { color: var(--accent-ink); }
 .ag-cal :deep(.vuecal__cell), .ag-cal :deep(.vuecal__time-cell), .ag-cal :deep(.vuecal__scrollable), .ag-cal :deep(.vuecal__body) { background: transparent; color: var(--text); }
@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
 .ag-cal :deep(.vuecal__cell--today .vuecal__cell-date) { color: var(--accent-ink); }
 .ag-cal :deep(.vuecal__time-cell) { color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
 .ag-cal :deep(.vuecal__now-line) { color: var(--accent); }
-.ag-cal :deep(.vuecal__cell--selected:before) { background: color-mix(in srgb, var(--purple) 12%, transparent); }
+.ag-cal :deep(.vuecal__cell--selected:before) { background-color: color-mix(in srgb, var(--text-muted) 12%, transparent); }
 .ag-cal :deep(.vuecal__event) { background: transparent; border: 0; padding: 0; color: inherit; border-radius: 8px; }
 .ag-cal :deep(.vuecal__event-details) { height: 100%; width: 100%; padding: 0; }
 .ag-cal :deep(.vuecal__event--dragging) { opacity: .85; box-shadow: 0 10px 28px rgb(0 0 0 / .4); }

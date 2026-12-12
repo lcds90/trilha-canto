@@ -158,14 +158,15 @@ function open(it: JournalItem) {
 .diary h1 { font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 600; margin: 0; }
 .filters { display: flex; flex-direction: column; gap: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
-.chip.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.ctl { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; }
+.chip { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); font: inherit; cursor: pointer; }
+.chip.on { background: var(--surface-2); border-color: var(--text-muted); color: var(--text-strong); }
+.ctl { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; }
 .day h2 { font-size: var(--fs-body); font-weight: 600; color: var(--text-muted); text-transform: capitalize; margin: 8px 0; }
 .day ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
 .muted { color: var(--text-muted); font-size: var(--fs-body); }
 .err { color: var(--danger); font-size: var(--fs-body); }
-.more { align-self: center; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.more { align-self: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+.ctl::placeholder { color: var(--text-muted); opacity: 1; }
 .chip:focus-visible, .more:focus-visible, .ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (min-width: 768px) {
   .diary { padding: 24px; max-width: 760px; margin: 0 auto; width: 100%; }

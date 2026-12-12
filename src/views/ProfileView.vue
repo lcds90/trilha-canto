@@ -114,7 +114,7 @@ watch(() => route.hash, () => nextTick(scrollToHash))
     <section id="sobre" class="card" aria-labelledby="h-sobre">
       <h2 id="h-sobre">Sobre</h2>
       <div class="actions">
-        <button type="button" class="btn" @click="openNotes">Novidades<span v-if="notesUnseen" class="new-dot" aria-label="não lidas" /></button>
+        <button type="button" class="btn" @click="openNotes">Novidades<span v-if="notesUnseen" class="new-dot" role="img" aria-label="não lidas" /></button>
       </div>
       <p class="version">Versão {{ appVersion }}</p>
     </section>
@@ -145,7 +145,7 @@ h2 { margin: 0; font-size: var(--fs-label); font-weight: 600; letter-spacing: .0
 .btn:hover { background: var(--surface-1); }
 .btn.danger { color: var(--danger); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.new-dot { width: 8px; height: 8px; border-radius: 50%; background: #ffe500; }
+.new-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .label { font-size: var(--fs-caption); color: var(--text-muted); }
 .theme-field { display: flex; flex-direction: column; gap: 6px; }
 .theme-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line-2); }
@@ -160,7 +160,9 @@ h2 { margin: 0; font-size: var(--fs-label); font-weight: 600; letter-spacing: .0
 .grow { flex: 1; font-size: var(--fs-body); }
 kbd { margin-left: 6px; min-width: 22px; padding: 1px 6px; color: var(--text-muted); font-size: var(--fs-caption); }
 @media (pointer: coarse) { kbd { display: none; } }
-.switch { flex-shrink: 0; width: 40px; height: 24px; padding: 2px; border-radius: 999px; background: var(--line-2); border: 0; transition: background-color .15s ease-out; }
+.switch { position: relative; flex-shrink: 0; width: 40px; height: 24px; padding: 2px; border-radius: 999px; background: var(--line-2); border: 0; transition: background-color .15s ease-out; }
+/* Área de toque de 44px sem mudar o desenho do interruptor */
+.switch::before { content: ''; position: absolute; inset: -10px -4px; }
 .switch span { display: block; width: 20px; height: 20px; border-radius: 999px; background: var(--text-muted); transition: transform .15s ease-out, background-color .15s ease-out; }
 .switch.on { background: var(--text-muted); }
 .switch.on span { transform: translateX(16px); background: var(--text-strong); }

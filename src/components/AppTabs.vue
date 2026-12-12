@@ -96,8 +96,8 @@ onUnmounted(() => {
   text-decoration: none; font-size: var(--fs-body); font-weight: 600; transition: color .15s;
 }
 .tab:hover { color: var(--text); }
-.tab[aria-current='page'] { color: var(--on-accent); }
-.indicator { position: absolute; left: 0; top: 50%; height: 44px; margin-top: -22px; width: 0; opacity: 0; border-radius: 999px; background: var(--accent); }
+.tab[aria-current='page'] { color: var(--text-strong); }
+.indicator { position: absolute; left: 0; top: 50%; height: 44px; margin-top: -22px; width: 0; opacity: 0; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
 
 /* Desktop: dentro do cabeçalho; mobile mostra só a barra de baixo */
 .app-tabs.is-top { display: flex; }

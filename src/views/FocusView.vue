@@ -75,8 +75,8 @@ const onEnd = () => run(endNow, 'Não foi possível encerrar o treino.')
 .foco { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .top { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px; max-height: 40vh; overflow-y: auto; }
 .top:empty { display: none; }
-.link { align-self: flex-start; background: none; border: 0; padding: 2px; font: inherit; font-size: .85rem; color: var(--accent-ink); cursor: pointer; text-decoration: underline; }
-.end-btn { font: inherit; font-size: .85rem; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.link { align-self: flex-start; background: none; border: 0; min-height: 40px; padding: 2px; font: inherit; font-size: .85rem; color: var(--accent-ink); cursor: pointer; text-decoration: underline; }
+.end-btn { font: inherit; font-size: .85rem; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); cursor: pointer; }
 .err { margin: 4px 0 0; font-size: .8rem; color: var(--danger, #e5484d); }
 .app-body {
   flex: 1;

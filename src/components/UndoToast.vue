@@ -8,7 +8,7 @@ const { current, runUndo, dismiss } = useUndo()
   <Transition name="toast">
     <div v-if="current" class="undo-toast" role="status" aria-live="polite">
       <span class="msg">{{ current.message }}</span>
-      <button type="button" class="undo" @click="runUndo">Desfazer</button>
+      <button v-if="current.undo" type="button" class="undo" @click="runUndo">{{ current.label }}</button>
       <button type="button" class="close" aria-label="Fechar aviso" @click="dismiss">×</button>
     </div>
   </Transition>

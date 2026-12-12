@@ -9,7 +9,9 @@ import type { AgendaEvent, SessionRecord } from '@/types'
 import type { SlotScope } from '@/lib/calendarApi'
 import { useCalendarStore } from '@/stores/calendar'
 import { useSessionsStore } from '@/stores/sessions'
+import { useUndo } from '@/composables/useUndo'
 import AgendaCalendar from '@/components/agenda/AgendaCalendar.vue'
+import AgendaClock from '@/components/agenda/AgendaClock.vue'
 import SlotForm from '@/components/agenda/SlotForm.vue'
 import LogoFigure from '@/components/LogoFigure.vue'
 import RecurrenceScopeDialog from '@/components/agenda/RecurrenceScopeDialog.vue'
@@ -19,6 +21,7 @@ type ViewKind = 'day' | 'week' | 'month'
 const route = useRoute()
 const calendar = useCalendarStore()
 const sessions = useSessionsStore()
+const { offerUndo } = useUndo()
 
 const view = ref<ViewKind>(typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches ? 'day' : 'week')
 const dateFromRoute = (): Date => {
@@ -27,6 +30,22 @@ const dateFromRoute = (): Date => {
   return d && isValid(d) ? d : new Date()
 }
 const date = ref(dateFromRoute())
+/**
+ * Formato da visão do dia: relógio de 24 h ou grade de horas. Lembrado entre visitas.
+ * Sem escolha salva, o celular abre na grade (legível a distância) e o desktop no relógio.
+ */
+type DayFormat = 'clock' | 'grid'
+const DAY_FORMAT_KEY = 'trilha:agenda-dia'
+const readFormat = (): DayFormat => {
+  const fallback: DayFormat = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 768px)').matches ? 'grid' : 'clock'
+  try {
+    const saved = localStorage.getItem(DAY_FORMAT_KEY)
+    return saved === 'grid' || saved === 'clock' ? saved : fallback
+  } catch { return fallback }
+}
+const dayFormat = ref<DayFormat>(readFormat())
+watch(dayFormat, (v) => { try { localStorage.setItem(DAY_FORMAT_KEY, v) } catch { /* sem storage */ } })
+const showClock = computed(() => view.value === 'day' && dayFormat.value === 'clock')
 const cal = ref<InstanceType<typeof AgendaCalendar> | null>(null)
 const range = ref<{ from: Date; to: Date } | null>(null)
 const sessionList = ref<SessionRecord[]>([])
@@ -34,6 +53,7 @@ const actionError = ref<string | null>(null)
 const busy = ref(false)
 const newBtn = ref<HTMLButtonElement | null>(null)
 
+const dayEvents = computed(() => calendar.events)
 const connected = computed(() => calendar.tokenState === 'connected')
 const readonly = computed(() => !connected.value || calendar.offline)
 
@@ -171,6 +191,11 @@ function onDelete() {
     if (ok) form.value = null
     await cal.value?.release(ev, ok)
     if (ok) newBtn.value?.focus()
+    // Horário avulso volta com um toque; em série o escopo já foi confirmado no diálogo e recriar não restauraria a regra.
+    if (ok && !ev.recurringEventId && ev.trailId) {
+      const { trailId, title, start, end } = ev
+      offerUndo('Horário excluído', () => { void guarded(async () => { await calendar.createSlot({ trailId, title, start, end }) }) })
+    }
   })
 }
 
@@ -193,6 +218,10 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
       <div class="ag-tools">
         <span v-if="calendar.offline" class="ag-chip warn" role="status">offline</span>
         <button v-if="calendar.tokenState === 'needsReconnect'" type="button" class="ag-chip action" @click="reconnect">Reconectar agenda</button>
+        <div v-if="view === 'day'" class="ag-seg" role="group" aria-label="Formato do dia">
+          <button type="button" :class="{ on: dayFormat === 'clock' }" :aria-pressed="dayFormat === 'clock'" @click="dayFormat = 'clock'">Relógio</button>
+          <button type="button" :class="{ on: dayFormat === 'grid' }" :aria-pressed="dayFormat === 'grid'" @click="dayFormat = 'grid'">Grade</button>
+        </div>
         <div class="ag-seg" role="group" aria-label="Visualização">
           <button v-for="v in VIEWS" :key="v.id" type="button" :class="{ on: view === v.id }" :aria-pressed="view === v.id" @click="view = v.id">{{ v.label }}</button>
         </div>
@@ -206,7 +235,16 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
     <p v-if="actionError && !form" class="ag-err" role="alert">{{ actionError }}</p>
 
     <div class="ag-stage">
+      <AgendaClock
+        v-if="showClock"
+        :events="dayEvents"
+        :date="date"
+        :status-by-id="statusById"
+        :readonly="readonly"
+        @open="onOpen"
+      />
       <AgendaCalendar
+        v-show="!showClock"
         ref="cal"
         :events="calendar.events"
         :view="view"
@@ -256,19 +294,20 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
 .ag-title { flex: 1; min-width: 180px; margin: 0; font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 600; letter-spacing: -0.01em; }
 .ag-title::first-letter { text-transform: uppercase; }
 .ag-tools { display: flex; align-items: center; gap: 8px; }
-.ag-ic { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-1) 80%, transparent); color: var(--text-soft); cursor: pointer; transition: border-color .15s, transform .15s; }
+.ag-ic { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-1) 80%, transparent); color: var(--text-soft); cursor: pointer; transition: border-color .15s, transform .15s; }
 .ag-ic:hover { border-color: var(--accent); color: var(--text-strong); }
 .ag-ic:active { transform: scale(.94); }
-.ag-new { height: 36px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
+.ag-new { height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; cursor: pointer; }
 .ag-new:disabled { opacity: .5; cursor: not-allowed; }
 .ag-new:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ag-today { height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.ag-today { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .ag-today:hover { border-color: var(--accent); }
 .ag-seg { display: inline-flex; padding: 3px; border-radius: 12px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--surface-1) 80%, transparent); }
-.ag-seg button { padding: 6px 12px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
-.ag-seg button.on { background: var(--accent); color: var(--on-accent); }
-.ag-chip { padding: 5px 10px; border-radius: 999px; font-size: var(--fs-label); font-weight: 700; border: 1px solid var(--line-strong); }
-.ag-chip.warn { background: var(--danger-tint); border-color: var(--danger-line); color: var(--danger); }
+.ag-seg button:hover { color: var(--text); }
+.ag-seg button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--text-muted); font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+.ag-seg button.on { background: var(--surface-2); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--text-muted); }
+.ag-chip { padding: 8px 12px; border-radius: 999px; font-size: var(--fs-label); font-weight: 700; border: 1px solid var(--line-strong); }
+.ag-chip.warn { background: var(--surface-2); border-color: var(--line-strong); color: var(--text-soft); }
 .ag-chip.action { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-ink); font-family: inherit; cursor: pointer; }
 .ag-err { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--danger-tint); border: 1px solid var(--danger-line); color: var(--danger); font-size: var(--fs-label); }
 .ag-stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -281,6 +320,15 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
 .ag-ic:focus-visible, .ag-today:focus-visible, .ag-seg button:focus-visible, .ag-connect:focus-visible, .ag-chip.action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 768px) {
   .ag-view { padding: 12px 12px 8px; }
+  .ag-head { gap: 8px; }
   .ag-title { order: -1; flex-basis: 100%; font-size: 20px; }
+  /* Celular: ferramentas quebram em linhas (segmentados lado a lado, ação principal por último) e alvos de 44px. */
+  .ag-tools { flex: 1 1 100%; flex-wrap: wrap; }
+  .ag-seg { flex: 1 1 auto; }
+  .ag-seg button { flex: 1 1 0; min-height: 44px; padding: 0 12px; }
+  .ag-ic, .ag-today { width: 44px; height: 44px; }
+  .ag-today { width: auto; }
+  .ag-new { flex: 1 1 0; min-width: 0; height: 44px; white-space: nowrap; }
+  .ag-chip.action { min-height: 44px; display: inline-flex; align-items: center; }
 }
 </style>

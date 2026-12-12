@@ -83,16 +83,17 @@ onUnmounted(() => { tween?.kill() })
   border: 1px solid var(--accent-line); background: color-mix(in srgb, var(--accent-tint) 85%, transparent);
 }
 .txt { flex: 1 1 160px; min-width: 0; }
-.eyebrow { margin: 0; font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent-ink); font-weight: 700; }
+.eyebrow { margin: 0; font-size: var(--fs-label); color: var(--text-muted); font-weight: 600; }
 .name { margin: 2px 0 0; font-weight: 600; color: var(--text-strong); overflow-wrap: anywhere; }
 .warn { margin: 2px 0 0; font-size: .8rem; color: var(--text-soft); }
-.pick select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); max-width: 100%; }
+.pick select { font: inherit; min-height: 40px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text); max-width: 100%; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.btn { font: inherit; font-weight: 500; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.btn { font: inherit; font-weight: 500; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); cursor: pointer; }
 .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.auto { flex-basis: 100%; display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--text-soft); cursor: pointer; }
+.auto { flex-basis: 100%; display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: var(--fs-label); color: var(--text-soft); cursor: pointer; }
+.auto input { accent-color: var(--accent); width: 18px; height: 18px; }
 .err { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--danger, #e5484d); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

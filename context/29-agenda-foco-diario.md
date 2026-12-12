@@ -32,6 +32,13 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, `keysCaptu
 - Preferências da agenda no doc `users/{uid}`, campo `calendarPrefs: { trailCalendarId, visible: string[] }`.
 - Visualização: `vue-cal` via `src/lib/agendaAdapter.ts`; componentes em `src/components/agenda/` (`AgendaCalendar`, `AgendaEventCard`, `SlotForm`, `RecurrenceScopeDialog`). Testes/E2E usam `src/lib/fakeCalendar.ts` (`createFakeCalendarDeps`, `setCalendarDeps`).
 
+## Interface (revisão v5.2)
+
+- Relógio do dia (`AgendaClock.vue`): 4 quadrantes de 6 h com divisórias em 00/06/12/18 (cores só dos tokens), "agora" amarelo, selo/ícone de feito e perdido (arco e lista mobile). No celular o formato do dia sem preferência salva (`trilha:agenda-dia`) abre em Grade.
+- Diálogos (`SlotForm`, `RecurrenceScopeDialog`, `JournalPromptModal`): Esc, retorno de foco ao abridor e `trapTab` (`composables/useFocusTrap.ts`). O `SlotForm` não prende o foco enquanto o diálogo de escopo está por cima (`suspended`).
+- Avisos: `useUndo().notify(msg, action?)` mostra um aviso sem ação ou com ação (ex.: "Tentar de novo" do treino extra); `offerUndo` é o caso com "Desfazer". Excluir horário avulso oferece desfazer (recria o evento); em série não, porque o escopo já foi confirmado.
+- Humor: `MoodFace.vue` + `lib/moods.ts`; a cor é uma escala de dados derivada dos tokens, não um estado de interface.
+
 ## Sessões, Diário e totais
 
 - `src/lib/schedule.ts`: `currentSlot`, `nextSlot`, `todayTimeline` (`done | partial | missed | now | upcoming`), `estimateMinutes` (soma de `exerciseDuration` dos cards não arquivados, arredondada para cima a múltiplos de 5; `30` se 0), `weekWindow`.

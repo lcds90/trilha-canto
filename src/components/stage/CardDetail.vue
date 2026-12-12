@@ -661,7 +661,7 @@ function collapse(el: Element, done: () => void) {
 .saved-text { animation: saved-slide .5s .4s cubic-bezier(.3, 1.6, .5, 1) both; }
 .saved-burst { position: absolute; left: 11px; top: 50%; width: 0; height: 0; pointer-events: none; }
 .saved-burst i { position: absolute; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #22c55e; opacity: 0; animation: saved-confetti .7s .2s ease-out forwards; }
-.saved-burst i:nth-child(3n+2) { background: #ffe500; }
+.saved-burst i:nth-child(3n+2) { background: var(--accent); }
 .saved-burst i:nth-child(3n) { background: #8b5cf6; border-radius: 1px; }
 @keyframes saved-boing { 0% { transform: scale(0) rotate(-90deg); } 60% { transform: scale(1.25) rotate(10deg); } 80% { transform: scale(.9) rotate(-4deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes saved-draw { to { stroke-dashoffset: 0; } }

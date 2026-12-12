@@ -47,6 +47,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - Instalável em smartphones (Android e iOS) e computadores (Chrome, Edge, macOS, Windows e Linux).
   - Ícones adaptativos completos (`64x64`, `192x192`, `512x512`, `maskable-icon-512x512`, `apple-touch-icon-180x180`, `favicon.ico` e `icon.svg`), gerados por `npm run icons` a partir de `src/lib/logoArt.ts` (arte do 🎶).
   - **Ícones do dia (v5.1):** o logo do cabeçalho e o favicon acompanham o instrumento do momento (`src/lib/logoState.ts`, `useLogoState`, `useDynamicFavicon`, relógio único `useClock`); `AppLogo.vue` desenha até 2 ícones em profundidade; `LogoFigure.vue` mostra só a figura (cartão da Agenda).
+  - **Revisão de design (v5.2):** amarelo só no "agora" e na ação principal (abas, chips e segmentados com seleção neutra); relógio da Agenda em 4 períodos com divisórias; diálogos com foco preso (`useFocusTrap`); avisos com ação (`useUndo().notify`); humor do diário em rostos SVG (`MoodFace.vue`) com escala de cor derivada dos tokens (`lib/moods.ts`). Ver `context/29-agenda-foco-diario.md` e `context/19-recent-updates.md`.
   - Botão e chip de instalação rápida ("📲 Instalar") integrados diretamente no cabeçalho do player e no card expansível, com instruções passo a passo para iOS Safari.
   - Service worker com precache de assets do app shell e cache runtime para fontes e imagens/thumbnails.
   - Nova versão disponível bloqueia o app com a `ForceUpdateScreen` em tela cheia (sem "Depois"), assim que player e metrônomo param; toast em `App.vue` só para aviso de prontidão offline.
@@ -208,11 +209,11 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ├── CONTEXT.md                               # Glossário de domínio (Cadência, Repetição, Instrução do card)
 ├── context/                                 # Especificações modulares (01..27-*.md)
 └── src/
-    ├── lib/firebase.ts, ai.ts, trails.ts, trailAi.ts, intervals.ts, guitarTuning.ts, historyKeys.ts, instrumentPicker.ts, nodeMigrations.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts
+    ├── lib/firebase.ts, ai.ts, trails.ts, trailAi.ts, intervals.ts, guitarTuning.ts, historyKeys.ts, instrumentPicker.ts, nodeMigrations.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts, moods.ts
     ├── types/index.ts
     ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades), itens feat (verde) / fix (vermelho)
     ├── stores/trails.ts, routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
-    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useMicDevices.ts, useSoundInstrument.ts, useMidiInput.ts, useTunerTarget.ts
+    ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useMicDevices.ts, useSoundInstrument.ts, useMidiInput.ts, useTunerTarget.ts, useFocusTrap.ts
     ├── views/TunerFullscreen.vue, MetronomeFullscreen.vue   # Modos em tela cheia
     ├── components/tuner/PianoKeyboard.vue, VoicePartPicker.vue
     ├── components/TrailLauncher.vue, TrailsPage.vue, TrailCreatePage.vue, TrailAiPage.vue, AiQuotaHint.vue, IntervalTrainerModule.vue, stage/InstrumentPicker.vue, RoadmapScene.vue, ExerciseModal.vue, PlayerControls.vue, StreakHistoryModal.vue, MetronomeWidget.vue, WorkoutCelebrationModal.vue, BreathingStepperModule.vue, VocalizePitchModule.vue, DailyAdvice.vue, RichTextEditor.vue, YouTubePlayer.vue

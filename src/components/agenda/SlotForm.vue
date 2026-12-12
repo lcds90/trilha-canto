@@ -6,6 +6,7 @@ import { INSTRUMENTS } from '@/types'
 import { useTrailsStore } from '@/stores/trails'
 import { OFFLINE_MSG } from '@/stores/calendar'
 import { buildRrule, RRULE_DAYS, type RruleDay } from '@/lib/rrule'
+import { trapTab } from '@/composables/useFocusTrap'
 
 /**
  * Diálogo de horário de treino: cria (sem `event`) ou edita (com `event`).
@@ -32,8 +33,10 @@ const kind = ref<'none' | 'weekly' | 'daily'>('none')
 const days = ref<RruleDay[]>([RRULE_DAYS[(props.start.getDay() + 6) % 7]!])
 const durations = Array.from({ length: 12 }, (_, i) => (i + 1) * 15)
 const first = ref<HTMLSelectElement | null>(null)
+const dialog = ref<HTMLElement | null>(null)
 const isEdit = computed(() => !!props.event)
-const canSave = computed(() => !!trailId.value && !!date.value && !!time.value && !props.busy && !props.offline)
+const weeklyNeedsDay = computed(() => !isEdit.value && kind.value === 'weekly' && days.value.length === 0)
+const canSave = computed(() => !!trailId.value && !!date.value && !!time.value && !weeklyNeedsDay.value && !props.busy && !props.offline)
 const shownError = computed(() => props.error ?? (props.offline ? OFFLINE_MSG : null))
 const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
 
@@ -55,6 +58,7 @@ function submit() {
 function onKey(e: KeyboardEvent) {
   e.stopPropagation() // nenhuma tecla chega aos atalhos globais
   if (e.key === 'Escape' && !props.suspended) { e.preventDefault(); emit('cancel') }
+  if (!props.suspended) trapTab(e, dialog.value) // com o diálogo de escopo aberto por cima, quem prende o foco é ele
 }
 onMounted(() => { window.addEventListener('keydown', onKey, true); first.value?.focus() })
 onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.focus?.() })
@@ -63,7 +67,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 <template>
   <Teleport to="body">
     <div class="sf-back" @click.self="emit('cancel')">
-      <form class="sf" role="dialog" aria-modal="true" aria-labelledby="sf-t" @submit.prevent="submit">
+      <form ref="dialog" class="sf" role="dialog" aria-modal="true" aria-labelledby="sf-t" @submit.prevent="submit">
         <h3 id="sf-t">{{ isEdit ? 'Editar horário' : 'Novo horário de treino' }}</h3>
 
         <label class="sf-f">
@@ -95,6 +99,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
           <div v-if="kind === 'weekly'" class="sf-days">
             <button v-for="d in RRULE_DAYS" :key="d" type="button" class="sf-day" :class="{ on: days.includes(d) }" :aria-pressed="days.includes(d)" @click="toggle(d)">{{ DAY_LABEL[d] }}</button>
           </div>
+          <p v-if="weeklyNeedsDay" class="sf-hint" role="status">Escolha ao menos um dia da semana.</p>
         </fieldset>
 
         <p v-if="shownError" class="sf-err" role="alert">{{ shownError }}</p>
@@ -114,24 +119,25 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 .sf-back { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; background: rgb(4 5 14 / 0.6); backdrop-filter: blur(4px); padding: 16px; }
 .sf { width: min(440px, 100%); max-height: 92dvh; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: sf-in .18s ease-out; }
 @keyframes sf-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
-.sf h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title-md, 18px); font-weight: 600; }
+.sf h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title); font-weight: 600; }
 .sf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sf-f { display: flex; flex-direction: column; gap: 5px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .sf-f > span, .sf-f > legend { font-size: var(--fs-label); color: var(--text-muted); font-weight: 600; padding: 0; margin-bottom: 5px; }
-.sf select, .sf input[type='date'], .sf input[type='time'] { padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; color-scheme: dark light; }
+.sf select, .sf input[type='date'], .sf input[type='time'] { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; color-scheme: dark light; }
 .sf select:focus-visible, .sf input:focus-visible, .sf-day:focus-visible, .sf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sf-seg { display: flex; gap: 6px; flex-wrap: wrap; }
-.sf-seg label { position: relative; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-muted); font-size: var(--fs-label); font-weight: 600; cursor: pointer; }
-.sf-seg label.on { background: var(--accent-tint); border-color: var(--accent-line); color: var(--accent-ink); }
+.sf-seg label { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-muted); font-size: var(--fs-label); font-weight: 600; cursor: pointer; }
+.sf-seg label.on { background: var(--surface-2); border-color: var(--text-muted); color: var(--text-strong); }
 .sf-seg input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
 .sf-seg label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sf-days { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.sf-day { min-width: 44px; padding: 8px 6px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted); font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer; }
-.sf-day.on { background: var(--purple-tint); border-color: var(--purple); color: var(--purple-soft); }
+.sf-day { min-width: 44px; min-height: 40px; padding: 0 6px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-muted); font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer; }
+.sf-day.on { background: var(--surface-2); border-color: var(--text-muted); color: var(--text-strong); }
+.sf-hint { margin: 6px 0 0; color: var(--text-muted); font-size: var(--fs-label); }
 .sf-err { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--danger-tint); border: 1px solid var(--danger-line); color: var(--danger); font-size: var(--fs-label); }
 .sf-actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .sf-sp { flex: 1; }
-.sf-btn { padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.sf-btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .sf-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .sf-btn.ghost { background: transparent; border-color: transparent; color: var(--text-muted); }
 .sf-btn.danger { background: transparent; border-color: var(--danger-line); color: var(--danger); }

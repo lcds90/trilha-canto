@@ -460,7 +460,7 @@ const TUNER_STAGES = ['vocalizes', 'pratica']
 .stage-num {
   width: 56px; height: 56px; flex: none; border-radius: 999px; border: 3px solid var(--accent); background: var(--accent-tint); color: var(--accent-ink);
   display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-display-sm);
-  box-shadow: 0 0 18px rgba(255, 229, 0, .35);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .stage-num.done { border-color: var(--ok); background: var(--ok-tint); color: var(--ok-ink); box-shadow: 0 0 18px rgba(34, 197, 94, .35); }
 h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; color: var(--text-strong); text-wrap: balance; }
@@ -525,7 +525,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .seg { width: 100%; height: 40px; padding: 0; border: 0; background: transparent; display: flex; align-items: center; cursor: pointer; }
 .seg::before { content: ''; width: 100%; height: 8px; border-radius: 99px; background: var(--line); transition: background .2s, height .2s; }
 .seg.done::before { background: var(--ok); }
-.seg.current::before { height: 12px; background: var(--accent); box-shadow: 0 0 10px rgba(255, 229, 0, .35); }
+.seg.current::before { height: 12px; background: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 35%, transparent); }
 /* Selecionado + concluído: verde em vez de amarelo, destacado pela altura, aro verde e brilho verde. */
 .seg.done.current::before { background: var(--ok); box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 3px var(--ok), 0 0 10px rgba(34, 197, 94, .45); }
 .seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
@@ -541,7 +541,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 @media (min-width: 901px) {
   .stage { padding-top: 16px; gap: 18px; }
   .stage-title { gap: 12px; }
-  .stage-num { width: 44px; height: 44px; border-width: 2px; font-size: 22px; box-shadow: 0 0 12px rgba(255, 229, 0, .3); }
+  .stage-num { width: 44px; height: 44px; border-width: 2px; font-size: 22px; box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 30%, transparent); }
   h1 { font-size: var(--fs-display-sm); }
   .progress { margin-top: 4px; }
   .step-pill { height: 40px; padding: 0 14px; }

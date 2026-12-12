@@ -63,7 +63,7 @@ const range = computed(() => `${format(props.event.start, 'HH:mm')} – ${format
 .ag-time { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ag-badge { flex: none; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
 .b-done { background: var(--ok-tint); color: var(--ok-ink); border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); }
-.b-missed { background: var(--danger-tint); color: var(--danger); border: 1px solid var(--danger-line); opacity: .85; }
+.b-missed { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--line-2); }
 .b-live { background: var(--accent-tint); color: var(--accent-ink); border: 1px solid var(--accent-line); }
 .ag-card.is-done { border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
 .ag-card.is-missed { opacity: .72; }

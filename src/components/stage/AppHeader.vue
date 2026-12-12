@@ -73,8 +73,11 @@ const MODE_LINKS = [
   { to: '/afinador', label: 'Afinador em tela cheia', tip: 'Afinador', icon: 'M9 2v8a3 3 0 0 0 6 0V2M12 13v9M9 22h6' },
   { to: '/metronomo', label: 'Metrônomo em tela cheia', tip: 'Metrônomo', icon: 'M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10' },
 ] as const
-// Afinador e Metrônomo (e seus atalhos 1/2/3) só existem na aba Foco e nas suas telas cheias
+// Afinador, Metrônomo, Instrumento (e seus atalhos 1/2/3/I) só existem na aba Foco e nas suas telas cheias
+// Na tela de Foco a aba "Foco" já está ativa; o atalho só aparece nas telas cheias, como caminho de volta. Atalhos 1/2/3 seguem a ordem original.
+const modeLinks = computed(() => MODE_LINKS.map((m, i) => ({ ...m, key: i + 1 })).filter(m => !(m.to === '/foco' && route.name === 'foco')))
 const inFocusArea = computed(() => route.name === 'foco' || route.name === 'afinador' || route.name === 'metronomo')
+watch(inFocusArea, on => { if (!on) pickerOpen.value = false })
 // Painel da ofensiva; clique fora ou Esc fecha
 type Panel = 'streak' | null
 const openPanel = ref<Panel>(null)
@@ -109,7 +112,7 @@ function goToModeByKey(e: KeyboardEvent) {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable) return
   // Edição da rotina/card aberta: não sai da tela no meio da edição
   if (playerStore.routineEditing || playerStore.editingCardId) return
-  if (e.key.toLowerCase() === 'i' && !pickerOpen.value) { close(); pickerOpen.value = true; return }
+  if (e.key.toLowerCase() === 'i' && inFocusArea.value && !pickerOpen.value) { close(); pickerOpen.value = true; return }
   const byLetter: Record<string, string> = { a: '/agenda', f: '/foco', p: '/planos', d: '/diario' }
   const byDigit = inFocusArea.value ? MODE_LINKS[Number(e.key) - 1]?.to : undefined
   const dest = byLetter[e.key.toLowerCase()] ?? byDigit
@@ -164,13 +167,14 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     ['Esc', 'Fechar edição / diálogos'],
   ] },
 ]
-// Fora do Foco, a ajuda omite o que só existe lá: ferramentas, atalhos do card e 1/2/3
-const FOCUS_ONLY_KEYS = ['1', '2', '3', 'Espaço', '←', '→', 'C', 'E']
+// Fora do Foco, a ajuda omite o que só existe lá: ferramentas, atalhos do card, instrumento e 1/2/3
+const FOCUS_ONLY_KEYS = ['1', '2', '3', 'I', 'Espaço', '←', '→', 'C', 'E']
 const shortcutGroups = computed(() => inFocusArea.value
   ? SHORTCUT_GROUPS
   : SHORTCUT_GROUPS
     .filter(g => g.title !== 'Ferramentas')
-    .map(g => ({ ...g, items: g.items.filter(([k]) => !FOCUS_ONLY_KEYS.includes(k)) })))
+    .map(g => ({ ...g, items: g.items.filter(([k]) => !FOCUS_ONLY_KEYS.includes(k)) }))
+    .filter(g => g.items.length > 0))
 </script>
 
 <template>
@@ -210,16 +214,16 @@ const shortcutGroups = computed(() => inFocusArea.value
       <Transition name="mode-fade">
       <nav v-if="inFocusArea" class="mode-nav" aria-label="Telas">
         <RouterLink
-          v-for="(m, i) in MODE_LINKS"
+          v-for="m in modeLinks"
           :key="m.to"
           :to="m.to"
           class="mode-btn"
           exact-active-class="is-current"
           :aria-label="m.label"
-          :aria-keyshortcuts="String(i + 1)"
+          :aria-keyshortcuts="String(m.key)"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="m.icon" /></svg>
-          <span class="mode-tip" aria-hidden="true">{{ m.tip }} <kbd v-if="!keysCaptured" class="hide-sm">{{ i + 1 }}</kbd></span>
+          <span class="mode-tip" aria-hidden="true">{{ m.tip }} <kbd v-if="!keysCaptured" class="hide-sm">{{ m.key }}</kbd></span>
         </RouterLink>
       </nav>
       </Transition>
@@ -241,7 +245,8 @@ const shortcutGroups = computed(() => inFocusArea.value
         </span>
       </button>
 
-      <div class="instrument-wrap">
+      <Transition name="mode-fade">
+      <div v-if="inFocusArea" class="instrument-wrap">
         <button
           ref="instrumentBtn"
           type="button"
@@ -257,6 +262,7 @@ const shortcutGroups = computed(() => inFocusArea.value
         </button>
         <InstrumentPicker v-if="pickerOpen" @close="pickerOpen = false" @select="chooseInstrument" @trails="i => { pickerOpen = false; trailsStore.openTrailsPage(i) }" />
       </div>
+      </Transition>
 
       <div class="account">
         <router-link
@@ -264,7 +270,7 @@ const shortcutGroups = computed(() => inFocusArea.value
           to="/perfil"
           class="avatar"
           :class="{ pending: authStore.user.photoURL && !photoLoaded && !photoFailed, done: playerStore.activeNode?.completed }"
-          :aria-label="`Conta: ${authStore.user.email ?? ''}`"
+          :aria-label="`Conta: ${authStore.user.email ?? ''}. Abrir perfil e ajustes`"
         >
           <span v-if="!photoLoaded" class="avatar-initial">{{ initial }}</span>
           <img
@@ -385,7 +391,7 @@ const shortcutGroups = computed(() => inFocusArea.value
 @media (prefers-reduced-motion: reduce) { .mode-fade-enter-active, .mode-fade-leave-active { transition: none; } }
 .mode-nav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); }
 .mode-btn {
-  width: 40px; height: 36px; display: grid; place-items: center; border-radius: 999px; color: var(--text-soft);
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 999px; color: var(--text-soft);
   transition: background-color .15s ease-out, color .15s ease-out;
 }
 .mode-btn:hover { color: var(--text); background: var(--surface-1); }
@@ -453,7 +459,7 @@ kbd {
   .streak-pill { gap: 6px; padding: 0 14px 0 12px; }
   .streak-pill .today { padding-left: 6px; }
   .icon-btn { padding: 0 10px; }
-  .mode-btn { width: 36px; }
+  .mode-btn { width: 40px; }
   /* Mobile: a ofensiva vira folha ancorada no cabeçalho, alinhada às margens dele */
   .account { position: static; }
   .popover {

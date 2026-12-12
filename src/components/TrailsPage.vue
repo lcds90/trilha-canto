@@ -107,11 +107,11 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
             <span v-if="t.hidden" class="badge b-muted">Oculta</span>
           </div>
           <div class="tp-meta">{{ instrumentLabel(t.instrument) }} · {{ t.nodes.length }} {{ t.nodes.length === 1 ? 'etapa' : 'etapas' }} · hoje {{ done(t) }}/{{ t.nodes.length }}</div>
-          <div class="tp-bar" role="progressbar" :aria-valuenow="pct(t)" aria-valuemin="0" aria-valuemax="100" :aria-label="`Progresso de hoje: ${done(t)} de ${t.nodes.length}`"><span :style="{ width: pct(t) + '%' }" /></div>
+          <div class="tp-bar" :class="{ full: pct(t) === 100 }" role="progressbar" :aria-valuenow="pct(t)" aria-valuemin="0" aria-valuemax="100" :aria-label="`Progresso de hoje: ${done(t)} de ${t.nodes.length}`"><span :style="{ width: pct(t) + '%' }" /></div>
         </div>
         <button v-if="!isActive(t)" type="button" class="tp-activate" :disabled="t.hidden" @click="activate(t)">Ativar</button>
         <div class="tp-menu-wrap">
-          <button type="button" class="tp-more" :aria-label="`Mais ações de ${t.name}`" aria-haspopup="menu" :aria-expanded="menuFor === t.id" @click.stop="menuFor = menuFor === t.id ? null : t.id">⋯</button>
+          <button type="button" class="tp-more" :aria-label="`Mais ações de ${t.name}`" aria-haspopup="menu" :aria-expanded="menuFor === t.id" @click.stop="menuFor = menuFor === t.id ? null : t.id"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg></button>
           <div v-if="menuFor === t.id" class="tp-menu" role="menu">
             <button type="button" role="menuitem" @click="startRename(t)">Renomear</button>
             <button type="button" role="menuitem" @click="duplicate(t)">Duplicar</button>
@@ -159,7 +159,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 <style scoped>
 .tp-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
 .chip { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); font: inherit; font-weight: 600; cursor: pointer; }
-.chip.on { background: var(--accent); border-color: var(--accent); color: #1a1500; }
+.chip.on { background: var(--surface-2); border-color: var(--text-muted); color: var(--text-strong); }
 .chip:focus-visible, .tp-activate:focus-visible, .tp-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tp-hidden-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--text-soft); font-size: var(--fs-caption); }
 .tp-empty { color: var(--text-muted); }
@@ -167,36 +167,37 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 .tp-card { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--surface-1, var(--surface-0)); }
 .tp-card.active { border-color: var(--accent); }
 .tp-card.hidden { opacity: .6; }
-.tp-ico { flex: none; color: var(--accent); }
+.tp-ico { flex: none; color: var(--text-soft); }
 .tp-main { flex: 1; min-width: 0; }
 .tp-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tp-name { color: var(--text-strong); font-family: var(--font-display); font-size: 1.1rem; }
-.tp-rename { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--accent); background: var(--surface-0); color: var(--text-strong); }
+.tp-rename { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-0); color: var(--text-strong); }
 .badge { padding: 2px 10px; border-radius: 999px; font-size: var(--fs-caption); font-weight: 700; border: 1px solid transparent; }
-.b-active { background: #ffe500; color: #1a1500; }
-.b-default { color: #22c55e; border-color: #22c55e; }
-.b-ai { color: #8b5cf6; border-color: #8b5cf6; }
+.b-active { background: var(--accent); color: var(--on-accent); }
+.b-default { color: var(--text-soft); border-color: var(--line-strong); }
+.b-ai { color: var(--purple-soft); border-color: var(--purple); }
 .b-own { color: var(--text-soft); border-color: var(--line-strong); }
-.b-new { background: #8b5cf6; color: #fff; }
+.b-new { background: var(--surface-2); color: var(--text-strong); border-color: var(--line-strong); }
 .tp-offers { margin-top: 12px; }
 .b-muted { color: var(--text-muted); border-color: var(--line-strong); }
 .tp-meta { margin-top: 4px; color: var(--text-soft); font-size: var(--fs-caption); }
 .tp-bar { margin-top: 8px; height: 6px; border-radius: 999px; background: var(--line-2); overflow: hidden; }
-.tp-bar span { display: block; height: 100%; background: #22c55e; transition: width .3s; }
-.tp-activate { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.tp-bar span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+.tp-bar.full span { background: var(--ok); }
+.tp-activate { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text-strong); font: inherit; font-weight: 700; cursor: pointer; }
 .tp-activate:disabled { opacity: .4; cursor: not-allowed; }
 .tp-menu-wrap { position: relative; }
-.tp-more { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); font-size: 1.3rem; cursor: pointer; }
+.tp-more { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); display: grid; place-items: center; cursor: pointer; }
 .tp-menu { position: absolute; right: 0; top: 48px; z-index: 20; min-width: 180px; display: flex; flex-direction: column; padding: 6px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-0); box-shadow: 0 12px 32px rgb(0 0 0 / .4); }
 .tp-menu button { text-align: left; min-height: 40px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text-strong); font: inherit; cursor: pointer; }
 .tp-menu button:hover { background: var(--surface-2); }
-.tp-menu .danger { color: #f87171; }
+.tp-menu .danger { color: var(--danger); }
 .tp-confirm { position: fixed; inset: 0; z-index: 250; display: grid; place-items: center; background: rgb(0 0 0 / .55); }
 .tp-confirm-box { max-width: 420px; padding: 24px; border-radius: 16px; background: var(--surface-0); border: 1px solid var(--line-strong); color: var(--text-strong); }
 .tp-confirm-actions, .tp-foot { display: flex; gap: 12px; justify-content: flex-end; }
 .tp-foot { justify-content: center; }
 .btn-primary, .btn-ghost { min-height: 44px; padding: 0 22px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; }
-.btn-primary { background: var(--accent); border: 1px solid var(--accent); color: #1a1500; }
+.btn-primary { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
 .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
 .btn-ghost { background: transparent; border: 1px solid var(--line-strong); color: var(--text-strong); }
 @media (max-width: 560px) { .tp-card { flex-wrap: wrap; } .tp-foot { flex-direction: column; } }

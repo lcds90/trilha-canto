@@ -9,6 +9,7 @@ import { useSessionsStore } from '@/stores/sessions'
 import { currentSlot } from '@/lib/schedule'
 import { useStartScreen } from '@/composables/useStartScreen'
 import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
+import { useUndo } from '@/composables/useUndo'
 
 /** Escolhe em qual trilha entrar; sem horário em andamento, abre um treino extra na agenda. */
 const trails = useTrailsStore()
@@ -16,6 +17,7 @@ const auth = useAuthStore()
 const calendar = useCalendarStore()
 const sessions = useSessionsStore()
 const { closeLauncher } = useStartScreen()
+const { notify } = useUndo()
 
 const lastId = computed(() => trails.activeTrail?.id ?? null)
 const firstName = computed(() => auth.user?.displayName?.split(' ')[0] ?? '')
@@ -49,7 +51,13 @@ let timer = 0
 async function startExtraIfFree(t: Trail) {
   if (sessions.active || currentSlot(calendar.trailEvents, new Date())) return
   if (calendar.tokenState !== 'connected') return
-  try { await sessions.startExtra(t) } catch (e) { console.warn('Treino extra não registrado na agenda', e) }
+  try {
+    await sessions.startExtra(t)
+    notify('Treino extra registrado na Agenda')
+  } catch (e) {
+    console.warn('Treino extra não registrado na agenda', e)
+    notify('Não foi possível registrar o treino extra na Agenda.', { label: 'Tentar de novo', run: () => { void startExtraIfFree(t) } })
+  }
 }
 
 function enter(t: Trail, e?: MouseEvent) {
@@ -83,8 +91,6 @@ const icon = (i: Instrument) => INSTRUMENT_ICONS[i]
 
 <template>
   <main class="launcher" :class="{ leaving: chosen }">
-    <div class="glow g1" aria-hidden="true" />
-    <div class="glow g2" aria-hidden="true" />
 
     <header class="hero">
       <p class="hello">{{ greeting }}{{ firstName ? `, ${firstName}` : '' }}</p>
@@ -139,24 +145,17 @@ const icon = (i: Instrument) => INSTRUMENT_ICONS[i]
   position: relative; flex: 1; overflow-y: auto; overflow-x: hidden;
   padding: 48px 24px 64px; display: flex; flex-direction: column; align-items: center; gap: 28px;
 }
-.glow { position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(90px); opacity: .18; pointer-events: none; animation: float 14s ease-in-out infinite alternate; }
-.g1 { background: var(--accent); top: -260px; left: -120px; }
-.g2 { background: var(--purple); bottom: -280px; right: -160px; animation-delay: -6s; }
-@keyframes float { to { transform: translate(60px, 40px) scale(1.15); } }
-
 .hero { text-align: center; max-width: 640px; animation: rise .6s cubic-bezier(.2,.7,.2,1) both; }
-.hello { color: var(--accent-ink); font-weight: 600; margin: 0 0 6px; letter-spacing: .02em; }
+.hello { color: var(--text-soft); font-weight: 600; margin: 0 0 6px; letter-spacing: .02em; }
 .hero h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.6rem, 4vw, 2.4rem); line-height: 1.15; margin: 0 0 20px; color: var(--text-strong); }
 .continue {
   display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: 999px;
   background: var(--accent); color: var(--on-accent); border: 0; font: inherit; font-weight: 500; cursor: pointer;
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); animation: pulse 2.4s ease-out 1s infinite;
   transition: transform .18s cubic-bezier(.2,.7,.2,1);
 }
-.continue:hover { transform: translateY(-2px) scale(1.02); }
+.continue:hover { transform: scale(1.02); }
 .continue:active { transform: scale(.96); }
 .continue .play { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--on-accent); color: var(--accent); }
-@keyframes pulse { 70% { box-shadow: 0 0 0 14px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 
 .group { width: 100%; max-width: 880px; animation: rise .5s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(120ms + var(--gi) * 60ms); }
 .group h2 { display: flex; align-items: center; gap: 8px; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin: 0 0 10px; }
@@ -165,20 +164,19 @@ const icon = (i: Instrument) => INSTRUMENT_ICONS[i]
 .card {
   position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; text-align: left;
   padding: 16px; border-radius: 16px; border: 1px solid var(--line-2); color: var(--text); font: inherit; cursor: pointer;
-  background: color-mix(in srgb, var(--surface-1) 80%, transparent); backdrop-filter: blur(12px);
-  animation: pop .55s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(180ms + var(--i) * 55ms);
-  transition: transform .22s cubic-bezier(.2,.7,.2,1), border-color .2s, box-shadow .22s, opacity .3s, filter .3s;
+  background: var(--surface-1);
+  animation: pop .55s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(180ms + var(--i) * 55ms);
+  transition: border-color .2s, opacity .3s, filter .3s, transform .22s cubic-bezier(.2,.7,.2,1);
 }
-.card:hover { transform: translateY(-3px); border-color: var(--line-strong); box-shadow: 0 10px 30px -12px rgba(0,0,0,.6); }
+.card:hover { border-color: var(--line-strong); background: var(--surface-2); }
 .card:hover .arrow { transform: translateX(3px); opacity: 1; }
-.card:hover .icon { transform: rotate(-8deg) scale(1.08); }
 .card:active { transform: scale(.97); }
 .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.card.last { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent-tint) 85%, transparent); }
+.card.last { border-color: var(--line-strong); }
 .card.chosen { animation: chosen .56s cubic-bezier(.2,.7,.2,1) forwards; border-color: var(--accent); z-index: 1; }
 .card.dim { opacity: 0; transform: scale(.94) translateY(8px); filter: blur(2px); pointer-events: none; }
 
-.icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--accent-ink); transition: transform .25s cubic-bezier(.2,.9,.3,1.3); }
+.icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--text-soft); }
 .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .name { font-weight: 600; color: var(--text-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta { display: flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--text-muted); }
@@ -186,7 +184,7 @@ const icon = (i: Instrument) => INSTRUMENT_ICONS[i]
 .tag.ai { background: var(--purple-tint); color: var(--purple-soft); }
 .bar { height: 4px; border-radius: 4px; background: var(--line-2); overflow: hidden; margin-top: 4px; }
 .bar span { display: block; height: 100%; border-radius: inherit; background: var(--ok); transform-origin: left; animation: grow .9s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(400ms + var(--i) * 55ms); }
-.badge { position: absolute; top: 8px; right: 10px; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--on-accent); background: var(--accent); padding: 2px 7px; border-radius: 999px; }
+.badge { position: absolute; top: 8px; right: 10px; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-soft); background: var(--surface-2); border: 1px solid var(--line-2); padding: 2px 7px; border-radius: 999px; }
 .arrow { flex: none; color: var(--text-muted); opacity: .5; transition: transform .2s, opacity .2s; }
 .card.last .arrow { margin-top: 14px; }
 

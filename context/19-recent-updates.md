@@ -2,6 +2,15 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.2.0 — Revisão de design: Agenda, relógio, diário e tokens (2026-12-12)
+- Revisão (`/impeccable critique`) de todos os componentes alterados desde `cb59e28`; plano em 7 passos aplicado. Detalhes por área em `context/29-agenda-foco-diario.md`.
+- **Mobile da Agenda:** `.ag-tools` quebra linha (<768px), alvos de 44px; formato do dia sem escolha salva abre em Grade no celular (relógio no desktop). Alvos mínimos de 40px em Agenda, SlotForm, Diário, Foco, header e interruptores (área de toque por `::before`).
+- **`AgendaClock.vue`:** 4 quadrantes de 6 h em tons de superfície (`--surface-0/2`, mistura com `--line-2`, `--surface-1`), divisórias nos eixos 00/06/12/18, sem estrelas/brilho/anel colorido; "agora" em `--accent-ink`; X de "perdido" além do tique de "feito" e selo de estado na lista mobile; `role="group"` no SVG. No celular some o texto pequeno do anel (`.meta`, `.in`) e o relógio central/horas sobem de tamanho.
+- **Regra da uma luz:** abas, segmentados, chips e filtros com seleção neutra (`surface-2` + `--text-muted`); amarelo só no item ativo e na ação principal. `TrailLauncher` sem blobs, pulso, `backdrop-filter` e overshoot. Mapa único de status (feito/parcial verde, perdido e offline neutros; roxo só IA). `#ffe500`/`#f87171` dos arquivos tocados viraram tokens.
+- **Robustez:** `useFocusTrap.ts` (`trapTab`, chamado dentro do keydown dos diálogos; `SlotForm` o desliga com o diálogo de escopo aberto); `JournalPromptModal` não descarta texto ao tocar fora e não foca o textarea em `pointer: coarse`; `useUndo` ganhou `notify(msg, action?)` (aviso sem/ com ação) e `UndoToast` só mostra botão quando há ação; excluir horário avulso oferece "Desfazer"; `TrailLauncher` avisa o treino extra com "Tentar de novo"; repetição semanal exige 1 dia.
+- **Humor:** `MoodFace.vue` (SVG) e `lib/moods.ts` (`MOOD_LABELS`, `moodColor`: escala de dados derivada dos tokens, rosa → neutro → verde); o cartão selecionado e o rótulo usam `--mood`.
+- Copy: aviso do Google antes do botão Conectar e só desconectado; avatar com "Abrir perfil e ajustes"; `mode-nav` só mostra "Foco" nas telas cheias (volta).
+
 ## v5.1.3 — Afinador e Metrônomo só no Foco (2026-12-12)
 - `AppHeader.vue`: `inFocusArea` (rotas `foco`, `afinador`, `metronomo`) controla o grupo `.mode-nav` (com `<Transition name="mode-fade">`, só opacidade, desligada sob `prefers-reduced-motion`) e os atalhos `1`/`2`/`3`. As telas cheias mantêm o grupo para permitir voltar.
 - A ajuda (`H`) fora do Foco omite "Ferramentas" e as teclas `1`/`2`/`3`, Espaço, `←`, `→`, `C`, `E` (`shortcutGroups`). `M`/`T`/`V` já viviam no `StageView`, montado só no Foco.

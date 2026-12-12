@@ -31,6 +31,22 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.2.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'No relógio do dia, o dia é dividido em quatro períodos (madrugada, manhã, tarde e noite) com linhas entre eles. O "agora" aparece em amarelo e os horários feitos ou perdidos têm um ícone.' },
+      { kind: 'feat', text: 'No celular, a Agenda abre o dia em Grade, mais fácil de ler; o Relógio continua a um toque.' },
+      { kind: 'feat', text: 'Dá para desfazer a exclusão de um horário avulso da Agenda.' },
+      { kind: 'feat', text: 'Ao começar um treino extra, o app avisa que registrou na Agenda e, se não der certo, oferece "Tentar de novo".' },
+      { kind: 'feat', text: 'O humor do diário ganhou rostos desenhados, com o nome ao lado, e uma cor para cada humor.' },
+      { kind: 'fix', text: 'A Agenda não ultrapassa mais a largura da tela no celular, e os botões ficaram maiores e mais fáceis de tocar.' },
+      { kind: 'fix', text: 'Tocar fora da pergunta do diário não apaga mais o que você escreveu, e o teclado não abre sozinho no celular.' },
+      { kind: 'fix', text: 'A tecla Tab não escapa mais dos diálogos de horário e do diário.' },
+      { kind: 'fix', text: 'A repetição semanal agora pede pelo menos um dia da semana.' },
+      { kind: 'fix', text: 'Menos amarelo na interface: abas, filtros e cartões ficaram neutros e o amarelo marca só o que está em andamento. Textos amarelos que sumiam no tema claro foram corrigidos.' },
+    ],
+  },
+  {
     version: '5.1.3',
     date: '2026-12-12',
     items: [
