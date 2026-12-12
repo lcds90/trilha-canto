@@ -41,17 +41,17 @@ async function onEnd() {
         :key="suggestion.id"
         :event="suggestion"
         :conflict="conflict"
-        @enter="enter($event, 'replace')"
-        @enter-with-trail="enterWithTrail"
-        @swap="swapSlotTrail"
-        @extra="enter($event, 'extra')"
+        :on-enter="(ev) => enter(ev, 'replace')"
+        :on-enter-with-trail="enterWithTrail"
+        :on-swap="swapSlotTrail"
+        :on-extra="(ev) => enter(ev, 'extra')"
       />
       <NextSlotCountdown
         v-else-if="!slot && !idleHidden"
         :next="next"
         :now="now"
         :last-trail-name="trails.activeTrail?.name ?? null"
-        @early="enter($event, 'replace')"
+        @early="enter($event, 'replace').catch(() => {})"
         @continue-last="idleHidden = true"
         @other="openLauncher()"
       />

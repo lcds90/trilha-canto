@@ -69,16 +69,28 @@ describe('useSessionTracker', () => {
     expect(ses.finish).not.toHaveBeenCalled()
   })
 
-  it('conflict: sessão ativa em outro evento ou trilha ativa diferente', () => {
+  it('conflict: sessão ativa com trilha ativa diferente da do horário', () => {
     cal.trailEvents = [ev('e1', -10, 20, 'b')]
     mount()
     expect(tracker.conflict.value).toBe(false)
     setActive('outro', 30)
-    expect(tracker.conflict.value).toBe(true)
-    setActive('e1', 20)
     expect(tracker.conflict.value).toBe(true) // trilha ativa 'a' ≠ 'b'
     trl.activeTrail = { id: 'b' }
-    expect(tracker.conflict.value).toBe(false)
+    expect(tracker.conflict.value).toBe(false) // mesma trilha, evento diferente
+    expect(tracker.suggestion.value?.id).toBe('e1')
+  })
+
+  it('enter replace com sessão extra em curso encerra (manual) antes de iniciar', async () => {
+    const e = ev('e1', -10, 20, 'b')
+    setActive('x', 30, true)
+    const order: string[] = []
+    ses.finish.mockImplementationOnce(async () => { order.push('finish'); return null })
+    ses.start.mockImplementationOnce(() => { order.push('start') })
+    mount()
+    await tracker.enter(e, 'replace')
+    expect(ses.finish).toHaveBeenCalledWith('manual')
+    expect(order).toEqual(['finish', 'start'])
+    expect(ses.start).toHaveBeenCalledWith(e)
   })
 
   it('enter replace ativa a trilha do horário e inicia a sessão', () => {

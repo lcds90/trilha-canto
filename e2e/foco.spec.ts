@@ -26,6 +26,10 @@ test.describe('horário em andamento', () => {
     await card.getByRole('button', { name: 'Entrar' }).click()
     await expect(card).toBeHidden()
     await expect(page.getByRole('button', { name: 'Encerrar treino' })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => {
+      const st = JSON.parse(localStorage.getItem('trilha-musical-active:v1') ?? '{}')
+      return Object.values(st.lastTrailByInstrument ?? {})
+    })).toContain('violao-essencial')
     await expect(page.locator('h1')).not.toContainText('Aquecimento Corporal')
   })
 

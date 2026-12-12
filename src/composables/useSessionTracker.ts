@@ -37,7 +37,6 @@ export function useSessionTracker() {
     const a = sessions.active
     const s = slot.value
     if (!a || !s) return false
-    if (a.eventId !== s.id) return true
     return !!s.trailId && trails.activeTrail?.id !== s.trailId
   })
 
@@ -49,19 +48,25 @@ export function useSessionTracker() {
     return s
   })
 
-  function enter(ev: AgendaEvent, mode: 'replace' | 'extra'): void {
+  /** Único ponto que inicia sessão: encerra antes a que estiver em curso, para não perdê-la. */
+  async function startSession(ev: AgendaEvent): Promise<void> {
+    if (sessions.active) await sessions.finish('manual')
+    sessions.start(ev)
+  }
+
+  async function enter(ev: AgendaEvent, mode: 'replace' | 'extra'): Promise<void> {
     if (mode === 'extra') {
       dismissed.value = new Set(dismissed.value).add(ev.id)
       return
     }
     if (ev.trailId) trails.activate(ev.trailId)
-    sessions.start(ev)
+    await startSession(ev)
   }
 
   /** Horário sem trilha: grava a trilha escolhida no evento e só então entra. */
   async function enterWithTrail(ev: AgendaEvent, trailId: string): Promise<void> {
     await calendar.retrailSlot(ev, trailId, 'one')
-    enter({ ...ev, trailId }, 'replace')
+    await enter({ ...ev, trailId }, 'replace')
   }
 
   /** Conflito: a trilha ativa passa a ser a deste horário, e a sessão em curso vira a dele. */
@@ -69,7 +74,7 @@ export function useSessionTracker() {
     const t = trails.activeTrail
     if (!t) return
     await calendar.retrailSlot(ev, t.id, 'one')
-    if (sessions.active?.eventId !== ev.id) sessions.start({ ...ev, trailId: t.id })
+    if (sessions.active?.eventId !== ev.id) await startSession({ ...ev, trailId: t.id })
   }
 
   async function endNow(): Promise<void> {
@@ -92,10 +97,10 @@ export function useSessionTracker() {
     [slot, () => sessions.active, conflict, autoEnterSlot],
     () => {
       const s = slot.value
-      if (!autoEnterSlot.value || !s || !s.trailId || sessions.active || conflict.value) return
+      if (!autoEnterSlot.value || !s || !s.trailId || sessions.active?.eventId === s.id || conflict.value) return
       if (dismissed.value.has(s.id) || autoEntered.has(s.id)) return
       autoEntered.add(s.id)
-      enter(s, 'replace')
+      enter(s, 'replace').catch((e) => console.error('Falha ao entrar no horário', e))
     },
     { immediate: true },
   )

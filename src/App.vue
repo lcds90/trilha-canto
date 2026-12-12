@@ -25,6 +25,7 @@ import DiaryView from '@/views/DiaryView.vue'
 import ProfileView from '@/views/ProfileView.vue'
 import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
 import { useSessionsStore } from '@/stores/sessions'
+import { useCalendarStore } from '@/stores/calendar'
 import { useAppPrefs } from '@/composables/useAppPrefs'
 import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
 import CuratorPanel from '@/components/CuratorPanel.vue'
@@ -64,10 +65,12 @@ watch(() => requestStore.trailsPageRequest, (i) => {
 
 // Sessões perdidas: confere uma vez por abertura, depois do login
 const sessionsStore = useSessionsStore()
-let backfilled = false
-watch(() => [authStore.user, authStore.ready] as const, ([user, ready]) => {
-  if (!user || !ready || backfilled) return
-  backfilled = true
+const calendarStore = useCalendarStore()
+let backfilledUid: string | null = null
+watch(() => [authStore.user?.uid ?? null, authStore.ready, calendarStore.tokenState] as const, ([uid, ready, token]) => {
+  if (!uid) { backfilledUid = null; return }
+  if (!ready || token !== 'connected' || backfilledUid === uid) return
+  backfilledUid = uid
   sessionsStore.backfillMissed().catch(e => console.error('Falha ao registrar sessões perdidas', e))
 }, { immediate: true })
 

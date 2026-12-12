@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import type { SessionRecord } from '@/types'
@@ -49,7 +50,7 @@ const LABEL: Record<TimelineState, string> = { done: 'Feito', partial: 'Parcial'
         <li v-if="!items.length" class="empty">Nenhum horário hoje.</li>
       </ol>
     </template>
-    <a v-else class="connect" href="/perfil#agenda">Conectar Google Agenda</a>
+    <RouterLink v-else class="connect" to="/perfil#agenda">Conectar Google Agenda</RouterLink>
   </section>
 </template>
 

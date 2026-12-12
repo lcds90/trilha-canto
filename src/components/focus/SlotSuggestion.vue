@@ -6,12 +6,14 @@ import { useTrailsStore } from '@/stores/trails'
 import { useAppPrefs } from '@/composables/useAppPrefs'
 
 /** Cartão "Seu horário agora": entrar, resolver conflito de trilha ou seguir como treino extra. */
-const props = defineProps<{ event: AgendaEvent; conflict: boolean }>()
-const emit = defineEmits<{
-  enter: [ev: AgendaEvent]
-  enterWithTrail: [ev: AgendaEvent, trailId: string]
-  swap: [ev: AgendaEvent]
-  extra: [ev: AgendaEvent]
+const props = defineProps<{
+  event: AgendaEvent
+  conflict: boolean
+  /** Ações assíncronas: o cartão espera por elas para mostrar ocupado/erro. */
+  onEnter: (ev: AgendaEvent) => Promise<void>
+  onEnterWithTrail: (ev: AgendaEvent, trailId: string) => Promise<void>
+  onSwap: (ev: AgendaEvent) => Promise<void>
+  onExtra: (ev: AgendaEvent) => Promise<void>
 }>()
 
 const trails = useTrailsStore()
@@ -29,8 +31,9 @@ async function run(fn: () => Promise<void> | void) {
   error.value = ''
   try { await fn() } catch (e) { error.value = e instanceof Error ? e.message : 'Não foi possível concluir.' } finally { busy.value = false }
 }
-const onEnter = () => run(() => (props.event.trailId ? emit('enter', props.event) : emit('enterWithTrail', props.event, picked.value)))
-const onSwap = () => run(() => emit('swap', props.event))
+const doEnter = () => run(() => (props.event.trailId ? props.onEnter(props.event) : props.onEnterWithTrail(props.event, picked.value)))
+const doSwap = () => run(() => props.onSwap(props.event))
+const doExtra = () => run(() => props.onExtra(props.event))
 
 const root = ref<HTMLElement | null>(null)
 let tween: gsap.core.Tween | null = null
@@ -60,10 +63,10 @@ onUnmounted(() => { tween?.kill() })
 
     <div class="actions">
       <template v-if="conflict">
-        <button type="button" class="btn primary" :disabled="busy || !trails.activeTrail" @click="onSwap">Trocar a trilha deste horário</button>
-        <button type="button" class="btn" @click="emit('extra', event)">Treino extra</button>
+        <button type="button" class="btn primary" :disabled="busy || !trails.activeTrail" @click="doSwap">Trocar a trilha deste horário</button>
+        <button type="button" class="btn" :disabled="busy" @click="doExtra">Treino extra</button>
       </template>
-      <button v-else type="button" class="btn primary" :disabled="busy || (!event.trailId && !picked)" @click="onEnter">Entrar</button>
+      <button v-else type="button" class="btn primary" :disabled="busy || (!event.trailId && !picked)" @click="doEnter">Entrar</button>
     </div>
 
     <label v-if="!conflict" class="auto">
