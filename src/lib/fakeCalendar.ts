@@ -26,6 +26,7 @@ export function createFakeCalendarDeps(seed: FakeCalendarSeed): CalendarDeps {
     reconnect: async () => { state.value = 'connected' },
     getToken: async () => 'fake',
     invalidate: () => {},
+    preload: () => {},
     disconnect: () => { state.value = 'disconnected' },
     forget: () => { state.value = 'disconnected' },
   }

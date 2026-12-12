@@ -36,7 +36,7 @@ function setup(over: Record<string, unknown> = {}, initial: TokenState = 'connec
     state,
     connect: vi.fn(async () => { state.value = 'connected' }),
     reconnect: vi.fn(async () => { state.value = 'connected' }),
-    getToken: vi.fn(), invalidate: vi.fn(), disconnect: vi.fn(),
+    getToken: vi.fn(), invalidate: vi.fn(), disconnect: vi.fn(), preload: vi.fn(),
     forget: vi.fn(() => { state.value = 'disconnected' }),
   }
   const api = {
@@ -70,6 +70,16 @@ describe('calendar store', () => {
     expect(api.listEvents.mock.calls.length).toBe(n)
     await store.loadWindow(T, { force: true })
     expect(api.listEvents.mock.calls.length).toBe(n * 2)
+  })
+
+  it('pré-carrega o script do Google ao abrir sem token, e não quando já conectado', async () => {
+    const { store, auth } = setup({}, 'needsReconnect')
+    await store.loadWindow(T)
+    expect(auth.preload).toHaveBeenCalledTimes(1)
+    setActivePinia(createPinia())
+    const c = setup()
+    await c.store.loadWindow(T)
+    expect(c.auth.preload).not.toHaveBeenCalled()
   })
 
   it('offline: usa o cache do localStorage e marca offline', async () => {

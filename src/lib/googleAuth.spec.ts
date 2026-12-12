@@ -109,6 +109,35 @@ describe('googleAuth', () => {
     expect(localStorage.getItem('trilha-musical-cal-connected:v1')).toBeNull()
   })
 
+  it('preload carrega o script antes do toque e o reconnect reaproveita', async () => {
+    localStorage.setItem('trilha-musical-cal-connected:v1', 'true')
+    const f = fakeGis([{ access_token: 'tok-1', expires_in: 3600 }])
+    const loadScript = vi.fn(async () => f.gis)
+    const auth = createGoogleAuth({ clientId: 'cid', loadScript })
+    auth.preload()
+    expect(loadScript).toHaveBeenCalledTimes(1)
+    await auth.reconnect()
+    expect(loadScript).toHaveBeenCalledTimes(1)
+    expect(auth.state.value).toBe('connected')
+  })
+
+  it('preload engole falha de carga e permite nova tentativa no toque', async () => {
+    const f = fakeGis([{ access_token: 'tok-1', expires_in: 3600 }])
+    const loadScript = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(f.gis)
+    const auth = createGoogleAuth({ clientId: 'cid', loadScript })
+    auth.preload()
+    await Promise.resolve(); await Promise.resolve()
+    await auth.connect()
+    expect(auth.state.value).toBe('connected')
+    expect(loadScript).toHaveBeenCalledTimes(2)
+  })
+
+  it('preload sem clientId não carrega nada', () => {
+    const loadScript = vi.fn(async () => fakeGis([]).gis)
+    createGoogleAuth({ clientId: '', loadScript }).preload()
+    expect(loadScript).not.toHaveBeenCalled()
+  })
+
   it('nova tentativa funciona após falha ao carregar o script', async () => {
     const f = fakeGis([{ access_token: 'tok-1', expires_in: 3600 }])
     const loadScript = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(f.gis)

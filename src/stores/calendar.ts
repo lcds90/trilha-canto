@@ -30,7 +30,7 @@ export function setCalendarDeps(d: CalendarDeps | null): void {
 
 function getDeps(): CalendarDeps {
   if (!deps) {
-    const auth = createGoogleAuth({ clientId: import.meta.env.VITE_GOOGLE_CLIENT_ID })
+    const auth = createGoogleAuth({ clientId: import.meta.env.GOOGLE_CLIENT_ID })
     deps = { auth, api: createCalendarApi(auth.getToken) }
   }
   return deps
@@ -123,6 +123,8 @@ export const useCalendarStore = defineStore('calendar', () => {
       watched = d.auth
       tokenState.value = d.auth.state.value
       watch(d.auth.state, (s) => { tokenState.value = s })
+      // Sem token ainda: deixa o script do Google pronto para o toque em Conectar/Reconectar
+      if (d.auth.state.value !== 'connected') d.auth.preload?.()
     }
     return d
   }

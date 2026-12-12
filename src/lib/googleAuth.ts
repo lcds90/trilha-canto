@@ -84,8 +84,9 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
   disconnect(): void
   forget(): void
   invalidate(): void
+  preload(): void
 } {
-  const clientId = opts.clientId ?? import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
+  const clientId = opts.clientId ?? import.meta.env.GOOGLE_CLIENT_ID ?? ''
   const loadScript = opts.loadScript ?? loadGis
   // Já conectou antes mas o token não sobrevive ao recarregar: pede "Reconectar" (sem abrir janela sozinho)
   const state = ref<TokenState>(
@@ -197,11 +198,20 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
     state.value = clientId ? 'disconnected' : 'unavailable'
   }
 
+  /**
+   * Carrega o script do Google antes do toque: se ele só baixasse no clique em Conectar/Reconectar,
+   * a janela abriria fora do gesto e o navegador a bloquearia.
+   */
+  function preload(): void {
+    if (!clientId || token) return
+    void gis().catch(() => {})
+  }
+
   /** Descarta o token em cache (ex.: após HTTP 401); o próximo getToken pede reconexão. */
   function invalidate(): void {
     token = null
     expiresAt = 0
   }
 
-  return { state, connect, reconnect, getToken, disconnect, forget, invalidate }
+  return { state, connect, reconnect, getToken, disconnect, forget, invalidate, preload }
 }
