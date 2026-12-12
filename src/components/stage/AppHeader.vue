@@ -362,6 +362,8 @@ kbd {
 .btn-primary {
   align-self: flex-end; height: 44px; padding: 0 20px; border-radius: 10px; background: var(--accent); border: 0; color: var(--on-accent); font-weight: 700;
 }
+/* Sem largura para o nome inteiro ao lado das abas, a saudação sai (o logo fica) */
+@media (min-width: 769px) and (max-width: 1000px) { .greet { display: none; } }
 /* Telas bem estreitas: a saudação cede espaço às ações (o logo fica) */
 @media (max-width: 480px) { .greet { display: none; } }
 @media (max-width: 640px) {

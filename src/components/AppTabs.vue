@@ -23,12 +23,13 @@ const activeIndex = computed(() => TABS.findIndex(t => route.path === t.to || ro
 
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 let placed = false
-function moveIndicator() {
+function moveIndicator(animate = true) {
   const el = indicator.value
   const link = nav.value?.querySelectorAll<HTMLElement>('.tab')[activeIndex.value]
   if (!el || !link) { if (el) gsap.set(el, { opacity: 0 }); return }
   const target = { x: link.offsetLeft, width: link.offsetWidth }
-  if (!placed || reduced()) {
+  if (!animate || !placed || reduced()) {
+    gsap.killTweensOf(el)
     // Sem animação de deslize: só aparece (fade sob movimento reduzido)
     gsap.set(el, { ...target })
     gsap.to(el, { opacity: 1, duration: placed ? .15 : 0 })
@@ -37,20 +38,29 @@ function moveIndicator() {
   }
   placed = true
 }
-watch(activeIndex, () => nextTick(moveIndicator))
+const onResize = () => moveIndicator(false)
+watch(activeIndex, () => nextTick(() => moveIndicator()))
 
 // Barra de baixo some com o bottom sheet aberto (body.sheet-lock) ou durante a prática
 const sheetLocked = ref(false)
 let observer: MutationObserver | null = null
+// A largura das abas muda depois da montagem (fonte que chega tarde, zoom): mede de novo
+let sizes: ResizeObserver | null = null
 onMounted(() => {
-  nextTick(moveIndicator)
-  window.addEventListener('resize', moveIndicator)
+  nextTick(() => moveIndicator())
+  if (typeof ResizeObserver !== 'undefined') {
+    sizes = new ResizeObserver(() => moveIndicator(false))
+    if (nav.value) sizes.observe(nav.value)
+    nav.value?.querySelectorAll('.tab').forEach((t) => sizes!.observe(t, { box: 'border-box' }))
+  }
+  window.addEventListener('resize', onResize)
   sheetLocked.value = document.body.classList.contains('sheet-lock')
   observer = new MutationObserver(() => { sheetLocked.value = document.body.classList.contains('sheet-lock') })
   observer.observe(document.body, { attributes: true, attributeFilter: ['class'] })
 })
 onUnmounted(() => {
-  window.removeEventListener('resize', moveIndicator)
+  sizes?.disconnect()
+  window.removeEventListener('resize', onResize)
   observer?.disconnect()
   if (indicator.value) gsap.killTweensOf(indicator.value)
 })

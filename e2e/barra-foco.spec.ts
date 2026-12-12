@@ -48,3 +48,48 @@ test.describe('com um próximo horário', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
 })
+
+const x = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!.x
+
+test('sem agenda conectada: Conectar antes dos botões, separados, sem frase de horário', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 800 })
+  await page.goto('/foco')
+  const bar = page.locator('.focus-bar')
+  await expect(bar.getByRole('button', { name: 'Outra trilha', exact: true })).toBeVisible()
+  await expect(bar).not.toContainText('Nenhum horário de treino por vir.')
+  await expect(bar.locator('.sep:visible')).toHaveCount(2)
+  expect(await x(bar.locator('.tl'))).toBeLessThan(await x(bar.getByRole('button', { name: /^Continuar/ })))
+})
+
+test.describe('agenda conectada e vazia', () => {
+  test.use({ calendar: { trailCalendarId: 'trail', calendars: [{ id: 'trail', summary: 'Trilha Musical', color: '#8b5cf6', primary: false, isTrail: true }], events: [] } })
+
+  test('Hoje (0), a frase e os botões na mesma linha, nesta ordem', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 800 })
+    await page.goto('/foco')
+    const hoje = page.locator('.focus-bar .tl')
+    const frase = page.getByText('Nenhum horário de treino por vir.')
+    await expect(hoje).toContainText('Hoje (0)')
+    expect(await x(hoje)).toBeLessThan(await x(frase))
+    expect(await x(frase)).toBeLessThan(await x(page.getByRole('button', { name: /^Continuar/ })))
+    const a = (await hoje.boundingBox())!, b = (await frase.boundingBox())!
+    expect(b.x - (a.x + a.width)).toBeLessThan(40)
+  })
+})
+
+test('destaque da aba fica alinhado mesmo quando a fonte chega atrasada', async ({ page }) => {
+  await page.route('**/*.woff2*', async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue() })
+  await page.goto('/foco')
+  await page.evaluate(() => document.fonts.ready)
+  await expect.poll(async () => {
+    const pill = (await page.locator('.app-header .indicator').boundingBox())!
+    const tab = (await page.locator('.app-header .tab[aria-current="page"]').boundingBox())!
+    return Math.abs(pill.x - tab.x) + Math.abs(pill.width - tab.width)
+  }).toBeLessThan(1)
+})
+
+test('900px: a saudação não aparece cortada', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 })
+  await page.goto('/foco')
+  await expect(page.locator('.app-header .greet')).toBeHidden()
+})

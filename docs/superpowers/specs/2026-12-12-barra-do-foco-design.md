@@ -43,6 +43,9 @@ Conectar agenda
   Erros de ação também aparecem abaixo.
 - **Janela estreita:** o bloco da sessão desce inteiro para a segunda linha.
 
+**Ajuste na entrega:** a ordem passou a ser ferramentas │ `Hoje (n)`/Conectar + frase │ botões.
+"Nenhum horário de treino por vir" só aparece com a agenda conectada.
+
 ## Objetivos, fora do escopo e anti-objetivos
 
 - **Objetivo:** cabeçalho mais leve e uma única faixa no Foco no desktop, devolvendo altura ao palco.

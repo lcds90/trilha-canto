@@ -8,7 +8,7 @@ Spec: `docs/superpowers/specs/2026-12-11-v5-agenda-foco-diario-design.md`. A v5 
 |---|---|---|
 | `/` | redirect | `resolveInitialRoute` (`src/lib/initialRoute.ts`): `/foco` se há horário agora e `focusOnOpen`, senão `/agenda`. Se os horários chegam depois (cache/primeira leitura), `useFocusOnOpen` confere uma vez e troca para `/foco`, nunca depois que a pessoa navegou |
 | `/agenda` | `views/AgendaView.vue` | semana, criar/mover/editar horários, treino extra |
-| `/foco` | `views/FocusView.vue` | horário atual, próximo, linha do tempo de hoje, entra na lição |
+| `/foco` | `views/FocusView.vue` | lição (o horário atual, o próximo e a agenda de hoje ficam na `FocusBar`) |
 | `/planos` | `views/PlansView.vue` | Minhas trilhas (antes `TrailsPage`); aceita `?instrumento=` |
 | `/diario` | `views/DiaryView.vue` | sessões, humor, anotações, totais mensais/anuais |
 | `/perfil` | `views/ProfileView.vue` | tema, voz do coach, agenda, preferências, Novidades (substitui o menu do avatar) |
@@ -40,7 +40,7 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, `keysCaptu
 - Humor: `MoodFace.vue` + `lib/moods.ts`; a cor é uma escala de dados derivada dos tokens, não um estado de interface.
 - Diário: erro de carga tem "Tentar de novo"; vazio por filtro tem "Limpar filtros" (`hasFilters`), distinto do diário vazio.
 - Piano na tela (`PianoKeyboard.vue`): além do ponteiro, Enter/Espaço tocam a tecla focada.
-- Foco: a linha `.row` reúne "Treinar outra trilha" e "Encerrar treino"; o aviso de próximo horário (`NextSlotCountdown`) fica em linha.
+- Foco (v5.3): `components/focus/FocusSession.vue`, dentro da `FocusBar`, mostra "Agora HH:mm · título" com "Encerrar treino"/"Outra trilha", ou o `NextSlotCountdown`; `SlotSuggestion` abre abaixo da linha. "Hoje (n)" é uma lista sobreposta (`TodayTimeline`).
 
 ## Sessões, Diário e totais
 

@@ -31,6 +31,14 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.3.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'Afinador, Metrônomo e Instrumento agora ficam na aba Foco, na mesma linha do seu próximo horário e da Google Agenda.' },
+      { kind: 'fix', text: 'O destaque da aba ativa não fica mais torto quando o app abre.' },
+    ],
+  },
+  {
     version: '5.2.2',
     date: '2026-12-12',
     items: [

@@ -2,6 +2,14 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.3.0 — Barra do Foco (2026-12-12)
+- `components/focus/FocusBar.vue` (renderizada pelo `App.vue` em `foco`/`afinador`/`metronomo`) junta `FocusTools.vue` (instrumento, telas, atalhos `1`/`2`/`3`/`I`) e `FocusSession.vue` (horário, sugestão, `useSessionTracker`; só no Foco, sem launcher).
+- O `AppHeader` fica com marca, abas, ofensiva, atalhos e avatar. `lib/shortcuts.ts`: `isFocusArea`, `shortcutBlocked`.
+- `TodayTimeline.vue`: botão "Hoje (n)", lista sobreposta, fechada por padrão (Esc/clique fora fecham).
+- Ordem da linha: ferramentas │ Hoje (n)/Conectar + frase │ botões; "Nenhum horário de treino por vir" só com a agenda conectada.
+- Fix: `AppTabs.vue` mede o destaque de novo quando as abas mudam de tamanho (`ResizeObserver`).
+- Desenho e plano em `docs/superpowers/`.
+
 ## v5.2.2 — Trilhas padrão não semeadas sobrevivem ao sync (2026-12-12)
 - `trails.ts` `syncFromCloud`: trilhas locais ausentes da nuvem (inclusive padrão não semeadas, como Piano) são preservadas e sobem, em vez de só `origin !== 'default'`. Antes, a trilha de Piano sumia e o histórico mostrava "Trilha removida".
 

@@ -26,6 +26,9 @@ const showSession = computed(() => route.name !== 'afinador' && route.name !== '
 .focus-bar { position: relative; z-index: 20; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
 /* Seletor de instrumento aberto: acima da barra do player (z 40) */
 .focus-bar:has(.picker) { z-index: 45; }
-.sep { align-self: center; width: 1px; height: 24px; background: var(--line-2); }
-@media (max-width: 640px) { .sep { display: none; } }
+/* Separadores da linha: aqui e nos blocos da sessão */
+.sep, .focus-bar :deep(.sep) { flex: none; align-self: center; width: 1px; height: 24px; background: var(--line-2); }
+/* Dentro da sessão o espaço da linha é menor: iguala o respiro do primeiro separador */
+.focus-bar :deep(.session .sep) { margin-inline: 8px; }
+@media (max-width: 640px) { .sep, .focus-bar :deep(.sep) { display: none; } }
 </style>
