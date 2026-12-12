@@ -3,7 +3,7 @@
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
 ## v5.0.0 — Agenda, Foco, Diário, Perfil e Planos (2026-12-11)
-- Breaking: a página inicial passa a ser a Agenda e o menu do avatar vira a página Perfil. O launcher (`TrailLauncher.vue`, `useStartScreen.ts`, `trilha-musical-start-last:v1`) foi removido.
+- Breaking: a página inicial passa a ser a Agenda e o menu do avatar vira a página Perfil. O launcher (`TrailLauncher.vue`) deixou de ser a página inicial: virou um painel aberto a partir do Foco por "Treinar outra trilha" (`useStartScreen.ts` só expõe `launcherOpen`/`openLauncher`/`closeLauncher`). A preferência "Sempre abrir na última trilha" e a chave `trilha-musical-start-last:v1` foram removidas (`useAppPrefs` apaga a chave antiga).
 - Abas `/agenda`, `/foco`, `/planos`, `/diario`, `/perfil` (`AppTabs.vue`), atalhos `A`/`F`/`P`/`D` e `1` agora vai ao Foco.
 - Integração com o Google Agenda (agenda `Trilha Musical`, 3 escopos, token só em memória, cache de 5 min offline), sessões e totais no Firestore (`sessions`, `journal`, `stats`). Ver `context/29-agenda-foco-diario.md`.
 - Nova variável `VITE_GOOGLE_CLIENT_ID`.

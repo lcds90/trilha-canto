@@ -10,10 +10,10 @@ O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrument
 - Firestore: `users/{uid}/trails/{id}` (sync debounced por trilha). **Breaking:** rotina antiga migra para esse caminho; `minAppVersion` = `3.0.0`.
 
 ## UI
-- **v5:** o launcher foi substituído pela aba Planos (`/planos`, `PlansView.vue`, com `?instrumento=`); ver contexto 29.
+- **v5:** a lista de trilhas (Minhas trilhas) vive na aba Planos (`/planos`, `PlansView.vue`, com `?instrumento=`); o launcher deixou de ser a página inicial. Ver contexto 29.
 - `components/stage/InstrumentPicker.vue` no `AppHeader`, ao lado do avatar; atalho global `I` (também na ajuda). Ícones em `lib/instrumentIcons.ts`; lógica em `lib/instrumentPicker.ts`.
 - `TrailsPage.vue` ("Minhas trilhas"), `TrailCreatePage.vue` (do zero) e `TrailAiPage.vue` (com IA), todas em `FullPage`.
-- `TrailLauncher.vue` (página inicial): escolhe a trilha ao abrir o app; com "Sempre abrir na última trilha" (`useStartScreen`, também toggle no menu da conta) a página é pulada.
+- `TrailLauncher.vue` (painel de escolha de trilha): renderizado pelo `FocusView.vue` no lugar do palco quando `launcherOpen` (`useStartScreen`: `launcherOpen`/`openLauncher`/`closeLauncher`), aberto pelo link "Treinar outra trilha" do Foco. A preferência "Sempre abrir na última trilha" e a chave `trilha-musical-start-last:v1` foram removidas (`useAppPrefs` apaga a chave antiga); a abertura agora é decidida por `focusOnOpen`.
 - Módulos vocais (respiração, vocalize/afinação) só existem em trilhas de Canto (`CardForm`/`ExerciseModal`).
 
 ## IA
