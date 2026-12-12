@@ -132,14 +132,14 @@ async function syncAnimations() {
 watch(() => [props.events, props.statusById], () => { void syncAnimations() }, { deep: false })
 
 // --- vue-cal -----------------------------------------------------------------
-function onRange(v: { start: Date; end: Date; fullRangeStart?: Date; fullRangeEnd?: Date }) {
-  const from = v.fullRangeStart ?? v.start
-  const to = v.fullRangeEnd ?? v.end
+function onRange(v: { start: Date; end: Date; extendedStart?: Date; extendedEnd?: Date }) {
+  const from = v.extendedStart ?? v.start
+  const to = v.extendedEnd ?? v.end
   rangeKey = `${from.getTime()}|${to.getTime()}|${props.view}`
   emit('range', from, to)
   void syncAnimations()
 }
-function onReady({ view }: { view: { start: Date; end: Date; fullRangeStart?: Date; fullRangeEnd?: Date } }) {
+function onReady({ view }: { view: { start: Date; end: Date; extendedStart?: Date; extendedEnd?: Date } }) {
   onRange(view)
   if (props.view !== 'month') nextTick(() => cal.value?.view?.scrollToTime(7 * 60))
 }
@@ -238,6 +238,7 @@ onBeforeUnmount(() => {
           :compact="view === 'month'"
           :tabindex="agendaOf(event)!.editable ? 0 : undefined"
           @keydown.enter.prevent="onEventClick({ event })"
+          @keydown.space.prevent.stop="onEventClick({ event })"
         />
       </template>
     </VueCal>

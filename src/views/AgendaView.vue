@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
-  addDays, addMonths, addWeeks, addMinutes, endOfMonth, endOfWeek, format, isSameMonth, isSameYear, parseISO, startOfMonth, startOfWeek, isValid,
+  addDays, addMonths, addWeeks, addMinutes, endOfWeek, format, isSameMonth, isSameYear, parseISO, startOfWeek, isValid,
 } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import type { AgendaEvent, SessionRecord } from '@/types'
@@ -31,21 +31,17 @@ const range = ref<{ from: Date; to: Date } | null>(null)
 const sessionList = ref<SessionRecord[]>([])
 const actionError = ref<string | null>(null)
 const busy = ref(false)
+const newBtn = ref<HTMLButtonElement | null>(null)
 
 const connected = computed(() => calendar.tokenState === 'connected')
 const readonly = computed(() => !connected.value || calendar.offline)
 
 watch(() => route.query.data, () => { date.value = dateFromRoute() })
-/** Dia/semana: janela da semana (como sempre); mês: a grade visível inteira (até 6 semanas). */
-function loadVisible(from?: Date, to?: Date) {
-  if (view.value === 'month') {
-    const f = from ?? startOfWeek(startOfMonth(date.value), { weekStartsOn: 1 })
-    const t = to ?? endOfWeek(endOfMonth(date.value), { weekStartsOn: 1 })
-    void calendar.loadRange(f, t)
-  } else void calendar.loadWindow(date.value)
+/** Único gatilho de carga (@range): dia/semana = janela da semana; mês = grade visível inteira. */
+function loadVisible(from: Date, to: Date) {
+  if (view.value === 'month') void calendar.loadRange(from, to)
+  else void calendar.loadWindow(date.value)
 }
-// Trocar data ou visão recarrega (o cache evita refazer a mesma janela)
-watch([date, view], () => loadVisible(), { immediate: true })
 
 // Selos de feito/perdido por evento (id da sessão = id da instância do evento)
 const statusById = computed(() => {
@@ -169,6 +165,7 @@ function onDelete() {
     const ok = await guarded(() => calendar.deleteSlot(ev, scope))
     if (ok) form.value = null
     await cal.value?.release(ev, ok)
+    if (ok) newBtn.value?.focus()
   })
 }
 
@@ -194,7 +191,7 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
         <div class="ag-seg" role="group" aria-label="Visualização">
           <button v-for="v in VIEWS" :key="v.id" type="button" :class="{ on: view === v.id }" :aria-pressed="view === v.id" @click="view = v.id">{{ v.label }}</button>
         </div>
-        <button type="button" class="ag-new" :disabled="readonly" @click="newSlot">Novo horário</button>
+        <button ref="newBtn" type="button" class="ag-new" :disabled="readonly" @click="newSlot">Novo horário</button>
         <RouterLink class="ag-ic" to="/perfil#agenda" aria-label="Preferências da agenda" title="Preferências da agenda">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
         </RouterLink>

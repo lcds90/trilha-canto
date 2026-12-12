@@ -219,4 +219,37 @@ describe('calendar store', () => {
     await store.editSlot(a, { trailId: 't2', title: 'Violão', start, end: new Date(start.getTime() + 3600_000) }, 'following')
     expect(updateSlot).toHaveBeenCalledTimes(1)
   })
+
+  it('mutação invalida a agenda em todas as janelas em cache', async () => {
+    const deleteSlot = vi.fn(async () => {})
+    const { store, api } = setup({ deleteSlot })
+    const week = [new Date(2026, 11, 7), new Date(2026, 11, 21)] as const
+    const month = [new Date(2026, 10, 30), new Date(2027, 0, 10)] as const
+    await store.loadRange(...week)
+    await store.loadRange(...month)
+    const a = store.events.find((e) => e.id === 'a')!
+    await store.deleteSlot(a, 'one')
+    await new Promise((r) => setTimeout(r, 0))
+    api.listEvents.mockClear()
+    await store.loadRange(...week)
+    expect(api.listEvents).toHaveBeenCalled()
+  })
+
+  it('loadRange concorrente: a segunda chamada vence mesmo se a primeira terminar por último', async () => {
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    const { store, api } = setup()
+    api.listEvents.mockImplementation(async (id: string, from?: Date) => {
+      if (from?.getMonth() === 0) await gate
+      return [ev(`${id}-${from?.getMonth()}`, id)]
+    })
+    const first = store.loadRange(new Date(2027, 0, 1), new Date(2027, 0, 31))
+    await Promise.resolve()
+    await store.loadRange(new Date(2026, 11, 1), new Date(2026, 11, 31))
+    release()
+    await first
+    expect(store.window.timeMin).toEqual(new Date(2026, 11, 1))
+    expect(store.events.every((e) => e.id.endsWith('-11'))).toBe(true)
+    expect(store.events.length).toBeGreaterThan(0)
+  })
 })

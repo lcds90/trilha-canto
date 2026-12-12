@@ -100,6 +100,7 @@ export const useCalendarStore = defineStore('calendar', () => {
   const loading = ref(false)
   const window = ref(weekWindow(new Date()))
 
+  let loadSeq = 0
   let cache: CacheMap = {}
   let cacheUid: string | null | undefined
   let watched: Auth | null = null
@@ -140,8 +141,8 @@ export const useCalendarStore = defineStore('calendar', () => {
     cache = loadCache(uid)
   }
 
-  function cachedEvents(): AgendaEvent[] {
-    const w = cache[wkey(window.value)]
+  function cachedEvents(win: { timeMin: Date; timeMax: Date } = window.value): AgendaEvent[] {
+    const w = cache[wkey(win)]
     if (!w) return []
     return visibleIds.value
       .flatMap((id) => w.cals[id]?.events ?? [])
@@ -161,11 +162,13 @@ export const useCalendarStore = defineStore('calendar', () => {
   async function loadRange(from: Date, to: Date, opts: { force?: boolean } = {}): Promise<void> {
     bind()
     await ensureCache()
-    window.value = { timeMin: from, timeMax: to }
-    const k = wkey(window.value)
+    const seq = ++loadSeq
+    const win = { timeMin: from, timeMax: to }
+    window.value = win
+    const k = wkey(win)
     const state = tokenState.value
     if (state === 'disconnected' || state === 'unavailable') {
-      events.value = wasConnected() ? cachedEvents() : []
+      events.value = wasConnected() ? cachedEvents(win) : []
       return
     }
     loading.value = true
@@ -180,7 +183,7 @@ export const useCalendarStore = defineStore('calendar', () => {
         fetched = true
         try {
           const list = await withRetry(() =>
-            getDeps().api.listEvents(id, window.value.timeMin, window.value.timeMax, trailCalendarId.value ?? '', color(id)),
+            getDeps().api.listEvents(id, win.timeMin, win.timeMax, trailCalendarId.value ?? '', color(id)),
           )
           w.cals[id] = { at: Date.now(), events: list }
         } catch (err) {
@@ -188,11 +191,14 @@ export const useCalendarStore = defineStore('calendar', () => {
           else if (!(err instanceof CalendarAuthError)) console.error('Falha ao ler a agenda', err)
         }
       }
-      if (fetched) offline.value = wentOffline
       persistCache(cache, cacheUid ?? null)
-      events.value = cachedEvents()
+      // Só a chamada mais recente (e ainda para o intervalo atual) mexe no estado visível
+      if (seq === loadSeq && wkey(window.value) === k) {
+        if (fetched) offline.value = wentOffline
+        events.value = cachedEvents(win)
+      }
     } finally {
-      loading.value = false
+      if (seq === loadSeq) loading.value = false
     }
   }
 
@@ -269,8 +275,8 @@ export const useCalendarStore = defineStore('calendar', () => {
       }
       throw err
     }
-    const w = cache[wkey(window.value)]
-    if (w?.cals[calendarId]) w.cals[calendarId].at = 0
+    // Invalida a agenda em todas as janelas em cache (semana e mês se sobrepõem)
+    for (const cw of Object.values(cache)) if (cw.cals[calendarId]) cw.cals[calendarId].at = 0
     void loadRange(window.value.timeMin, window.value.timeMax, { force: true })
   }
 

@@ -92,10 +92,7 @@ test('sem semente, a agenda real mostra o aviso de indisponível ou conexão', a
   await expect(page.getByText(/Agenda indisponível neste ambiente\.|Conecte o Google Agenda/)).toBeVisible()
 })
 
-// Último dia do mês: cai na última semana da grade, fora da janela da semana atual ±7 dias
-const nowD = new Date()
-const gridEnd = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 0)
-
+// Mês fixo (março de 2027, grade de 1 mar a 4 abr): evento na última semana, longe do âncora 15/mar
 test.describe('mês', () => {
   test.use({
     calendar: {
@@ -103,14 +100,13 @@ test.describe('mês', () => {
       events: [{
         id: 'm1', calendarId: 'primary', title: 'Fim da grade', color: '#3b82f6', trailId: null, extra: false,
         recurringEventId: null, editable: false,
-        start: new Date(gridEnd.getFullYear(), gridEnd.getMonth(), gridEnd.getDate(), 10),
-        end: new Date(gridEnd.getFullYear(), gridEnd.getMonth(), gridEnd.getDate(), 11),
+        start: new Date(2027, 2, 31, 10), end: new Date(2027, 2, 31, 11),
       }],
     },
   })
 
   test('Semana → Mês recarrega e mostra evento da última semana da grade', async ({ page }) => {
-    await page.goto('/agenda')
+    await page.goto('/agenda?data=2027-03-15')
     await page.getByRole('button', { name: 'Mês' }).click()
     await expect(page.locator('.ag-card', { hasText: 'Fim da grade' }).first()).toBeVisible()
   })
