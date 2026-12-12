@@ -33,9 +33,9 @@ test.describe('horário em andamento', () => {
     await expect(page.locator('h1')).not.toContainText('Aquecimento Corporal')
   })
 
-  test('Treinar outra trilha abre o launcher', async ({ page }) => {
+  test('Outra trilha abre o launcher', async ({ page }) => {
     await page.goto('/foco')
-    await page.getByRole('button', { name: 'Treinar outra trilha' }).click()
+    await page.getByRole('button', { name: 'Outra trilha', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Qual trilha vamos praticar hoje?' })).toBeVisible()
   })
 })
@@ -58,7 +58,7 @@ test.describe('sem horário agora', () => {
     const idle = page.getByRole('region', { name: 'Próximo horário' })
     await expect(idle).toContainText(/em (1 hora|\d+ minutos)/)
     await expect(idle.getByRole('button', { name: 'Começar antes' })).toBeVisible()
-    await idle.getByRole('button', { name: 'Treinar outra trilha' }).click()
+    await idle.getByRole('button', { name: 'Outra trilha', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Qual trilha vamos praticar hoje?' })).toBeVisible()
   })
 })
