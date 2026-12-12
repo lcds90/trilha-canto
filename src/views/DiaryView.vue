@@ -50,6 +50,9 @@ async function load(cursor: string | null) {
 }
 onMounted(() => { void load(null) })
 
+const hasFilters = computed(() => instrument.value !== 'all' || trailId.value !== 'all' || !!query.value.trim())
+function clearFilters() { instrument.value = 'all'; trailId.value = 'all'; query.value = '' }
+
 const items = computed<JournalItem[]>(() => {
   const bySession = new Map(stored.value.map((s) => [s.id, s]))
   const out: JournalItem[] = entries.value.map((entry) => ({ entry, session: entry.sessionId ? bySession.get(entry.sessionId) ?? null : null }))
@@ -136,9 +139,15 @@ function open(it: JournalItem) {
       </select>
       <input v-model="query" class="ctl" type="search" placeholder="Buscar nas anotações" aria-label="Buscar nas anotações" />
     </div>
-    <p v-if="error" class="err" role="alert">{{ error }}</p>
+    <div v-if="error" class="err" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="retry" :disabled="loading" @click="load(null)">Tentar de novo</button>
+    </div>
     <p v-if="loading && !entries.length" class="muted">Carregando…</p>
-    <p v-else-if="!groups.length" class="muted">Nenhuma anotação ainda. Ao encerrar um treino você pode registrar como foi.</p>
+    <template v-else-if="!groups.length && !error">
+      <p v-if="hasFilters" class="muted">Nenhuma anotação com esses filtros. <button type="button" class="linkbtn" @click="clearFilters">Limpar filtros</button></p>
+      <p v-else class="muted">Nenhuma anotação ainda. Ao encerrar um treino você pode registrar como foi.</p>
+    </template>
     <div v-for="g in groups" :key="g.date" class="day">
       <h2>{{ g.label }}</h2>
       <ul>
@@ -164,7 +173,10 @@ function open(it: JournalItem) {
 .day h2 { font-size: var(--fs-body); font-weight: 600; color: var(--text-muted); text-transform: capitalize; margin: 8px 0; }
 .day ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; }
 .muted { color: var(--text-muted); font-size: var(--fs-body); }
-.err { color: var(--danger); font-size: var(--fs-body); }
+.err { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--text-soft); font-size: var(--fs-body); }
+.retry { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text-strong); font: inherit; font-weight: 600; cursor: pointer; }
+.linkbtn { min-height: 40px; padding: 0 4px; border: 0; background: none; color: var(--text-strong); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.retry:focus-visible, .linkbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .more { align-self: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
 .ctl::placeholder { color: var(--text-muted); opacity: 1; }
 .chip:focus-visible, .more:focus-visible, .ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

@@ -32,8 +32,8 @@ async function connect(again = false) {
         <p v-else-if="cal.tokenState === 'needsReconnect'" class="status warn" role="status"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></svg>A conexão com a agenda expirou. Reconecte para continuar.</p>
         <p v-else class="status">Não conectada</p>
 
-        <button v-if="cal.tokenState === 'disconnected'" type="button" class="btn" :disabled="busy" @click="connect()">Conectar Google Agenda</button>
-        <button v-else-if="cal.tokenState === 'needsReconnect'" type="button" class="btn" :disabled="busy" @click="connect(true)">Reconectar agenda</button>
+        <button v-if="cal.tokenState === 'disconnected'" type="button" class="btn primary" :disabled="busy" @click="connect()">Conectar Google Agenda</button>
+        <button v-else-if="cal.tokenState === 'needsReconnect'" type="button" class="btn primary" :disabled="busy" @click="connect(true)">Reconectar agenda</button>
         <button v-else type="button" class="btn ghost" @click="cal.disconnect()">Desconectar</button>
       </div>
 
@@ -81,6 +81,8 @@ async function connect(again = false) {
 .btn:hover:not(:disabled) { background: var(--surface-1); }
 .btn:disabled { opacity: .55; }
 .btn.ghost { color: var(--text-soft); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
+.btn.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.06); }
 .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .list li { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }

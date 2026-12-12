@@ -275,7 +275,7 @@ onBeforeUnmount(() => {
 .ag-cal :deep(.vuecal__cell--out-of-range), .ag-cal :deep(.vuecal__cell--disabled) { color: var(--text-dim); opacity: .6; }
 .ag-cal :deep(.vuecal__cell-date) { color: var(--text-muted); font-weight: 600; }
 .ag-cal :deep(.vuecal__cell--today .vuecal__cell-date) { color: var(--accent-ink); }
-.ag-cal :deep(.vuecal__time-cell) { color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ag-cal :deep(.vuecal__time-cell) { color: var(--text-dim); font-size: var(--fs-caption); font-variant-numeric: tabular-nums; }
 .ag-cal :deep(.vuecal__now-line) { color: var(--accent); }
 .ag-cal :deep(.vuecal__cell--selected:before) { background-color: color-mix(in srgb, var(--text-muted) 12%, transparent); }
 .ag-cal :deep(.vuecal__event) { background: transparent; border: 0; padding: 0; color: inherit; border-radius: 8px; }

@@ -40,6 +40,21 @@ function up(e: PointerEvent) {
   emit('release', midi)
 }
 
+// Teclado: Enter ou Espaço tocam a tecla focada (segurar sustenta a nota); perder o foco solta.
+const kbHeld = new Set<number>()
+function kdown(e: KeyboardEvent, midi: number) {
+  if (e.key !== 'Enter' && e.key !== ' ') return
+  e.preventDefault()
+  if (e.repeat || kbHeld.has(midi)) return
+  kbHeld.add(midi)
+  emit('press', midi)
+}
+function kup(e: KeyboardEvent | FocusEvent, midi: number) {
+  if ('key' in e && e.key !== 'Enter' && e.key !== ' ') return
+  if (!kbHeld.delete(midi)) return
+  emit('release', midi)
+}
+
 // ============ ROLAGEM ============
 // As teclas usam touch-action: none (tocar não pode rolar a página), então a rolagem é por botões e pela nota esperada.
 const scroller = ref<HTMLElement | null>(null)
@@ -86,7 +101,7 @@ onMounted(() => {
   if (k) el.scrollLeft = Math.max(0, k.pos * whiteWidth() - el.clientWidth / 2 + whiteWidth() / 2)
   updateEdges()
 })
-onUnmounted(() => ro?.disconnect())
+onUnmounted(() => { ro?.disconnect(); for (const m of kbHeld) emit('release', m); kbHeld.clear() })
 watch(() => props.expected, () => nextTick(followExpected))
 watch(() => [props.low, props.high], () => nextTick(updateEdges))
 </script>
@@ -112,6 +127,9 @@ watch(() => [props.low, props.high], () => nextTick(updateEdges))
           :aria-pressed="heldSet.has(k.midi)"
           :data-midi="k.midi"
           @pointerdown.prevent="down($event, k.midi)"
+          @keydown="kdown($event, k.midi)"
+          @keyup="kup($event, k.midi)"
+          @blur="kup($event, k.midi)"
           @pointerup="up"
           @pointercancel="up"
           @lostpointercapture="up"
@@ -168,7 +186,7 @@ watch(() => [props.low, props.high], () => nextTick(updateEdges))
 .key.wrong.white { background: linear-gradient(#f3a3a3, #f8c9c9 30%); }
 .key.wrong.black { background: linear-gradient(#8a1f1f, #4a0f0f); }
 .key:focus-visible { outline: 2px solid var(--accent, #ffe500); outline-offset: -4px; }
-.lbl { font-family: var(--font-display); font-weight: 700; font-size: 11px; color: #4a4c63; padding-bottom: 10px; pointer-events: none; }
+.lbl { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-caption); color: #4a4c63; padding-bottom: 10px; pointer-events: none; }
 @keyframes miss { 0%, 100% { filter: none; } 50% { filter: brightness(1.15) saturate(1.4); } }
 @media (prefers-reduced-motion: reduce) {
   .key.held.white, .key.held.black { transform: none; }

@@ -30,8 +30,8 @@ const at = computed(() => (props.next ? format(props.next.start, 'HH:mm', { loca
 </template>
 
 <style scoped>
-.idle { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line-2); background: color-mix(in srgb, var(--surface-1) 80%, transparent); }
-.when { margin: 0; font-size: .9rem; color: var(--text); overflow-wrap: anywhere; }
+.idle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line-2); background: color-mix(in srgb, var(--surface-1) 80%, transparent); }
+.when { flex: 1 1 240px; margin: 0; font-size: var(--fs-body); color: var(--text); overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .btn { font: inherit; font-weight: 500; font-size: .85rem; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); cursor: pointer; }
 .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }

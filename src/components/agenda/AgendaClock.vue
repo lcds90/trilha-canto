@@ -241,6 +241,7 @@ function open(ev: AgendaEvent) { if (ev.editable && !props.readonly) emit('open'
       <text class="meta" :x="C" :y="C + 104" text-anchor="middle" font-size="18" fill="var(--text-muted)">{{ countLabel }}</text>
     </svg>
 
+    <p class="hint">Relógio de 24 h: 00:00 à esquerda, 12:00 à direita.</p>
     <ul class="list" aria-label="Horários do dia">
       <li v-for="a in arcs" :key="`l${a.k}`">
         <time>{{ hhmm(a.ev.start) }}</time>
@@ -260,7 +261,7 @@ function open(ev: AgendaEvent) { if (ev.editable && !props.readonly) emit('open'
 <style scoped>
 .clock { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; }
 svg { width: 100%; max-width: 820px; height: auto; max-height: calc(100vh - 190px); display: block; overflow: visible; flex: none; }
-text { font-family: var(--font-body, inherit); }
+text { font-family: inherit; }
 .hl { font-family: var(--font-display); font-weight: 700; font-size: 26px; fill: var(--text); }
 .ctr { font-family: var(--font-display); fill: var(--text-strong, var(--text)); }
 .in { font-size: 17px; font-weight: 600; fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .3); stroke-width: 3px; pointer-events: none; }
@@ -271,6 +272,7 @@ text { font-family: var(--font-body, inherit); }
 .arc:focus-visible path:first-of-type { stroke: var(--accent); stroke-width: 5; }
 .nowdot { filter: drop-shadow(0 0 8px var(--accent)); }
 .pic { color: var(--text-dim); opacity: .8; }
+.hint { margin: 0; color: var(--text-muted); font-size: var(--fs-caption); text-align: center; }
 .div { stroke: var(--line-strong); stroke-width: 2.5; }
 .list { display: none; list-style: none; margin: 0; padding: 0; width: 100%; }
 .list li { display: grid; grid-template-columns: 64px 12px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--line); }

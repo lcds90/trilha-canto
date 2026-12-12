@@ -123,7 +123,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 .sf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sf-f { display: flex; flex-direction: column; gap: 5px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .sf-f > span, .sf-f > legend { font-size: var(--fs-label); color: var(--text-muted); font-weight: 600; padding: 0; margin-bottom: 5px; }
-.sf select, .sf input[type='date'], .sf input[type='time'] { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; color-scheme: dark light; }
+.sf select, .sf input[type='date'], .sf input[type='time'] { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; }
 .sf select:focus-visible, .sf input:focus-visible, .sf-day:focus-visible, .sf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sf-seg { display: flex; gap: 6px; flex-wrap: wrap; }
 .sf-seg label { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-muted); font-size: var(--fs-label); font-weight: 600; cursor: pointer; }

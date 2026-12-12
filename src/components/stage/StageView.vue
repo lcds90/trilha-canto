@@ -640,11 +640,10 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 .prev-pill:hover .chev, .prev-pill:focus-visible .chev { transform: translateX(-3px); }
 .next-pill:hover .chev, .next-pill:focus-visible .chev { transform: translateX(3px); }
 /* Ao trocar de etapa só o texto da pílula dá um pulinho (a chave remonta o span) */
-.pill-name.hop { animation: pill-hop .42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pill-name.hop { animation: pill-hop .42s cubic-bezier(.16, 1, .3, 1); }
 @keyframes pill-hop {
   0% { transform: translateY(0); }
-  35% { transform: translateY(-5px); }
-  65% { transform: translateY(1px); }
+  35% { transform: translateY(-4px); }
   100% { transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {

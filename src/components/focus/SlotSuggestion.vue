@@ -94,6 +94,6 @@ onUnmounted(() => { tween?.kill() })
 .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .auto { flex-basis: 100%; display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: var(--fs-label); color: var(--text-soft); cursor: pointer; }
 .auto input { accent-color: var(--accent); width: 18px; height: 18px; }
-.err { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--danger, #e5484d); }
+.err { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--danger); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>

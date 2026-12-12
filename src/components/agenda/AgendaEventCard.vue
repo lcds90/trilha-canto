@@ -47,13 +47,12 @@ const range = computed(() => `${format(props.event.start, 'HH:mm')} – ${format
 .ag-card {
   container-type: size; position: relative; width: 100%; height: 100%; min-height: 20px; display: flex; overflow: hidden; border-radius: 8px;
   background: color-mix(in srgb, var(--ev-color) 20%, var(--surface-1)); color: var(--text);
-  border: 1px solid color-mix(in srgb, var(--ev-color) 38%, var(--line)); box-shadow: 0 1px 0 rgb(0 0 0 / 0.12);
-  font-size: var(--fs-label); line-height: 1.2; cursor: pointer; transition: box-shadow .15s ease-out, border-color .15s ease-out;
+  border: 1px solid color-mix(in srgb, var(--ev-color) 38%, var(--line)); font-size: var(--fs-label); line-height: 1.2; cursor: pointer; transition: border-color .15s ease-out;
 }
-.ag-card:hover { border-color: var(--ev-color); box-shadow: 0 4px 14px rgb(0 0 0 / 0.28); }
+.ag-card:hover { border-color: var(--ev-color); }
 .ag-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.ag-card.personal { background: color-mix(in srgb, var(--ev-color) 9%, var(--surface-1)); border-color: var(--line); color: var(--text-muted); cursor: default; box-shadow: none; }
-.ag-card.personal:hover { border-color: var(--line-strong); box-shadow: none; }
+.ag-card.personal { background: color-mix(in srgb, var(--ev-color) 9%, var(--surface-1)); border-color: var(--line); color: var(--text-muted); cursor: default; }
+.ag-card.personal:hover { border-color: var(--line-strong); }
 .ag-stripe { flex: none; width: 4px; background: var(--ev-color); }
 .ag-card.personal .ag-stripe { opacity: 0.6; }
 .ag-body { min-width: 0; flex: 1; padding: 3px 6px; display: flex; flex-direction: column; gap: 2px; }
@@ -61,7 +60,7 @@ const range = computed(() => `${format(props.event.start, 'HH:mm')} – ${format
 .ag-icon { flex: none; color: var(--ev-color); }
 .ag-title { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .ag-time { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ag-badge { flex: none; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+.ag-badge { flex: none; padding: 1px 6px; border-radius: 999px; font-size: var(--fs-caption); font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
 .b-done { background: var(--ok-tint); color: var(--ok-ink); border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); }
 .b-missed { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--line-2); }
 .b-live { background: var(--accent-tint); color: var(--accent-ink); border: 1px solid var(--accent-line); }

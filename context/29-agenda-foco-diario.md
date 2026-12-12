@@ -38,6 +38,9 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, `keysCaptu
 - Diálogos (`SlotForm`, `RecurrenceScopeDialog`, `JournalPromptModal`): Esc, retorno de foco ao abridor e `trapTab` (`composables/useFocusTrap.ts`). O `SlotForm` não prende o foco enquanto o diálogo de escopo está por cima (`suspended`).
 - Avisos: `useUndo().notify(msg, action?)` mostra um aviso sem ação ou com ação (ex.: "Tentar de novo" do treino extra); `offerUndo` é o caso com "Desfazer". Excluir horário avulso oferece desfazer (recria o evento); em série não, porque o escopo já foi confirmado.
 - Humor: `MoodFace.vue` + `lib/moods.ts`; a cor é uma escala de dados derivada dos tokens, não um estado de interface.
+- Diário: erro de carga tem "Tentar de novo"; vazio por filtro tem "Limpar filtros" (`hasFilters`), distinto do diário vazio.
+- Piano na tela (`PianoKeyboard.vue`): além do ponteiro, Enter/Espaço tocam a tecla focada.
+- Foco: a linha `.row` reúne "Treinar outra trilha" e "Encerrar treino"; o aviso de próximo horário (`NextSlotCountdown`) fica em linha.
 
 ## Sessões, Diário e totais
 

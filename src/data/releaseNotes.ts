@@ -31,6 +31,18 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.2.1',
+    date: '2026-12-12',
+    items: [
+      { kind: 'fix', text: 'As teclas do piano na tela agora tocam também com Enter e Espaço, para quem usa o teclado.' },
+      { kind: 'fix', text: 'No Diário, se a leitura falhar aparece "Tentar de novo", e filtros sem resultado mostram "Limpar filtros" em vez da mensagem de diário vazio.' },
+      { kind: 'fix', text: 'O topo da aba Foco ficou mais compacto, com "Treinar outra trilha" e "Encerrar treino" na mesma linha.' },
+      { kind: 'fix', text: 'No Perfil, "Conectar Google Agenda" aparece como ação principal, igual à Agenda.' },
+      { kind: 'fix', text: 'O relógio do dia explica como ler as horas, e textos pequenos demais ficaram maiores e mais legíveis.' },
+      { kind: 'fix', text: 'As animações de "salvo" e da troca de etapa ficaram mais suaves, sem o efeito de quicar.' },
+    ],
+  },
+  {
     version: '5.2.0',
     date: '2026-12-12',
     items: [

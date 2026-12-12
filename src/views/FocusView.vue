@@ -57,10 +57,10 @@ const onEnd = () => run(endNow, 'Não foi possível encerrar o treino.')
         @continue-last="idleHidden = true"
         @other="openLauncher()"
       />
-      <button v-if="slot" type="button" class="link" @click="openLauncher()">Treinar outra trilha</button>
       <TodayTimeline :now="now" />
-      <div v-if="sessions.active" class="end">
-        <button type="button" class="end-btn" @click="onEnd">Encerrar treino</button>
+      <div v-if="slot || sessions.active" class="row">
+        <button v-if="slot" type="button" class="link" @click="openLauncher()">Treinar outra trilha</button>
+        <button v-if="sessions.active" type="button" class="end-btn" @click="onEnd">Encerrar treino</button>
       </div>
       <p v-if="actionError" class="err" role="alert">{{ actionError }}</p>
     </div>
@@ -75,9 +75,11 @@ const onEnd = () => run(endNow, 'Não foi possível encerrar o treino.')
 .foco { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .top { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 8px 12px; max-height: 40vh; overflow-y: auto; }
 .top:empty { display: none; }
-.link { align-self: flex-start; background: none; border: 0; min-height: 40px; padding: 2px; font: inherit; font-size: .85rem; color: var(--accent-ink); cursor: pointer; text-decoration: underline; }
-.end-btn { font: inherit; font-size: .85rem; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); cursor: pointer; }
-.err { margin: 4px 0 0; font-size: .8rem; color: var(--danger, #e5484d); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.link { background: none; border: 0; min-height: 40px; padding: 2px; font: inherit; font-size: var(--fs-label); color: var(--text-soft); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link:focus-visible, .end-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.end-btn { font: inherit; font-size: var(--fs-label); min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-2); color: var(--text); cursor: pointer; }
+.err { margin: 4px 0 0; font-size: .8rem; color: var(--danger); }
 .app-body {
   flex: 1;
   min-height: 0;

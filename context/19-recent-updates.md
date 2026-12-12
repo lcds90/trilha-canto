@@ -2,6 +2,14 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.2.1 — Acabamento da revisão de design (2026-12-12)
+- `DiaryView.vue`: erro de carga com "Tentar de novo" (sem a mensagem de vazio junto) e vazio por filtro com "Limpar filtros" (`hasFilters`), separado do diário vazio.
+- `PianoKeyboard.vue`: Enter/Espaço tocam a tecla focada (`kdown`/`kup`, sem repetição, solta no `blur` e ao desmontar).
+- `FocusView.vue`/`NextSlotCountdown.vue`: "Treinar outra trilha" (link neutro) e "Encerrar treino" numa linha `.row`; `.idle` em linha com `flex-wrap`.
+- `CalendarSettings.vue`: Conectar/Reconectar com `.btn.primary` (amarelo); `AgendaClock.vue`: legenda `.hint` de como ler o relógio.
+- Easing: removido o overshoot de `.pop`, `saved-boing`/`saved-slide`/`saved-leave` (`CardDetail.vue`) e `pill-hop` (`StageView.vue`), agora ease-out expo. Sem sombra de elevação no hover de `AgendaEventCard`. Textos < 12px passam a `--fs-caption`; `--font-body` e o `color-scheme` fixo dos campos saíram. `TrailsPage`: "trilhas de prática".
+- Fora do escopo, de propósito: compactar a barra de abas no celular (ao praticar ela já some) e unificar Planos/Trilhas/Treino; rótulos "Entrar" mantidos (e2e).
+
 ## v5.2.0 — Revisão de design: Agenda, relógio, diário e tokens (2026-12-12)
 - Revisão (`/impeccable critique`) de todos os componentes alterados desde `cb59e28`; plano em 7 passos aplicado. Detalhes por área em `context/29-agenda-foco-diario.md`.
 - **Mobile da Agenda:** `.ag-tools` quebra linha (<768px), alvos de 44px; formato do dia sem escolha salva abre em Grade no celular (relógio no desktop). Alvos mínimos de 40px em Agenda, SlotForm, Diário, Foco, header e interruptores (área de toque por `::before`).

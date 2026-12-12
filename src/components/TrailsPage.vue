@@ -83,7 +83,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     :is="embedded ? EmbeddedPage : FullPage"
     v-else
     :title="embedded ? 'Planos' : 'Trilhas'"
-    subtitle="Escolha, crie e organize suas rotinas de prática."
+    subtitle="Escolha, crie e organize suas trilhas de prática."
     title-id="tp-title"
     v-bind="embedded ? {} : { backLabel: 'Voltar', width: 'read' }"
     @close="emit('close')"
