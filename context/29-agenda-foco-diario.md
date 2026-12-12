@@ -6,7 +6,7 @@ Spec: `docs/superpowers/specs/2026-12-11-v5-agenda-foco-diario-design.md`. A v5 
 
 | Rota | Tela | Observação |
 |---|---|---|
-| `/` | redirect | `resolveInitialRoute` (`src/lib/initialRoute.ts`): `/foco` se há horário agora e `focusOnOpen`, senão `/agenda` |
+| `/` | redirect | `resolveInitialRoute` (`src/lib/initialRoute.ts`): `/foco` se há horário agora e `focusOnOpen`, senão `/agenda`. Se os horários chegam depois (cache/primeira leitura), `useFocusOnOpen` confere uma vez e troca para `/foco`, nunca depois que a pessoa navegou |
 | `/agenda` | `views/AgendaView.vue` | semana, criar/mover/editar horários, treino extra |
 | `/foco` | `views/FocusView.vue` | horário atual, próximo, linha do tempo de hoje, entra na lição |
 | `/planos` | `views/PlansView.vue` | Minhas trilhas (antes `TrailsPage`); aceita `?instrumento=` |
@@ -22,11 +22,13 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, `keysCaptu
 
 - `src/lib/googleAuth.ts`: Google Identity Services (token client, carregado sob demanda). Escopos exatos (`CALENDAR_SCOPES`): `calendar.app.created`, `calendar.calendarlist.readonly`, `calendar.events.readonly`. Escrita só na agenda criada pelo app; as demais são só leitura.
 - Token de acesso **só em memória**. `localStorage` guarda apenas o marcador `trilha-musical-cal-connected:v1` ("já conectou antes", sem o token). Estados: `disconnected | connected | needsReconnect | unavailable`.
+- A janela do Google só abre num toque (sem gesto o navegador bloqueia): ao abrir o app com o marcador e sem token o estado é `needsReconnect` e a Agenda mostra o cache; `getToken` nunca pede token sozinho (`CalendarTokenError`). "Conectar" pede o consentimento completo só na primeira vez; "Reconectar agenda" (`reconnect`) usa `prompt: ''`. Conectar/Reconectar atualiza a lista de agendas e reaproveita uma agenda "Trilha Musical" existente.
+- Sair da conta (ou trocar de conta) zera token (sem revogar), marcador, agendas, eventos, preferências da agenda e a sessão em curso (`resetForLogout` nos stores `calendar` e `sessions`).
 - `unavailable` quando falta `VITE_GOOGLE_CLIENT_ID`: a aba Agenda mostra "Agenda indisponível neste ambiente" e o resto do app funciona.
 - `src/lib/calendarApi.ts`: cliente REST (`createCalendarApi`), `toGoogleEvent`/`fromGoogleEvent`, escopo de edição `SlotScope = 'one' | 'following'`. "Este e os seguintes" em recorrência: o evento antigo termina antes da ocorrência (`UNTIL`) e um novo começa nela com a nova regra (`src/lib/rrule.ts`). Sem internet lança `CalendarOfflineError`.
 - Agenda criada: `Trilha Musical`. Propriedades privadas do evento: `app=trilha`, `trailId=<id>`, opcional `kind=extra`. Lembrete padrão `{ method: 'popup', minutes: 10 }`.
-- `src/stores/calendar.ts` (`useCalendarStore`): agendas, visíveis, `trailEvents`, `offline`, `needsReconnect`. Leitura: janela = semana visível −7 dias … +7 dias, `singleEvents=true`, `orderBy=startTime`, sem `syncToken`. Cache por `calendarId+janela`, validade `CACHE_TTL_MS = 300_000` (5 min), persistido em `trilha-musical-cal-cache:v1` (até 6 janelas) para uso offline.
-- Falhas: 401 desfaz a mudança otimista e vira `needsReconnect` ("Reconectar agenda"); offline mostra o cache com selo "offline" e desabilita criar/mover (`OFFLINE_MSG`); o Foco continua sugerindo o horário a partir do cache.
+- `src/stores/calendar.ts` (`useCalendarStore`): agendas, visíveis, `trailEvents`, `offline`, `needsReconnect`. Leitura: janela = semana visível −7 dias … +7 dias, `singleEvents=true`, `orderBy=startTime`, sem `syncToken`. Cache por `calendarId+janela`, validade `CACHE_TTL_MS = 300_000` (5 min), persistido em `trilha-musical-cal-cache:v1` (até 6 janelas, carimbado com o uid, junto com a lista de agendas `{id, summary, color, isTrail}` para o Perfil e as cores depois de recarregar) para uso offline. Cor de agenda desconhecida não é gravada (calculada ao mostrar). Sem token válido não busca: serve o cache.
+- Falhas: 401 da API tenta uma vez de novo; se falhar, desfaz a mudança otimista e vira `needsReconnect` ("Reconectar agenda"). Falta de token não é repetida; offline mostra o cache com selo "offline" e desabilita criar/mover (`OFFLINE_MSG`); o Foco continua sugerindo o horário a partir do cache.
 - Preferências da agenda no doc `users/{uid}`, campo `calendarPrefs: { trailCalendarId, visible: string[] }`.
 - Visualização: `vue-cal` via `src/lib/agendaAdapter.ts`; componentes em `src/components/agenda/` (`AgendaCalendar`, `AgendaEventCard`, `SlotForm`, `RecurrenceScopeDialog`). Testes/E2E usam `src/lib/fakeCalendar.ts` (`createFakeCalendarDeps`, `setCalendarDeps`).
 
@@ -34,7 +36,8 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, `keysCaptu
 
 - `src/lib/schedule.ts`: `currentSlot`, `nextSlot`, `todayTimeline` (`done | partial | missed | now | upcoming`), `estimateMinutes` (soma de `exerciseDuration` dos cards não arquivados, arredondada para cima a múltiplos de 5; `30` se 0), `weekWindow`.
 - `src/lib/sessions.ts` (puro): `classifySession` (`missed | extra | done | partial`), `statsKeys`, `statsDelta`, `moodDelta`, `missedToBackfill`.
-- `src/stores/sessions.ts` (`useSessionsStore`): sessão ativa em `trilha-musical-active-session:v1` (sobrevive a recarga; `finishing` guarda o fim real para retry), `startExtra`, `finish(reason)` com `completed | timeEnded | manual`, entradas de diário (paginadas, 50), backfill de perdidos (no máx. 90 dias, a partir de `trilha-musical-last-open:v1`).
+- `src/stores/sessions.ts` (`useSessionsStore`): sessão ativa em `trilha-musical-active-session:v1` (sobrevive a recarga; `finishing` guarda o fim real para retry), `startExtra`, `finish(reason)` com `completed | timeEnded | manual`, entradas de diário (paginadas, 50), backfill de perdidos (no máx. 90 dias, a partir de `trilha-musical-last-open:v1`; só eventos com trilha; `null` quando não deu para ler, e a abertura tenta de novo ao reconectar — `useSessionsOnOpen`).
+- Fim real limitado: horário termina no máximo no fim planejado (encerrar tarde não infla os minutos); extra no máximo 3 h após o início (`EXTRA_MAX_MS`), e o evento extra é ajustado até esse teto. Horário vencido com o app fechado é encerrado por tempo na abertura (`finishIfExpired`) e antes de iniciar outra sessão. Sem conta, encerrar limpa a sessão e avisa "Entre na sua conta para salvar o treino". Fechar a celebração só encerra a sessão da trilha celebrada.
 - `id` da sessão = `id` da instância do evento no Google: determinístico e idempotente entre aparelhos e no backfill (um documento só; totais incrementados uma vez, via transação).
 - Sessão que atravessa a meia-noite ou o fuso entra no dia/mês do **início local**.
 - `src/composables/useSessionTracker.ts`: relógio de 30 s; horário atual, próximo, conflito (sessão ativa de outra trilha), fim por tempo, entrada automática e horários dispensados.
