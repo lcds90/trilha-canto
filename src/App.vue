@@ -19,6 +19,8 @@ import LoginScreen from '@/components/LoginScreen.vue'
 import ForceUpdateScreen from '@/components/ForceUpdateScreen.vue'
 import { useForceUpdate } from '@/composables/useForceUpdate'
 import AppHeader from '@/components/stage/AppHeader.vue'
+import FocusBar from '@/components/focus/FocusBar.vue'
+import { isFocusArea } from '@/lib/shortcuts'
 import UndoToast from '@/components/UndoToast.vue'
 import AppTabs from '@/components/AppTabs.vue'
 import AgendaView from '@/views/AgendaView.vue'
@@ -128,6 +130,7 @@ watch(
   <LoginScreen v-else-if="!authStore.user" />
   <div v-else class="app-layout">
     <AppHeader v-model:show-shortcuts="showShortcuts" />
+    <FocusBar v-if="isFocusArea(route.name)" />
     <!-- Modos livres em tela cheia: substituem mapa e etapa enquanto a rota estiver ativa -->
     <!-- Troca de rota: a tela atual sai rápido e a nova sobe e assenta -->
     <Transition name="route" mode="out-in">

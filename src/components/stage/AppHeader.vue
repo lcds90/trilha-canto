@@ -7,11 +7,7 @@ import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
 import { useAuthStore } from '@/stores/auth'
 import { useStreakStore } from '@/stores/streak'
 import { useRoutineStore } from '@/stores/routine'
-import { useTrailsStore } from '@/stores/trails'
-import InstrumentPicker from '@/components/stage/InstrumentPicker.vue'
-import { INSTRUMENTS } from '@/types'
-import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
-import type { Instrument } from '@/types'
+import { isFocusArea, shortcutBlocked } from '@/lib/shortcuts'
 import { usePlayerStore } from '@/stores/player'
 import StreakHistoryModal from '@/components/StreakHistoryModal.vue'
 import AppTabs from '@/components/AppTabs.vue'
@@ -39,18 +35,7 @@ const brandHover = ref(false)
 const logo = useLogoState()
 const streakStore = useStreakStore()
 const routineStore = useRoutineStore()
-const trailsStore = useTrailsStore()
 
-// Seletor de instrumento (atalho I); sem trilha visível → pede a página de trilhas
-const pickerOpen = ref(false)
-const instrumentBtn = ref<HTMLButtonElement | null>(null)
-watch(pickerOpen, (o) => { if (!o) nextTick(() => instrumentBtn.value?.focus()) })
-const instrumentLabel = computed(() => INSTRUMENTS.find(i => i.id === trailsStore.activeInstrument)?.label ?? '')
-function chooseInstrument(i: Instrument) {
-  pickerOpen.value = false
-  if (trailsStore.visibleByInstrument(i).length === 0) { trailsStore.openTrailsPage(i); return }
-  trailsStore.setInstrument(i)
-}
 const playerStore = usePlayerStore()
 
 // Ofensiva conta dias; o que importa agora é o progresso de hoje
@@ -67,17 +52,8 @@ const streakText = computed(() => {
   if (n === 0) return 'Comece hoje'
   return `${n} ${n === 1 ? 'dia' : 'dias'}`
 })
-// Telas navegáveis do cabeçalho; RouterLink marca a atual com .is-current e aria-current="page"
-const MODE_LINKS = [
-  { to: '/foco', label: 'Foco', tip: 'Foco', icon: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z' },
-  { to: '/afinador', label: 'Afinador em tela cheia', tip: 'Afinador', icon: 'M9 2v8a3 3 0 0 0 6 0V2M12 13v9M9 22h6' },
-  { to: '/metronomo', label: 'Metrônomo em tela cheia', tip: 'Metrônomo', icon: 'M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10' },
-] as const
-// Afinador, Metrônomo, Instrumento (e seus atalhos 1/2/3/I) só existem na aba Foco e nas suas telas cheias
-// Na tela de Foco a aba "Foco" já está ativa; o atalho só aparece nas telas cheias, como caminho de volta. Atalhos 1/2/3 seguem a ordem original.
-const modeLinks = computed(() => MODE_LINKS.map((m, i) => ({ ...m, key: i + 1 })).filter(m => !(m.to === '/foco' && route.name === 'foco')))
-const inFocusArea = computed(() => route.name === 'foco' || route.name === 'afinador' || route.name === 'metronomo')
-watch(inFocusArea, on => { if (!on) pickerOpen.value = false })
+// Atalhos da aba Foco (usados pela ajuda); os botões vivem na FocusBar
+const inFocusArea = computed(() => isFocusArea(route.name))
 // Painel da ofensiva; clique fora ou Esc fecha
 type Panel = 'streak' | null
 const openPanel = ref<Panel>(null)
@@ -105,22 +81,23 @@ function onKey(e: KeyboardEvent) {
   else if (e.key === 'Escape' && props.showShortcuts && route.name !== 'foco') emit('update:showShortcuts', false)
   else goToModeByKey(e)
 }
-// Atalhos 1/2/3: trocam entre Foco, Afinador e Metrônomo (só na aba Foco e suas telas cheias)
+// Atalhos A/F/P/D: trocam de aba (1/2/3 e I são da FocusBar)
 function goToModeByKey(e: KeyboardEvent) {
-  if (keysCaptured.value || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
-  const t = e.target as HTMLElement
-  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName) || t.isContentEditable) return
-  // Edição da rotina/card aberta: não sai da tela no meio da edição
-  if (playerStore.routineEditing || playerStore.editingCardId) return
-  if (e.key.toLowerCase() === 'i' && inFocusArea.value && !pickerOpen.value) { close(); pickerOpen.value = true; return }
+  if (shortcutBlocked(e, { captured: keysCaptured.value, editing: playerStore.routineEditing || !!playerStore.editingCardId })) return
+  // O seletor de instrumento abre por cima: fecha o painel do cabeçalho
+  if (e.key.toLowerCase() === 'i' && inFocusArea.value) { close(); return }
   const byLetter: Record<string, string> = { a: '/agenda', f: '/foco', p: '/planos', d: '/diario' }
-  const byDigit = inFocusArea.value ? MODE_LINKS[Number(e.key) - 1]?.to : undefined
-  const dest = byLetter[e.key.toLowerCase()] ?? byDigit
+  const dest = byLetter[e.key.toLowerCase()]
   if (!dest || route.path === dest) return
   close()
   emit('update:showShortcuts', false)
   router.push(dest)
 }
+// Qualquer troca de tela (abas, 1/2/3, voltar) fecha o painel e a ajuda
+watch(() => route.path, () => {
+  close()
+  emit('update:showShortcuts', false)
+})
 onMounted(() => {
   document.addEventListener('pointerdown', onDocPointerDown, true)
   document.addEventListener('keydown', onKey)
@@ -178,7 +155,7 @@ const shortcutGroups = computed(() => inFocusArea.value
 </script>
 
 <template>
-  <header class="app-header" :class="{ 'picker-open': pickerOpen }">
+  <header class="app-header">
     <div
       class="brand"
       :title="logo.label ?? undefined"
@@ -209,25 +186,6 @@ const shortcutGroups = computed(() => inFocusArea.value
         <span class="pill-tip" role="tooltip">{{ streakTip }}</span>
       </button>
 
-      <!-- Telas do app: Lições (rotina), Afinador e Metrônomo em tela cheia.
-           Um só grupo segmentado, para caber no cabeçalho do celular sem apertar. -->
-      <Transition name="mode-fade">
-      <nav v-if="inFocusArea" class="mode-nav" aria-label="Telas">
-        <RouterLink
-          v-for="m in modeLinks"
-          :key="m.to"
-          :to="m.to"
-          class="mode-btn"
-          exact-active-class="is-current"
-          :aria-label="m.label"
-          :aria-keyshortcuts="String(m.key)"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="m.icon" /></svg>
-          <span class="mode-tip" aria-hidden="true">{{ m.tip }} <kbd v-if="!keysCaptured" class="hide-sm">{{ m.key }}</kbd></span>
-        </RouterLink>
-      </nav>
-      </Transition>
-
       <button
         type="button"
         ref="shortcutsBtn"
@@ -244,25 +202,6 @@ const shortcutGroups = computed(() => inFocusArea.value
           Notas
         </span>
       </button>
-
-      <Transition name="mode-fade">
-      <div v-if="inFocusArea" class="instrument-wrap">
-        <button
-          ref="instrumentBtn"
-          type="button"
-          class="icon-btn instrument-btn"
-          :aria-label="`Instrumento: ${instrumentLabel} (I)`"
-          :aria-expanded="pickerOpen"
-          aria-haspopup="listbox"
-          v-tooltip="`Instrumento (I)`"
-          @click="pickerOpen = !pickerOpen"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[trailsStore.activeInstrument]" /></svg>
-          <span class="hide-sm">{{ instrumentLabel }}</span>
-        </button>
-        <InstrumentPicker v-if="pickerOpen" @close="pickerOpen = false" @select="chooseInstrument" @trails="i => { pickerOpen = false; trailsStore.openTrailsPage(i) }" />
-      </div>
-      </Transition>
 
       <div class="account">
         <router-link
@@ -327,8 +266,7 @@ const shortcutGroups = computed(() => inFocusArea.value
   background: var(--surface-0);
   z-index: 30;
 }
-/* Seletor de instrumento aberto: header acima da barra do player (z 40) para o seletor cobrir a tela no mobile */
-.app-header.picker-open { z-index: 45; }
+
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .brand > :first-child { flex: none; }
 .greet { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-title); }
@@ -364,8 +302,6 @@ const shortcutGroups = computed(() => inFocusArea.value
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-body);
 }
 .account { position: relative; }
-.instrument-wrap { position: relative; margin-right: -6px; }
-.instrument-btn { border-radius: 999px 0 0 999px; }
 .avatar {
   width: 44px; height: 44px; border-radius: 999px; background: var(--surface-2); border: 2px solid var(--line-strong);
   color: var(--text-soft); font-weight: 700; overflow: hidden; padding: 0;
@@ -385,26 +321,6 @@ const shortcutGroups = computed(() => inFocusArea.value
 .captured-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--line-strong); color: var(--text-soft); font-size: var(--fs-caption); line-height: 1.6; }
 .captured-note kbd { font-size: 11px; }
 .shortcut-groups.suspended { opacity: .5; }
-/* Grupo segmentado de telas: um contêiner, três alvos colados (cabe no celular) */
-.mode-fade-enter-active, .mode-fade-leave-active { transition: opacity .2s ease-out; }
-.mode-fade-enter-from, .mode-fade-leave-to { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .mode-fade-enter-active, .mode-fade-leave-active { transition: none; } }
-.mode-nav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); }
-.mode-btn {
-  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 999px; color: var(--text-soft);
-  transition: background-color .15s ease-out, color .15s ease-out;
-}
-.mode-btn:hover { color: var(--text); background: var(--surface-1); }
-.mode-btn:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 1px; }
-/* Rota ativa: superfície elevada + contorno + texto forte. Neutro de propósito:
-   o amarelo fica com o "agora" dentro da tela (The One Light Rule). */
-.mode-btn.is-current { color: var(--text-strong); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line-strong); }
-/* Tooltip próprio (não title): aparece no hover com atraso curto e no foco de teclado */
-.mode-btn { position: relative; }
-.mode-tip { position: absolute; top: calc(100% + 10px); left: 50%; z-index: 50; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); color: var(--text-soft); font-size: var(--fs-label); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -4px); transition: opacity .15s ease-out, transform .15s ease-out; }
-@media (hover: hover) { .mode-btn:hover .mode-tip { opacity: 1; transform: translate(-50%, 0); transition-delay: .3s; } }
-.mode-btn:focus-visible .mode-tip { opacity: 1; transform: translate(-50%, 0); }
-@media (prefers-reduced-motion: reduce) { .mode-btn, .mode-tip { transition: none; } }
 .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }
 .avatar img.loaded { opacity: 1; }
 .avatar.pending .avatar-initial { animation: avatar-pulse 1.4s ease-in-out infinite; }
@@ -448,18 +364,14 @@ kbd {
 }
 /* Telas bem estreitas: a saudação cede espaço às ações (o logo fica) */
 @media (max-width: 480px) { .greet { display: none; } }
-/* Com os atalhos de afinador e metrônomo, o logo cede espaço em telas muito estreitas */
-@media (max-width: 420px) { .brand { display: none; } .app-header .actions { gap: 8px; } .app-header.app-header { padding-inline: 12px; } }
 @media (max-width: 640px) {
   .app-header { padding: 10px 14px; gap: 10px; }
   .hide-sm { display: none; }
-  /* Mobile: ações centralizadas no espaço livre (sem logo, no centro do cabeçalho) */
-  .actions { gap: 10px; margin-inline: auto; }
+  .actions { gap: 10px; }
   .greet { font-size: var(--fs-body); }
   .streak-pill { gap: 6px; padding: 0 14px 0 12px; }
   .streak-pill .today { padding-left: 6px; }
   .icon-btn { padding: 0 10px; }
-  .mode-btn { width: 40px; }
   /* Mobile: a ofensiva vira folha ancorada no cabeçalho, alinhada às margens dele */
   .account { position: static; }
   .popover {

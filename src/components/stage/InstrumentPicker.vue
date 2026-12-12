@@ -38,10 +38,10 @@ function onKey(e: KeyboardEvent) {
 // Captura: o seletor tem prioridade sobre os atalhos globais enquanto aberto
 const listEl = ref<HTMLElement | null>(null)
 const activeId = computed(() => side.value ? 'picker-switch' : `picker-opt-${options.value[index.value]?.id}`)
-// Mobile: o seletor ocupa a tela toda abaixo do header (mede a borda inferior do header)
+// Mobile: o seletor ocupa a tela toda abaixo da barra do Foco (mede a borda inferior dela)
 const headerBottom = ref(0)
 onMounted(() => {
-  headerBottom.value = listEl.value?.closest('header')?.getBoundingClientRect().bottom ?? 0
+  headerBottom.value = Math.max(0, listEl.value?.closest('.focus-bar')?.getBoundingClientRect().bottom ?? 0)
   document.addEventListener('keydown', onKey, true)
   document.documentElement.classList.add('instrument-picker-open')
   listEl.value?.focus()
@@ -94,7 +94,7 @@ onUnmounted(() => {
 <style scoped>
 .picker-backdrop { position: fixed; inset: 0; z-index: 40; }
 .picker {
-  position: absolute; top: calc(100% + 8px); right: 0; z-index: 41; width: 320px; padding: 6px;
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 41; width: 320px; padding: 6px;
   background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: 14px;
   box-shadow: var(--shadow-pop);
 }

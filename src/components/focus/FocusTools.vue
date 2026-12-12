@@ -1,0 +1,115 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
+import { useTrailsStore } from '@/stores/trails'
+import { usePlayerStore } from '@/stores/player'
+import InstrumentPicker from '@/components/stage/InstrumentPicker.vue'
+import { INSTRUMENTS } from '@/types'
+import type { Instrument } from '@/types'
+import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
+import { shortcutBlocked } from '@/lib/shortcuts'
+
+/** Ferramentas do Foco: instrumento e as três telas (Foco, Afinador, Metrônomo). */
+const route = useRoute()
+const router = useRouter()
+const { captured: keysCaptured } = useKeyboardCapture()
+const trailsStore = useTrailsStore()
+const playerStore = usePlayerStore()
+
+// Seletor de instrumento (atalho I); sem trilha visível → pede a página de trilhas
+const pickerOpen = ref(false)
+const instrumentBtn = ref<HTMLButtonElement | null>(null)
+watch(pickerOpen, (o) => { if (!o) nextTick(() => instrumentBtn.value?.focus()) })
+const instrumentLabel = computed(() => INSTRUMENTS.find(i => i.id === trailsStore.activeInstrument)?.label ?? '')
+function chooseInstrument(i: Instrument) {
+  pickerOpen.value = false
+  if (trailsStore.visibleByInstrument(i).length === 0) { trailsStore.openTrailsPage(i); return }
+  trailsStore.setInstrument(i)
+}
+// Telas navegáveis; RouterLink marca a atual com .is-current e aria-current="page". Atalhos 1/2/3 nesta ordem.
+const MODE_LINKS = [
+  { to: '/foco', label: 'Foco', tip: 'Foco', icon: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z' },
+  { to: '/afinador', label: 'Afinador em tela cheia', tip: 'Afinador', icon: 'M9 2v8a3 3 0 0 0 6 0V2M12 13v9M9 22h6' },
+  { to: '/metronomo', label: 'Metrônomo em tela cheia', tip: 'Metrônomo', icon: 'M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10' },
+] as const
+function onKey(e: KeyboardEvent) {
+  if (shortcutBlocked(e, { captured: keysCaptured.value, editing: playerStore.routineEditing || !!playerStore.editingCardId })) return
+  if (e.key.toLowerCase() === 'i') {
+    if (!pickerOpen.value && !document.querySelector('[role="dialog"][aria-modal="true"]')) pickerOpen.value = true
+    return
+  }
+  const dest = MODE_LINKS[Number(e.key) - 1]?.to
+  if (dest && route.path !== dest) void router.push(dest)
+}
+onMounted(() => document.addEventListener('keydown', onKey))
+onUnmounted(() => document.removeEventListener('keydown', onKey))
+</script>
+
+<template>
+  <div class="focus-tools">
+      <div class="instrument-wrap">
+        <button
+          ref="instrumentBtn"
+          type="button"
+          class="icon-btn instrument-btn"
+          :aria-label="`Instrumento: ${instrumentLabel} (I)`"
+          :aria-expanded="pickerOpen"
+          aria-haspopup="listbox"
+          v-tooltip="`Instrumento (I)`"
+          @click="pickerOpen = !pickerOpen"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[trailsStore.activeInstrument]" /></svg>
+          <span>{{ instrumentLabel }}</span>
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <InstrumentPicker v-if="pickerOpen" @close="pickerOpen = false" @select="chooseInstrument" @trails="i => { pickerOpen = false; trailsStore.openTrailsPage(i) }" />
+      </div>
+      <nav class="mode-nav" aria-label="Telas">
+        <RouterLink
+          v-for="(m, i) in MODE_LINKS"
+          :key="m.to"
+          :to="m.to"
+          class="mode-btn"
+          exact-active-class="is-current"
+          :aria-label="m.label"
+          :aria-keyshortcuts="String(i + 1)"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="m.icon" /></svg>
+          <span class="mode-tip" aria-hidden="true">{{ m.tip }} <kbd v-if="!keysCaptured" class="hide-sm">{{ i + 1 }}</kbd></span>
+        </RouterLink>
+      </nav>
+  </div>
+</template>
+
+<style scoped>
+.focus-tools { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; gap: 8px;
+  background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-body);
+}
+.instrument-wrap { position: relative; }
+.chev { color: var(--text-muted); }
+/* Grupo segmentado de telas: um contêiner, três alvos colados (cabe no celular) */
+.mode-nav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); }
+.mode-btn {
+  width: 40px; height: 40px; display: grid; place-items: center; border-radius: 999px; color: var(--text-soft);
+  transition: background-color .15s ease-out, color .15s ease-out;
+}
+.mode-btn:hover { color: var(--text); background: var(--surface-1); }
+.mode-btn:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 1px; }
+/* Rota ativa: superfície elevada + contorno + texto forte. Neutro de propósito:
+   o amarelo fica com o "agora" dentro da tela (The One Light Rule). */
+.mode-btn.is-current { color: var(--text-strong); background: var(--surface-1); box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* Tooltip próprio (não title): aparece no hover com atraso curto e no foco de teclado */
+.mode-btn { position: relative; }
+.mode-tip { position: absolute; top: calc(100% + 10px); left: 50%; z-index: 50; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); color: var(--text-soft); font-size: var(--fs-label); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -4px); transition: opacity .15s ease-out, transform .15s ease-out; }
+@media (hover: hover) { .mode-btn:hover .mode-tip { opacity: 1; transform: translate(-50%, 0); transition-delay: .3s; } }
+.mode-btn:focus-visible .mode-tip { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .mode-btn, .mode-tip { transition: none; } }
+kbd {
+  display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-2);
+  color: var(--accent-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); text-align: center;
+}
+@media (max-width: 640px) { .hide-sm { display: none; } }
+</style>
