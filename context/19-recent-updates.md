@@ -22,7 +22,7 @@ Este documento resume as melhorias, correções de bugs e evoluções de UI/UX a
 - Breaking: a página inicial passa a ser a Agenda e o menu do avatar vira a página Perfil. O launcher (`TrailLauncher.vue`) deixou de ser a página inicial: virou um painel aberto a partir do Foco por "Treinar outra trilha" (`useStartScreen.ts` só expõe `launcherOpen`/`openLauncher`/`closeLauncher`). A preferência "Sempre abrir na última trilha" e a chave `trilha-musical-start-last:v1` foram removidas (`useAppPrefs` apaga a chave antiga).
 - Abas `/agenda`, `/foco`, `/planos`, `/diario`, `/perfil` (`AppTabs.vue`), atalhos `A`/`F`/`P`/`D` e `1` agora vai ao Foco.
 - Integração com o Google Agenda (agenda `Trilha Musical`, 3 escopos, token só em memória, cache de 5 min offline), sessões e totais no Firestore (`sessions`, `journal`, `stats`). Ver `context/29-agenda-foco-diario.md`.
-- Nova variável `VITE_GOOGLE_CLIENT_ID`.
+- Nova variável `GOOGLE_CLIENT_ID` (sem prefixo `VITE_`, para a Vercel). v5.1.2: `GOOGLE_CLIENT_ID` entra no `envPrefix` do `vite.config.ts`; sem isso o Vite não a expunha e a Agenda ficava `unavailable`.
 
 ## v4.1.0 — Página inicial de escolha de trilha (2026-12-10)
 

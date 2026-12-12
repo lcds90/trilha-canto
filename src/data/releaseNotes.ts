@@ -31,6 +31,13 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.1.2',
+    date: '2026-12-12',
+    items: [
+      { kind: 'fix', text: 'A Agenda do Google volta a funcionar no app publicado: ela não aparecia como disponível mesmo com a conexão configurada.' },
+    ],
+  },
+  {
     version: '5.1.1',
     date: '2026-12-12',
     items: [

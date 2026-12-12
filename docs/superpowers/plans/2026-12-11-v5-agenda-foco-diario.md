@@ -15,7 +15,7 @@
 - Trabalho na branch `feat/v5-agenda` (não na `main`): commits intermediários não sobem versão; a versão 5.0.0, as release notes e as docs entram uma vez, na Task 12, conforme a regra pré-commit do `CLAUDE.md`.
 - Versão `5.0.0` (`feat!:`); `minAppVersion` continua `4.0.0`. Entrada `5.0.0` no topo de `RELEASE_NOTES` com itens `{ kind: 'feat' }`.
 - Escopos OAuth exatamente: `https://www.googleapis.com/auth/calendar.app.created`, `https://www.googleapis.com/auth/calendar.calendarlist.readonly`, `https://www.googleapis.com/auth/calendar.events.readonly`. Nenhum outro.
-- Client ID em `VITE_GOOGLE_CLIENT_ID` (adicionar ao `.env.example` e à tipagem de env). Sem ele, a aba Agenda mostra "Agenda indisponível neste ambiente" e o resto funciona.
+- Client ID em `GOOGLE_CLIENT_ID` (adicionar ao `.env.example` e à tipagem de env). Sem ele, a aba Agenda mostra "Agenda indisponível neste ambiente" e o resto funciona.
 - Token de acesso **só em memória** (nunca `localStorage`/Firestore).
 - Nome da agenda criada: `Trilha Musical`. Propriedades privadas do evento: `app=trilha`, `trailId=<id>`, opcional `kind=extra`.
 - Leitura do Google: janela = semana visível −7 dias … +7 dias, `singleEvents=true`, `orderBy=startTime`; cache por `calendarId+janela` com validade de 5 min (`CACHE_TTL_MS = 300_000`), persistido no `localStorage` (`trilha-musical-cal-cache:v1`) para uso offline. Sem `syncToken`.
@@ -110,7 +110,7 @@ it('moodDelta: novo, troca e remoção', () => {
 
 **Files:**
 - Create: `src/lib/googleAuth.ts`, `src/lib/googleAuth.spec.ts`
-- Modify: `.env.example` (`VITE_GOOGLE_CLIENT_ID=`), `src/env.d.ts` (ou o arquivo onde `ImportMetaEnv` é tipado)
+- Modify: `.env.example` (`GOOGLE_CLIENT_ID=`), `src/env.d.ts` (ou o arquivo onde `ImportMetaEnv` é tipado)
 
 **Interfaces:**
 - Produces: `CALENDAR_SCOPES: readonly string[]`; `type TokenState = 'disconnected' | 'connected' | 'needsReconnect' | 'unavailable'`; `createGoogleAuth(opts?: { clientId?: string; loadScript?: () => Promise<GisLike> }): { state: Ref<TokenState>; connect(): Promise<void> /* com prompt de consentimento */; getToken(): Promise<string> /* silencioso; renova se faltar < 60 s; se falhar, state = needsReconnect e lança CalendarAuthError */; disconnect(): void /* revoga */ }`; `class CalendarAuthError extends Error`.
@@ -378,7 +378,7 @@ it('moodDelta: novo, troca e remoção', () => {
 
 **Files:**
 - Modify: `package.json`/`package-lock.json` (`npm version major --no-git-tag-version` → `5.0.0`), `src/data/releaseNotes.ts`, `GEMINI.md`, `CLAUDE.md` (linha do roteador para `context/29-agenda-foco-diario.md`; atalhos novos no gatilho 2), `context/19-recent-updates.md`, `context/15-app-vue.md`, `context/13-component-player-controls.md` (atalhos), `context/26-trilhas-e-instrumentos.md` (launcher/Planos)
-- Create: `context/29-agenda-foco-diario.md` (escopos, cache, sessões/stats, rotas, setup do Google Cloud: ativar a Calendar API, OAuth Client Web com as origens, consentimento em Teste com o usuário de teste, `VITE_GOOGLE_CLIENT_ID`)
+- Create: `context/29-agenda-foco-diario.md` (escopos, cache, sessões/stats, rotas, setup do Google Cloud: ativar a Calendar API, OAuth Client Web com as origens, consentimento em Teste com o usuário de teste, `GOOGLE_CLIENT_ID`)
 
 - [ ] **Step 1:** Adicionar a entrada `5.0.0` em `RELEASE_NOTES` (data `2026-12-11`), com estes itens `feat`:
   - "Nova Agenda: veja seus treinos junto com a sua rotina do Google Agenda."

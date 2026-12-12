@@ -19,7 +19,7 @@ interface ImportMetaEnv {
   readonly APPCHECK_DEBUG_TOKEN?: string
   readonly YOUTUBE_API_KEY?: string
   /** OAuth Client ID (Web) do Google Cloud para o Google Agenda */
-  readonly VITE_GOOGLE_CLIENT_ID?: string
+  readonly GOOGLE_CLIENT_ID?: string
 }
 
 interface ImportMeta {
