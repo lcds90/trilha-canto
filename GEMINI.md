@@ -93,7 +93,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
   - Linha principal unificada:⏮, ▶/⏸, ⏭ e **Checkbox de Conclusão de Aula** lado a lado (`.complete-toggle-pill`).
   - **Checkbox Junto ao Player:** O usuário marca ou desmarca a conclusão do exercício diretamente na barra de transporte com um clique ou via atalho `C`.
   - Linha secundária compacta: Slider discreto de volume, toggle de "Avançar automaticamente" e botão do **Voice Coach** (`🎙️ Voz On/Off`).
-- **Atalhos de Teclado Globais:** Space (Play/Pause), Setas Esquerda/Direita (Voltar/Avançar), C (Concluir), M (Metrônomo), T (Timer), V (Voz on/off — também via botão 🔈/🔇 no header), H (Header), E (Modo de Edição), A/F/P/D (Agenda/Foco/Planos/Diário), 1/2/3 (ir para Foco/Afinador/Metrônomo, só na aba Foco e nas telas cheias do afinador/metrônomo, onde o grupo de botões também aparece), Esc (Sair).
+- **Atalhos de Teclado Globais:** Space (Play/Pause), Setas Cima/Baixo (card anterior/próximo; na lista aberta, move a seleção), Setas Esquerda/Direita (barra do Foco: trilhas, Foco, Afinador, Metrônomo), C (Concluir), M (Metrônomo), T (Timer), V (Voz on/off — também via botão 🔈/🔇 no header), H (Header), E (Modo de Edição), 1/2/3/4 (Agenda/Foco/Planos/Diário), I (seletor de instrumento), Esc (Sair).
 - **Auto-advance:** Avança automaticamente para o próximo exercício ao concluir (via timer ou checkbox).
 
 ### Metrônomo e Temporizador Integrados (Web Audio API & Voice Coach)

@@ -2,6 +2,13 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.4.0 — Atalhos, Agenda no Foco e progresso na trilha (2026-12-12)
+- Atalhos: `1`–`4` abas, `← →` barra do Foco, `↑ ↓` cards.
+- Google Agenda: token (~1 h) em `localStorage`, `login_hint`, Conectar/Reconectar na `TodayTimeline`, header COOP no dev server.
+- Progresso de hoje saiu do `AppHeader` e foi para o mapa (`StageMap`/`StageMapPath`).
+- Trilhas: `toCloudTrail`/`fromCloudTrail` evitam lista aninhada no Firestore.
+- Mobile: selects no `FreeTuner`, barra do Foco centralizada, tooltip da ofensiva sem rolagem horizontal.
+
 ## v5.3.0 — Barra do Foco (2026-12-12)
 - `components/focus/FocusBar.vue` (renderizada pelo `App.vue` em `foco`/`afinador`/`metronomo`) junta `FocusTools.vue` (instrumento, telas, atalhos `1`/`2`/`3`/`I`) e `FocusSession.vue` (horário, sugestão, `useSessionTracker`; só no Foco, sem launcher).
 - O `AppHeader` fica com marca, abas, ofensiva, atalhos e avatar. `lib/shortcuts.ts`: `isFocusArea`, `shortcutBlocked`.

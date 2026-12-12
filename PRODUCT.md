@@ -21,7 +21,7 @@ A routine built around one singer's own practice. It holds their five sections, 
 ## Operating Context
 
 - Practice happens with the device on a stand a few feet away while singing. Hands are often busy, so voice coach, auto-advance and Cadência carry the session.
-- Mobile, as an installed PWA, is the primary device. Desktop use is keyboard-first, with global shortcuts: Space, ←/→, C, M, T, V, H, E, Esc.
+- Mobile, as an installed PWA, is the primary device. Desktop use is keyboard-first, with global shortcuts: Space, ↑/↓ (cards), ←/→ (barra do Foco), 1–4 (abas), I, C, M, T, V, H, E, Esc.
 - The routine has five fixed sections: Respiração e Suporte, Aquecimento Corporal, Aquecimento Vocal, Vocalizes, Aplicação na Música.
 - The UI language is Brazilian Portuguese. The domain glossary is in `CONTEXT.md`: Cadência, Repetição, Instrução do card.
 
