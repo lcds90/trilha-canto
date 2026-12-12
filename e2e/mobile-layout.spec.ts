@@ -134,3 +134,24 @@ test('mobile: progresso do dia só aparece com a trilha aberta', async ({ page }
   await page.locator('.strip-open').click()
   await expect(page.locator('.sheet')).toContainText(/hoje\s*0\/\d+ etapas/)
 })
+
+test('guia Acervo cabe em 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/foco')
+  await page.getByRole('tab', { name: 'Acervo' }).click()
+  await expect(page.getByRole('region', { name: 'Acervo de vídeos' })).toBeAttached()
+  await expectNoHScroll(page, 320)
+})
+
+for (const [name, size, box] of [['celular', { width: 390, height: 560 }, '.app-scroll'], ['desktop', { width: 1280, height: 560 }, '#stage-list']] as const) {
+  test(`ao concluir a edição, volta ao primeiro exercício (${name})`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await page.goto('/foco')
+    await page.getByRole('button', { name: 'Editar rotina' }).click()
+    await page.locator(box).evaluate(e => e.scrollTo(0, e.scrollHeight))
+    const first = page.locator('.card-list li.card').first()
+    await expect(first).not.toBeInViewport()
+    await page.getByRole('button', { name: 'Concluir edição' }).click()
+    await expect(first).toBeInViewport({ ratio: 1 })
+  })
+}

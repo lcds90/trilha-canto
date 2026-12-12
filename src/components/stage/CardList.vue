@@ -6,6 +6,9 @@ import { cardDuration, extractYouTubeId, formatTime, mainVideo } from '@/lib/med
 import { checkVideos, type VideoStatus } from '@/lib/ytCache'
 import type { Exercise } from '@/types'
 import { useUndo } from '@/composables/useUndo'
+import AnimatedNumber from '@/components/AnimatedNumber.vue'
+import { useCardStagger } from '@/composables/useCardStagger'
+import { collapseEnter, collapseLeave, leaveCard, popCard, pulse } from '@/composables/listMotion'
 
 const emit = defineEmits<{ (e: 'completed', ev: MouseEvent, isActive: boolean): void }>()
 
@@ -69,6 +72,16 @@ const visible = computed(() => {
 // No modo de edição a lista precisa estar completa para reordenar
 watch(editing, on => { if (on) filterOpen.value = false })
 
+// Cascata dos cards: etapa, filtro, edição, ordem, conclusão e arquivamento (selecionar não reanima)
+const root = ref<HTMLElement | null>(null)
+useCardStagger(root, () => JSON.stringify([
+  node.value?.id, editing.value, [...active.value],
+  // em edição cada ação anima o próprio card; fora dela a ordem não conta (a troca de lugar já anima)
+  editing.value ? null : visible.value.map(({ c }) => `${c.id}:${+!!c.completed}${+!!c.archived}`).sort(),
+]))
+const enterCard = (el: Element, done: () => void) => (editing.value ? popCard(el, done) : done())
+const cardEl = (id: string) => root.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)
+
 function meta(c: Exercise): string {
   const secs = cardDuration(c)
   const dur = secs !== null ? formatTime(secs) : ''
@@ -118,6 +131,7 @@ function toggleDone(c: Exercise, ev: MouseEvent) {
 function edit(i: number, c: Exercise) {
   playerStore.selectCard(i)
   playerStore.editingCardId = c.id
+  pulse(cardEl(c.id))
 }
 
 function duplicate(c: Exercise) {
@@ -133,6 +147,8 @@ function archive(c: Exercise) {
   const archiving = !c.archived
   const wasDone = c.completed
   routineStore.setArchived(nodeId, c.id, archiving)
+  // em edição o card continua na lista: o pulso confirma a troca de estado
+  if (editing.value) pulse(cardEl(c.id))
   if (archiving) offerUndo(`"${c.name}" arquivado`, () => {
     routineStore.setArchived(nodeId, c.id, false)
     if (wasDone) routineStore.toggleExercise(nodeId, c.id, true)
@@ -167,12 +183,12 @@ function onDrop(i: number) {
 </script>
 
 <template>
-  <section class="card-list" :class="{ editing }" aria-label="Exercícios da etapa">
+  <section ref="root" class="card-list" :class="{ editing }" aria-label="Exercícios da etapa">
     <!-- Teleportado para o bloco fixo do StageView (abas + cabeçalho com o mesmo fundo/blur) -->
     <Teleport defer to="#list-sticky-head">
     <div class="head">
       <h2 v-if="editing" class="mode-label"><span class="dot" aria-hidden="true"></span>Editando rotina</h2>
-      <h2 v-else>Exercícios · {{ liveCount }}</h2>
+      <h2 v-else>Exercícios · <AnimatedNumber :value="liveCount" /></h2>
       <div class="head-actions">
         <button
           v-if="!editing && cards.length"
@@ -203,6 +219,7 @@ function onDrop(i: number) {
         </button>
       </div>
     </div>
+    <Transition :css="false" @enter="collapseEnter" @leave="collapseLeave">
     <div v-if="filterOpen && !editing" id="card-filters" class="filters" role="group" aria-label="Filtrar exercícios">
       <button
         v-for="f in FILTERS"
@@ -215,12 +232,16 @@ function onDrop(i: number) {
       >{{ f.label }}</button>
       <button v-if="active.size" type="button" class="chip clear" @click="active = new Set()">Limpar</button>
     </div>
+    </Transition>
     </Teleport>
 
-    <ul>
+    <!-- A chave troca com etapa, filtro e edição: aí a lista é outra, sem saída card a card -->
+    <TransitionGroup :key="`${node?.id}|${editing}|${[...active]}`" tag="ul" move-class="card-move" :css="false" @enter="enterCard" @leave="leaveCard">
       <li
         v-for="{ c, i } in visible"
         :key="c.id"
+        data-card
+        :data-id="c.id"
         class="card"
         :class="{ selected: playerStore.activeExerciseIndex === i, done: c.completed && !c.archived, archived: c.archived, dragging: dragFrom === i, over: dragOver === i && dragFrom !== i }"
         :draggable="editing"
@@ -277,7 +298,7 @@ function onDrop(i: number) {
         </div>
 
       </li>
-    </ul>
+    </TransitionGroup>
 
     <div v-if="cards.length && !visible.length" class="empty">Nenhum exercício com esses filtros. <button type="button" class="link" @click="active = new Set()">Limpar filtros</button></div>
     <div v-if="!cards.length" class="empty">Nenhum exercício nesta etapa ainda. Toque em Editar rotina e adicione um vídeo do YouTube.</div>
@@ -302,7 +323,7 @@ function onDrop(i: number) {
   .hb:not(.on):hover { border-color: var(--text-dim); color: var(--text-strong); }
   .hb::after {
     content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: 0; transform: translateY(-4px);
-    padding: 5px 8px; border-radius: 6px; background: #0F0F24; border: 1px solid var(--line-2); color: var(--text-strong);
+    padding: 5px 8px; border-radius: 6px; background: var(--surface-1); border: 1px solid var(--line-2); color: var(--text-strong);
     font-size: var(--fs-caption); font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 20;
     transition: opacity .12s, transform .12s;
   }
@@ -354,6 +375,10 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 /* Foco do teclado dentro de um card concluído: verde mais escuro que a borda, em vez do amarelo global */
 .card.done :focus-visible { outline-color: #15803D; }
 .card.dragging { opacity: .4; }
+/* Reordenar: os cards deslizam até o lugar novo (FLIP do TransitionGroup) */
+.card.card-move { transition: transform .35s cubic-bezier(.22, 1, .36, 1), border-color .15s, background .15s; }
+.thumb { transition: filter .25s; }
+@media (prefers-reduced-motion: reduce) { .card.card-move, .thumb { transition: none; } }
 .card.over { border-style: dashed; border-color: var(--accent); }
 .row { display: flex; align-items: center; gap: 10px; }
 .grip { cursor: grab; color: var(--text-dim); font-size: var(--fs-lead); letter-spacing: -2px; }
@@ -401,7 +426,7 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
   .tb.del:hover { background: var(--danger-tint); border-color: var(--danger); color: var(--danger); }
   .tb::after {
     content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 4px);
-    padding: 5px 8px; border-radius: 6px; background: #0F0F24; border: 1px solid var(--line-2); color: var(--text-strong);
+    padding: 5px 8px; border-radius: 6px; background: var(--surface-1); border: 1px solid var(--line-2); color: var(--text-strong);
     font-size: var(--fs-caption); font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 5;
     transition: opacity .12s, transform .12s;
   }

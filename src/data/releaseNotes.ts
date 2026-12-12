@@ -31,6 +31,19 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.6.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'Sugestões e Biblioteca agora são uma lista só: as de hoje em cima e o histórico embaixo, com "Todas as etapas" para ver o resto.' },
+      { kind: 'feat', text: 'Favoritos virou Salvos: junta o que você marcou e o que está na rotina, inclusive os arquivados, que dá para desarquivar ali mesmo.' },
+      { kind: 'feat', text: 'Os cards de vídeo ficaram mais simples: toque na imagem para assistir.' },
+      { kind: 'feat', text: 'As listas agora se movem de verdade: cards entram, saem e trocam de lugar com animação.' },
+      { kind: 'fix', text: 'Depois de concluir a edição da rotina, a lista volta para o primeiro exercício.' },
+      { kind: 'fix', text: 'No tema claro, as dicas dos botões e o aviso sobre o vídeo vazio ficaram legíveis.' },
+      { kind: 'fix', text: 'Nomes longos de canais não criam mais rolagem para o lado.' },
+    ],
+  },
+  {
     version: '5.5.0',
     date: '2026-12-12',
     items: [

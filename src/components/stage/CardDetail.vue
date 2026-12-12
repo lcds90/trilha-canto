@@ -703,6 +703,9 @@ function collapse(el: Element, done: () => void) {
   .ts-grid { grid-template-columns: 1fr; }
   .ts-grid.scroll { max-height: calc(5 * 44px + 4 * 6px); }
   .video-box, .ref-photo { flex: 1 1 0; min-height: 200px; max-height: none; aspect-ratio: auto; background: #000; }
+  /* Fundo preto nos dois temas: texto claro fixo */
+  .video-empty, .video-empty .btn-ghost { color: #E8EAF4; }
+  .video-empty .btn-ghost { border-color: rgba(255, 255, 255, .4); }
   .restore {
     display: block; align-self: center; margin-top: auto; padding: 6px 10px; border: 0; border-radius: 8px;
     background: transparent; color: var(--text-dim); font-size: var(--fs-caption); text-decoration: underline;

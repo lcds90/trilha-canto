@@ -2,6 +2,15 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.6.0 — Acervo em lista única e animações (2026-12-12)
+- "Sugestões", "Favoritos" e "Biblioteca" viraram uma lista: Sugestões de hoje + Histórico; busca e **Salvos** (marcados ∪ na rotina) em "Resultados".
+- `VideoCard.vue` substitui o card duplicado: sem Assistir/Fechar, compacto no Histórico, player com `playsinline` e mínimo de 200px.
+- Animações: `composables/useCardStagger.ts` (cascata dos `[data-card]` na Rotina e no Acervo), `AnimatedNumber.vue` nas contagens e altura animada ao recolher/expandir a lista no celular; tudo desligado com `prefers-reduced-motion`.
+- `composables/listMotion.ts`: saída e entrada de card, pulso em editar/arquivar, FLIP ao reordenar, abertura de "Filtrar"/"Canais", fade do aviso e do formulário; o card compacto cresce ao virar player.
+- "Pronto" volta ao topo da lista; "Todas as etapas" virou chip; tooltips da Rotina e o aviso sobre o player preto legíveis no tema claro.
+- Lógica pura em `librarySearch.ts`: `withToday`, `withRoutine`, `toHistory`, `routineCards`.
+- Vídeo de card arquivado continua em Salvos, com "Desarquivar". Ícones nos títulos, tooltip no filtro e "Canais" sem rolagem horizontal.
+
 ## v5.5.0 — Foco: escolha da trilha e mapa que cabe na tela (2026-12-12)
 - `FocusView` abre o `TrailLauncher` sozinho sem horário pendente e sem nada iniciado no dia (`useStartScreen.startedToday`); saíram "Outra trilha" e "Continuar".
 - Botão de trilha em foco: `↑ ↓` trocam de trilha; `InstrumentPicker` mostra o progresso de hoje e a ajuda de teclas.

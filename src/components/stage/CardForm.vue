@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { fadeEnter } from '@/composables/listMotion'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
@@ -134,12 +135,16 @@ const CADENCE_FIELDS = [
 ] as const
 
 const KINDS: MediaKind[] = ['image', 'audio', 'pdf', 'reference']
+
+// O formulário surge em vez de substituir a prática de repente
+const formEl = ref<HTMLElement | null>(null)
+onMounted(() => { if (formEl.value) fadeEnter(formEl.value, () => {}) })
 </script>
 
 <template>
   <Teleport to="body">
   <div ref="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="card-form-title">
-  <form class="card-form" @submit.prevent="save" @keydown.esc="close">
+  <form ref="formEl" class="card-form" @submit.prevent="save" @keydown.esc="close">
     <header class="head">
       <button type="button" class="close" aria-label="Fechar sem salvar" @click="close">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>

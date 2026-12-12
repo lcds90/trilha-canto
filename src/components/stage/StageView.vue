@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AnimatedNumber from '@/components/AnimatedNumber.vue'
+import { reducedMotion } from '@/composables/useCardStagger'
 import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import gsap from 'gsap'
@@ -64,6 +66,34 @@ const done = computed(() => node.value?.exercises.filter(e => e.completed && !e.
 // No mobile a lista completa fica recolhida: a trilha segmentada do progresso é a navegação entre cards
 // Lista aberta por padrão; navegar pelas setas reabre se estiver recolhida
 const listOpen = ref(true)
+// `listShown` segue `listOpen`, mas no celular só recolhe depois da animação
+const listShown = ref(true)
+const listEl = ref<HTMLElement | null>(null)
+watch(listOpen, async open => {
+  const el = listEl.value
+  const animate = el && !reducedMotion() && window.matchMedia?.('(max-width: 900px)').matches
+  if (el) gsap.killTweensOf(el)
+  if (!animate) { listShown.value = open; return }
+  const tween = { duration: 0.3, ease: 'power3.inOut', overflow: 'hidden' }
+  const clearProps = 'height,opacity,overflow'
+  if (open) {
+    listShown.value = true
+    await nextTick()
+    gsap.fromTo(el, { height: 0, opacity: 0, overflow: 'hidden' }, { ...tween, height: 'auto', opacity: 1, clearProps })
+  } else {
+    gsap.to(el, { ...tween, height: 0, opacity: 0, onComplete: () => { listShown.value = false; gsap.set(el, { clearProps }) } })
+  }
+})
+
+// Ao concluir a edição ("Pronto"), volta ao topo da lista para o primeiro exercício aparecer
+watch(() => playerStore.routineEditing, async on => {
+  const el = listEl.value
+  if (on || !el) return
+  await nextTick()
+  // Desktop: só a lista rola. Celular: quem rola é a página, até o começo da lista
+  if (window.matchMedia?.('(min-width: 901px)').matches) el.scrollTo({ top: 0 })
+  else el.scrollIntoView({ block: 'start' })
+})
 
 // ============ LARGURA DA LISTA (só desktop) ============
 // Arrastar a alça (ou setas do teclado) redimensiona a coluna; os cards se reorganizam em grade.
@@ -157,7 +187,7 @@ function toggleActiveDone() {
 
 // ============ ANIMAÇÃO DE NAVEGAÇÃO (↑ / ↓) ============
 const stageRef = ref<HTMLElement | null>(null)
-function animateNav(dir: number, nodeChanged: boolean) {
+function animateNav(dir: number) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
   nextTick(() => {
     const root = stageRef.value
@@ -176,10 +206,7 @@ function animateNav(dir: number, nodeChanged: boolean) {
         gsap.to(el, { y: -28 - Math.random() * 12, x: (Math.random() - 0.5) * 16, opacity: 0, duration: 0.7, delay: i * 0.06, ease: 'power2.out', onComplete: () => el.remove() })
       }
     }
-    if (nodeChanged) {
-      const items = root.querySelectorAll('.card-list .card')
-      if (items.length) gsap.fromTo(items, { x: 30 * dir, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, stagger: 0.04, ease: 'power2.out', clearProps: 'transform,opacity' })
-    }
+    // A cascata dos cards ao trocar de etapa fica no `useCardStagger` das listas
   })
 }
 
@@ -210,7 +237,7 @@ function selectRelative(delta: number) {
   const fromCard = playerStore.activeExerciseIndex
   navigate(delta)
   if (playerStore.activeNodeIndex !== fromNode || playerStore.activeExerciseIndex !== fromCard)
-    animateNav(Math.sign(delta), playerStore.activeNodeIndex !== fromNode)
+    animateNav(Math.sign(delta))
 }
 
 function navigate(delta: number) {
@@ -369,10 +396,10 @@ const TUNER_STAGES = ['vocalizes', 'pratica']
 
     <div class="cols">
       <button type="button" class="list-toggle" :aria-expanded="listOpen" aria-controls="stage-list" @click="listOpen = !listOpen">
-        <span>{{ listOpen ? 'Recolher exercícios' : `Ver todos os exercícios (${total})` }}</span>
+        <span><template v-if="listOpen">Recolher exercícios</template><template v-else>Ver todos os exercícios (<AnimatedNumber :value="total" />)</template></span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
       </button>
-      <div id="stage-list" class="col-list" :class="{ open: listOpen }" :style="{ '--list-w': `${listWidth}px` }">
+      <div id="stage-list" class="col-list" ref="listEl" :class="{ open: listShown }" :style="{ '--list-w': `${listWidth}px` }">
         <!-- Abas + cabeçalho da lista num único bloco fixo: um só fundo com blur, os cards passam por baixo.
              O cabeçalho do CardList é teleportado para #list-sticky-head. -->
         <div class="list-sticky">
@@ -497,6 +524,8 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   border-bottom: 1px solid var(--line-3);
 }
 #list-sticky-head:empty { display: none; }
+/* Acervo: busca e "Canais" são blocos separados */
+#list-sticky-head:has(.channels) { display: flex; flex-direction: column; gap: 10px; }
 .stage-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .stage-tabs button { flex: 1; min-height: 40px; border-radius: 9px; background: transparent; border: 0; color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .stage-tabs button[aria-selected="true"] { background: var(--accent-tint); color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--accent); }
