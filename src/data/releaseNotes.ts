@@ -31,6 +31,17 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.4.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'Novos atalhos: 1 a 4 trocam de aba, ← → percorrem trilhas e ferramentas do Foco e ↑ ↓ trocam de exercício.' },
+      { kind: 'feat', text: 'Dá para conectar a Google Agenda direto do Foco, e reabrir o app logo depois não pede login de novo.' },
+      { kind: 'feat', text: 'O progresso de hoje aparece junto da trilha, e os nomes das etapas aparecem inteiros.' },
+      { kind: 'fix', text: 'A trilha de teclado agora é salva na nuvem corretamente.' },
+      { kind: 'fix', text: 'No celular, o Foco, o afinador e a Agenda se ajustam melhor à tela, sem rolagem para o lado.' },
+    ],
+  },
+  {
     version: '5.3.0',
     date: '2026-12-12',
     items: [
