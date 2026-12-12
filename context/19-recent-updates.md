@@ -2,6 +2,10 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.1.3 — Afinador e Metrônomo só no Foco (2026-12-12)
+- `AppHeader.vue`: `inFocusArea` (rotas `foco`, `afinador`, `metronomo`) controla o grupo `.mode-nav` (com `<Transition name="mode-fade">`, só opacidade, desligada sob `prefers-reduced-motion`) e os atalhos `1`/`2`/`3`. As telas cheias mantêm o grupo para permitir voltar.
+- A ajuda (`H`) fora do Foco omite "Ferramentas" e as teclas `1`/`2`/`3`, Espaço, `←`, `→`, `C`, `E` (`shortcutGroups`). `M`/`T`/`V` já viviam no `StageView`, montado só no Foco.
+
 ## v5.1.1 — Piano responsivo (2026-12-12)
 - `PianoKeyboard.vue`: `.kb-scroll` com `container-type: inline-size` (a largura do teclado não empurra o layout); tecla branca `clamp(36px, 100cqi / N, 56px)` e altura `clamp(130px, 30cqi, 200px)`; faixa por props `low`/`high` (padrão C3–C6).
 - `MidiPracticeModule.vue` calcula a faixa (`keyRange`) pela extensão dos passos, em teclas brancas e com mínimo de uma oitava; toque livre mantém C3–C6.

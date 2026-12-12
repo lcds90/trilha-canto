@@ -73,6 +73,8 @@ const MODE_LINKS = [
   { to: '/afinador', label: 'Afinador em tela cheia', tip: 'Afinador', icon: 'M9 2v8a3 3 0 0 0 6 0V2M12 13v9M9 22h6' },
   { to: '/metronomo', label: 'Metrônomo em tela cheia', tip: 'Metrônomo', icon: 'M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10' },
 ] as const
+// Afinador e Metrônomo (e seus atalhos 1/2/3) só existem na aba Foco e nas suas telas cheias
+const inFocusArea = computed(() => route.name === 'foco' || route.name === 'afinador' || route.name === 'metronomo')
 // Painel da ofensiva; clique fora ou Esc fecha
 type Panel = 'streak' | null
 const openPanel = ref<Panel>(null)
@@ -100,7 +102,7 @@ function onKey(e: KeyboardEvent) {
   else if (e.key === 'Escape' && props.showShortcuts && route.name !== 'foco') emit('update:showShortcuts', false)
   else goToModeByKey(e)
 }
-// Atalhos 1/2/3: trocam entre Foco, Afinador e Metrônomo (vale em todas as telas)
+// Atalhos 1/2/3: trocam entre Foco, Afinador e Metrônomo (só na aba Foco e suas telas cheias)
 function goToModeByKey(e: KeyboardEvent) {
   if (keysCaptured.value || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
   const t = e.target as HTMLElement
@@ -109,7 +111,8 @@ function goToModeByKey(e: KeyboardEvent) {
   if (playerStore.routineEditing || playerStore.editingCardId) return
   if (e.key.toLowerCase() === 'i' && !pickerOpen.value) { close(); pickerOpen.value = true; return }
   const byLetter: Record<string, string> = { a: '/agenda', f: '/foco', p: '/planos', d: '/diario' }
-  const dest = byLetter[e.key.toLowerCase()] ?? MODE_LINKS[Number(e.key) - 1]?.to
+  const byDigit = inFocusArea.value ? MODE_LINKS[Number(e.key) - 1]?.to : undefined
+  const dest = byLetter[e.key.toLowerCase()] ?? byDigit
   if (!dest || route.path === dest) return
   close()
   emit('update:showShortcuts', false)
@@ -161,6 +164,13 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     ['Esc', 'Fechar edição / diálogos'],
   ] },
 ]
+// Fora do Foco, a ajuda omite o que só existe lá: ferramentas, atalhos do card e 1/2/3
+const FOCUS_ONLY_KEYS = ['1', '2', '3', 'Espaço', '←', '→', 'C', 'E']
+const shortcutGroups = computed(() => inFocusArea.value
+  ? SHORTCUT_GROUPS
+  : SHORTCUT_GROUPS
+    .filter(g => g.title !== 'Ferramentas')
+    .map(g => ({ ...g, items: g.items.filter(([k]) => !FOCUS_ONLY_KEYS.includes(k)) })))
 </script>
 
 <template>
@@ -197,7 +207,8 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
 
       <!-- Telas do app: Lições (rotina), Afinador e Metrônomo em tela cheia.
            Um só grupo segmentado, para caber no cabeçalho do celular sem apertar. -->
-      <nav class="mode-nav" aria-label="Telas">
+      <Transition name="mode-fade">
+      <nav v-if="inFocusArea" class="mode-nav" aria-label="Telas">
         <RouterLink
           v-for="(m, i) in MODE_LINKS"
           :key="m.to"
@@ -211,6 +222,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
           <span class="mode-tip" aria-hidden="true">{{ m.tip }} <kbd v-if="!keysCaptured" class="hide-sm">{{ i + 1 }}</kbd></span>
         </RouterLink>
       </nav>
+      </Transition>
 
       <button
         type="button"
@@ -278,7 +290,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
           (<kbd>A</kbd>…<kbd>;</kbd>, <kbd>Z</kbd>/<kbd>X</kbd> mudam a oitava). Volte para "Notas" ou saia do afinador para reativá-los.
         </p>
         <div class="shortcut-groups" :class="{ suspended: keysCaptured }">
-          <section v-for="g in SHORTCUT_GROUPS" :key="g.title" class="shortcut-group">
+          <section v-for="g in shortcutGroups" :key="g.title" class="shortcut-group">
             <h3>{{ g.title }}</h3>
             <dl>
               <div v-for="[k, d] in g.items" :key="k" class="shortcut-row">
@@ -368,6 +380,9 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
 .captured-note kbd { font-size: 11px; }
 .shortcut-groups.suspended { opacity: .5; }
 /* Grupo segmentado de telas: um contêiner, três alvos colados (cabe no celular) */
+.mode-fade-enter-active, .mode-fade-leave-active { transition: opacity .2s ease-out; }
+.mode-fade-enter-from, .mode-fade-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .mode-fade-enter-active, .mode-fade-leave-active { transition: none; } }
 .mode-nav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); }
 .mode-btn {
   width: 40px; height: 36px; display: grid; place-items: center; border-radius: 999px; color: var(--text-soft);

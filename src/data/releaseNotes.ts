@@ -31,6 +31,13 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.1.3',
+    date: '2026-12-12',
+    items: [
+      { kind: 'fix', text: 'Os botões de Afinador e Metrônomo, e os atalhos 1, 2 e 3, agora aparecem só na aba Foco, com uma transição suave.' },
+    ],
+  },
+  {
     version: '5.1.2',
     date: '2026-12-12',
     items: [
