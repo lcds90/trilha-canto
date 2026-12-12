@@ -4,12 +4,17 @@ import { INSTRUMENTS } from '@/types'
 import type { Instrument, Trail } from '@/types'
 import { useTrailsStore } from '@/stores/trails'
 import { useAuthStore } from '@/stores/auth'
+import { useCalendarStore } from '@/stores/calendar'
+import { useSessionsStore } from '@/stores/sessions'
+import { currentSlot } from '@/lib/schedule'
 import { useStartScreen } from '@/composables/useStartScreen'
 import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 
-/** Página inicial: escolhe em qual trilha entrar (ou deixa sempre abrir na última). */
+/** Escolhe em qual trilha entrar; sem horário em andamento, abre um treino extra na agenda. */
 const trails = useTrailsStore()
 const auth = useAuthStore()
+const calendar = useCalendarStore()
+const sessions = useSessionsStore()
 const { closeLauncher } = useStartScreen()
 
 const lastId = computed(() => trails.activeTrail?.id ?? null)
@@ -40,6 +45,13 @@ const chosen = ref<string | null>(null)
 const ripple = ref<{ id: string; x: number; y: number; k: number } | null>(null)
 let timer = 0
 
+/** Sem horário em andamento nem sessão ativa, treinar vira um treino extra na agenda (sem agenda, só treina). */
+async function startExtraIfFree(t: Trail) {
+  if (sessions.active || currentSlot(calendar.trailEvents, new Date())) return
+  if (calendar.tokenState !== 'connected') return
+  try { await sessions.startExtra(t) } catch (e) { console.warn('Treino extra não registrado na agenda', e) }
+}
+
 function enter(t: Trail, e?: MouseEvent) {
   if (chosen.value) return
   const el = e?.currentTarget as HTMLElement | undefined
@@ -51,6 +63,7 @@ function enter(t: Trail, e?: MouseEvent) {
   timer = window.setTimeout(() => {
     trails.activate(t.id)
     closeLauncher()
+    void startExtraIfFree(t)
   }, reduced ? 0 : 560)
 }
 

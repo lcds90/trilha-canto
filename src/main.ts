@@ -32,6 +32,8 @@ async function bootstrap() {
     cal.calendars = seed.calendars
     cal.trailCalendarId = seed.trailCalendarId
     cal.visibleIds = seed.calendars.map((c) => c.id)
+    // A rota de abertura ('/') decide Foco/Agenda pelos horários: carrega antes de navegar
+    await cal.loadWindow(new Date()).catch(() => {})
   }
   app.use(router)
   app.mount('#app')

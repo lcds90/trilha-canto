@@ -43,6 +43,10 @@ const streakStore = useStreakStore()
 const authStore = useAuthStore() // inicia o listener de autenticação (sync com Firestore ao logar)
 
 const router = useRouter()
+function onCelebrationClose() {
+  routineStore.dismissCelebration()
+  if (sessionsStore.active) sessionsStore.finish('completed').catch((e) => console.error('Falha ao encerrar o treino', e))
+}
 const showShortcuts = ref(false)
 // Importar garante a migração das chaves antigas de preferências na abertura
 useAppPrefs()
@@ -147,7 +151,7 @@ watch(
     <!-- Modal de Celebração: Treino Concluído -->
     <WorkoutCelebrationModal
       v-if="routineStore.showCompletionCelebration"
-      @close="routineStore.dismissCelebration"
+      @close="onCelebrationClose"
     />
   </div>
   </Transition>
