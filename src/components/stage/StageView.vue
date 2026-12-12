@@ -591,8 +591,8 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 
 @media (max-width: 900px) {
   .stage { padding: 16px 16px calc(112px + env(safe-area-inset-bottom)); gap: 14px; overflow: visible; }
-  /* Quem rola é o .app-scroll, que já começa abaixo do AppHeader */
-  .list-sticky { top: 0; }
+  /* Quem rola é o .app-scroll, que já começa abaixo do AppHeader. Opaco e de ponta a ponta: nada aparece por trás */
+  .list-sticky { top: -2px; margin-inline: -16px; padding: 8px 16px 10px; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .stage-head { grid-template-columns: 1fr; }
   .head-side { display: none; }
   h1 { font-size: var(--fs-display-sm); }
@@ -653,5 +653,4 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   .step-pill .chev, .step-pill:active { transform: none !important; }
   .pill-name.hop { animation: none; }
 }
-@media (max-width: 640px) { .list-sticky { top: 65px; } }
 </style>

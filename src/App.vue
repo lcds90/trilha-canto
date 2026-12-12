@@ -354,7 +354,8 @@ html { scrollbar-color: var(--line-2) var(--bg); }
 /* No desktop o wrapper não participa do layout */
 .app-scroll { display: contents; }
 @media (max-width: 900px) {
-  .app-scroll { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+  .app-scroll { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .app-scroll::-webkit-scrollbar { display: none; }
   /* As telas crescem dentro dele: sem rolagem dentro de rolagem */
   .app-scroll > :deep(*) { flex: 1 0 auto; min-height: auto; }
   .app-scroll > :deep(.focus-bar) { flex: none; }

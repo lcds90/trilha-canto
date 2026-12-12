@@ -160,7 +160,6 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
           </template>
         </span>
       </button>
-      <span v-if="stages.length" class="strip-today" aria-hidden="true"><b :class="{ some: doneCount > 0 }">{{ doneCount }}</b>/{{ stages.length }}</span>
       <button type="button" class="strip-arrow" aria-label="Próxima etapa" :disabled="playerStore.isLastNode" @click="playerStore.nextNode()">›</button>
     </div>
 
@@ -218,10 +217,10 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .rail-node.active { width: 40px; height: 40px; border: 3px solid var(--accent); color: var(--accent-ink); background: var(--accent-tint); font-weight: 700; }
 
 .map-strip { display: none; }
-.rail-today, .strip-today { font-size: var(--fs-caption); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.rail-today { font-size: var(--fs-caption); color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .rail-today { margin-bottom: 10px; }
-.rail-today b, .strip-today b { font-family: var(--font-display); font-weight: 700; color: var(--text); }
-.rail-today b.some, .strip-today b.some { color: var(--ok-ink); }
+.rail-today b { font-family: var(--font-display); font-weight: 700; color: var(--text); }
+.rail-today b.some { color: var(--ok-ink); }
 .rail-tip {
   position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none; max-width: 240px;
   padding: 8px 12px; border-radius: 10px; background: var(--surface-1); border: 1px solid var(--line-2);

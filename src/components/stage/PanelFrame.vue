@@ -91,7 +91,8 @@ function onKey(ev: KeyboardEvent) {
 .pf.collapsed { flex: none !important; }
 .pf.dragging { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); opacity: .85; }
 .pf-head { cursor: pointer; user-select: none; flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 6px; min-height: 48px; }
-.pf-title { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: var(--fs-title); line-height: 1.25; color: var(--text-strong); align-self: center;
+/* width: 0 tira o texto do cálculo de largura mínima: o título corta em vez de esticar os cards */
+.pf-title { flex: 1; width: 0; min-width: 0; margin: 0; font-family: var(--font-display); font-size: var(--fs-title); line-height: 1.25; color: var(--text-strong); align-self: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pf-grip {
   display: inline-flex; width: 28px; height: 32px; flex: none; align-items: center; justify-content: center;

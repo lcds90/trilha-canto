@@ -91,3 +91,46 @@ test('recolher e reabrir a lista não alarga a página', async ({ page }) => {
   await page.getByRole('tab', { name: 'Acervo' }).click()
   await expectNoHScroll(page, 320)
 })
+
+test('trocar de card pela .mobile-bar não muda a largura dos cards', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.goto('/foco')
+  const card = page.locator('.card-list li.card').first()
+  await expect(card).toBeVisible()
+  const width = (await card.boundingBox())!.width
+  await page.locator('.mobile-bar .mb-arrow').last().click()
+  // o selo "Salvando" do painel de Anotações aparece junto com a troca
+  await expect(page.locator('.saving-badge')).toBeVisible()
+  expect((await card.boundingBox())!.width).toBe(width)
+  expect(await page.locator('.app-scroll').evaluate(el => el.scrollWidth - el.clientWidth)).toBe(0)
+})
+
+test('lista gruda no topo do miolo, sem vão abaixo do cabeçalho', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/foco')
+  await expect(page.locator('.list-sticky')).toHaveCSS('top', '-2px')
+})
+
+test('mobile: Filtrar e Editar rotina alinham à esquerda e o bloco fixo cobre toda a largura', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/foco')
+  await expect(page.locator('.card-list li.card').first()).toBeVisible()
+  const title = (await page.locator('#list-sticky-head h2').boundingBox())!
+  const actions = (await page.locator('.head-actions').boundingBox())!
+  expect(actions.x).toBe(title.x)
+  expect(actions.y).toBeGreaterThanOrEqual(title.y + title.height)
+  const sticky = page.locator('.list-sticky')
+  const box = (await sticky.boundingBox())!
+  expect([box.x, box.width]).toEqual([0, 390])
+  // fundo opaco: nada dos cards aparece por trás
+  expect(await sticky.evaluate(el => getComputedStyle(el).backgroundColor)).toMatch(/^rgb\(/)
+})
+
+test('mobile: progresso do dia só aparece com a trilha aberta', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/foco')
+  await expect(page.locator('.strip-open')).toBeVisible()
+  await expect(page.locator('.map-strip')).not.toContainText('/')
+  await page.locator('.strip-open').click()
+  await expect(page.locator('.sheet')).toContainText(/hoje\s*0\/\d+ etapas/)
+})

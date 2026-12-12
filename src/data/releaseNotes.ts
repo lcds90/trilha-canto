@@ -31,6 +31,15 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.4.2',
+    date: '2026-12-12',
+    items: [
+      { kind: 'fix', text: 'No celular, os cards não mudam mais de tamanho ao passar de um exercício para outro.' },
+      { kind: 'fix', text: 'No celular, o topo da lista de exercícios não deixa mais o conteúdo aparecer por trás, e Filtrar e Editar rotina ficam à esquerda.' },
+      { kind: 'fix', text: 'No celular, o progresso do dia aparece ao abrir a trilha, e a barra de rolagem fica escondida.' },
+    ],
+  },
+  {
     version: '5.4.1',
     date: '2026-12-12',
     items: [

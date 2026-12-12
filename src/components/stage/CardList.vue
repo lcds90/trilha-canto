@@ -310,6 +310,11 @@ function onDrop(i: number) {
 }
 h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
 .head-actions { display: flex; gap: 8px; margin-left: auto; }
+/* Celular: título numa linha e os botões embaixo, à esquerda */
+@media (max-width: 640px) {
+  .head h2 { flex-basis: 100%; }
+  .head-actions { margin-left: 0; }
+}
 .btn-edit { white-space: nowrap; height: 40px; padding: 0 14px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-weight: 600; font-size: var(--fs-body); }
 .btn-edit.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .mode-label { display: flex; align-items: center; gap: 8px; color: var(--accent-ink); white-space: nowrap; }
