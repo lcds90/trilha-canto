@@ -9,11 +9,12 @@ import { pickerKeyAction } from '@/lib/instrumentPicker'
 
 const emit = defineEmits<{ (e: 'close'): void; (e: 'step', delta: 1 | -1): void; (e: 'select', i: Instrument): void; (e: 'trails', i: Instrument): void }>()
 const trails = useTrailsStore()
-
-const options = computed(() => INSTRUMENTS.map(i => ({
-  ...i,
-  trail: pickActiveTrail(trails.trails, i.id, trails.lastTrailByInstrument),
-})))
+const options = computed(() => INSTRUMENTS.map(i => {
+  const trail = pickActiveTrail(trails.trails, i.id, trails.lastTrailByInstrument)
+  // Progresso de hoje: etapas concluídas sobre o total da trilha
+  const progress = trail ? `(${trail.nodes.filter(n => n.completed).length}/${trail.nodes.length})` : ''
+  return { ...i, trail, progress }
+}))
 const activeLabel = computed(() => INSTRUMENTS.find(i => i.id === trails.activeInstrument)?.label ?? '')
 const switchTip = computed(() => `Trocar trilha de ${activeLabel.value} (${trails.visibleByInstrument(trails.activeInstrument).length})`)
 const index = ref(Math.max(0, INSTRUMENTS.findIndex(i => i.id === trails.activeInstrument)))
@@ -67,7 +68,7 @@ onUnmounted(() => {
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[o.id]" /></svg>
         <span class="txt">
           <strong>{{ o.label }}</strong>
-          <small>{{ o.trail ? o.trail.name : 'Sem trilha ativa · abrir trilhas' }}</small>
+          <small>{{ o.trail ? o.trail.name : 'Sem trilha ativa · abrir trilhas' }}<template v-if="o.progress">{{ ' ' + o.progress }}</template></small>
         </span>
       </button>
       <button
@@ -83,6 +84,12 @@ onUnmounted(() => {
         <span class="switch-txt"></span>
       </button>
     </div>
+    <!-- Ajuda de teclado: some em telas de toque -->
+    <p class="keys" aria-hidden="true">
+      <span><kbd>↑</kbd><kbd>↓</kbd> alternar</span>
+      <span><kbd>Enter</kbd> escolher</span>
+      <span><kbd>Esc</kbd> sair</span>
+    </p>
   </div>
 </template>
 
@@ -95,6 +102,16 @@ onUnmounted(() => {
 }
 .picker:focus { outline: none; }
 .sheet-title { display: none; }
+.keys {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin: 6px 2px 0; padding: 10px 8px 4px;
+  border-top: 1px solid var(--line-2); font-size: var(--fs-caption); color: var(--text-muted);
+}
+.keys span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.keys kbd {
+  min-width: 22px; padding: 2px 6px; border-radius: 6px; background: var(--surface-1); border: 1px solid var(--line-strong); border-bottom-width: 2px;
+  color: var(--text); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-caption); line-height: 1.3; text-align: center;
+}
+@media (hover: none) and (pointer: coarse) { .keys { display: none; } }
 .opt {
   width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 48px;
   background: transparent; border: 1px solid transparent; border-radius: 10px; color: var(--text-soft); text-align: left;
@@ -109,7 +126,7 @@ onUnmounted(() => {
 /* Desktop: pill "Trocar" com rótulo visível à direita da linha ativa; tooltip dá o detalhe */
 .switch {
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  height: 34px; padding: 0 12px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 40px; padding: 0 12px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface-1); color: var(--text-soft);
   transition: border-color .15s, color .15s;
 }
@@ -118,8 +135,8 @@ onUnmounted(() => {
 .switch-txt::before { content: 'Trocar'; }
 .switch::after {
   content: attr(data-tip); position: absolute; right: 0; bottom: calc(100% + 8px); white-space: nowrap;
-  padding: 6px 10px; border-radius: 8px; background: var(--inverse-bg); border: 0;
-  color: var(--inverse-fg); font-size: var(--fs-caption); font-weight: 600; pointer-events: none;
+  padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 8px 20px rgb(0 0 0 / 0.35);
+  color: var(--text-soft); font-size: var(--fs-label); font-weight: 500; pointer-events: none;
   opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .15s; z-index: 2;
 }
 .switch:hover::after, .switch:focus-visible::after, .switch.focus::after { opacity: 1; transform: translateY(0); }
@@ -150,6 +167,8 @@ onUnmounted(() => {
   .switch-txt::before { content: 'Trocar trilha'; }
   .switch::after { display: none; }
 }
+/* Janela estreita com mouse: a opção marcada pelo teclado continua visível */
+@media (max-width: 640px) and (hover: hover) { .opt.focus { background: var(--line-2); border-color: var(--line-strong); } }
 </style>
 
 <style>

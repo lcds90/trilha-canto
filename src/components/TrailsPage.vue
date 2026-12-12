@@ -200,5 +200,13 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
 .btn-primary { background: var(--accent); border: 1px solid var(--accent); color: var(--on-accent); }
 .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
 .btn-ghost { background: transparent; border: 1px solid var(--line-strong); color: var(--text-strong); }
-@media (max-width: 560px) { .tp-card { flex-wrap: wrap; } .tp-foot { flex-direction: column; } }
+@media (max-width: 560px) {
+  /* Texto na largura toda; "Ativar" desce para não espremer o nome */
+  .tp-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 12px; }
+  .tp-ico { grid-area: 1 / 1; }
+  .tp-main { grid-area: 1 / 2; }
+  .tp-menu-wrap { grid-area: 1 / 3; }
+  .tp-activate { grid-area: 2 / 2 / auto / -1; justify-self: start; }
+  .tp-foot { flex-direction: column; }
+}
 </style>

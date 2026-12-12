@@ -31,6 +31,17 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.5.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'Sem horário marcado e sem nada iniciado no dia, o Foco abre direto na escolha da trilha.' },
+      { kind: 'feat', text: 'O menu de instrumento mostra quantas etapas de cada trilha você já fez hoje.' },
+      { kind: 'feat', text: 'Com o botão da trilha selecionado, as setas ↑ ↓ trocam de trilha.' },
+      { kind: 'fix', text: 'O mapa de etapas se ajusta à altura da tela, com os nomes centralizados.' },
+      { kind: 'fix', text: 'No celular, o nome das trilhas não fica mais espremido em Minhas trilhas.' },
+    ],
+  },
+  {
     version: '5.4.2',
     date: '2026-12-12',
     items: [

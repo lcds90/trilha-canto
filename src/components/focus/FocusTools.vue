@@ -10,6 +10,7 @@ import { INSTRUMENTS } from '@/types'
 import type { Instrument } from '@/types'
 import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 import { shortcutBlocked } from '@/lib/shortcuts'
+import { useStartScreen } from '@/composables/useStartScreen'
 
 /** Ferramentas do Foco: instrumento e as três telas (Foco, Afinador, Metrônomo). */
 const route = useRoute()
@@ -17,6 +18,7 @@ const router = useRouter()
 const { captured: keysCaptured } = useKeyboardCapture()
 const trailsStore = useTrailsStore()
 const playerStore = usePlayerStore()
+const { launcherOpen, closeLauncher, markStarted } = useStartScreen()
 
 // Seletor de instrumento (atalho I); sem trilha visível → pede a página de trilhas
 const pickerOpen = ref(false)
@@ -28,14 +30,14 @@ watch(pickerOpen, (o) => {
 })
 const instrumentLabel = computed(() => INSTRUMENTS.find(i => i.id === trailsStore.activeInstrument)?.label ?? '')
 
-// Com foco (ou lista aberta) o botão vira split: mostra a trilha, e ← → trocam sem abrir
+// Com foco (ou lista aberta) o botão vira split: mostra a trilha, e ↑ ↓ trocam sem abrir
 const focused = ref(false)
 const split = computed(() => focused.value || pickerOpen.value)
 const trailRing = computed(() => INSTRUMENTS.flatMap(i => trailsStore.visibleByInstrument(i.id)))
 const trailName = computed(() => trailsStore.activeTrail?.name ?? instrumentLabel.value)
 const buttonText = computed(() => (split.value ? trailName.value : instrumentLabel.value))
 
-// Troca animada: a largura acompanha o texto novo, que entra pelo lado da seta
+// Troca animada: a largura acompanha o texto novo, que entra pelo lado da seta (↑ de cima, ↓ de baixo)
 const labelEl = ref<HTMLElement | null>(null)
 const clipEl = ref<HTMLElement | null>(null)
 let direction = 0
@@ -50,13 +52,20 @@ watch([split, buttonText], async () => {
   gsap.set(clip, { clearProps: 'width' })
   await nextTick()
   gsap.fromTo(clip, { width: from }, { width: clip.offsetWidth, duration: .28, ease: 'expo.out', clearProps: 'width' })
-  gsap.fromTo(label, { x: 18 * dir, y: dir ? 0 : 8, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: .28, ease: 'expo.out', clearProps: 'transform,opacity' })
+  gsap.fromTo(label, { y: dir ? 12 * dir : 8, opacity: 0 }, { y: 0, opacity: 1, duration: .28, ease: 'expo.out', clearProps: 'transform,opacity' })
 })
 
 function chooseInstrument(i: Instrument) {
   pickerOpen.value = false
   if (trailsStore.visibleByInstrument(i).length === 0) { trailsStore.openTrailsPage(i); return }
   trailsStore.setInstrument(i)
+  leaveLauncher()
+}
+/** Escolher pelo menu também vale como começar: o painel de trilhas sai da frente. */
+function leaveLauncher() {
+  if (!launcherOpen.value) return
+  markStarted()
+  closeLauncher()
 }
 // Telas navegáveis; RouterLink marca a atual com .is-current e aria-current="page". ← → percorrem nesta ordem, com o seletor de instrumento antes do Foco.
 const MODE_LINKS = [
@@ -65,21 +74,14 @@ const MODE_LINKS = [
   { to: '/metronomo', label: 'Metrônomo em tela cheia', tip: 'Metrônomo', icon: 'M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10' },
 ] as const
 /**
- * ← →: uma fila só [trilhas..., Foco, Afinador, Metrônomo], em anel. Chegar ao botão
- * foca na trilha atual; dentro dele as setas trocam de trilha até passar de uma ponta.
+ * ← →: uma fila só [botão de trilha, Foco, Afinador, Metrônomo], em anel.
+ * No botão, quem troca de trilha é ↑ ↓.
  */
 function step(delta: 1 | -1) {
-  const onButton = pickerOpen.value || document.activeElement === instrumentBtn.value
-  if (onButton) {
-    const next = trailRing.value[trailRing.value.findIndex(t => t.id === trailsStore.activeTrail?.id) + delta]
+  if (pickerOpen.value || document.activeElement === instrumentBtn.value) {
     if (pickerOpen.value) {
-      returnFocus = !!next
+      returnFocus = false
       pickerOpen.value = false
-    }
-    if (next) {
-      direction = delta
-      trailsStore.activate(next.id)
-      return
     }
     instrumentBtn.value?.blur()
     const dest = delta > 0 ? '/foco' : '/metronomo'
@@ -92,8 +94,22 @@ function step(delta: 1 | -1) {
   if (dest) void router.push(dest)
   else instrumentBtn.value?.focus()
 }
+/** ↑ ↓ com o botão em foco: trocam de trilha e param nas pontas (quem sai é ← → ou Esc). */
+function cycleTrail(delta: 1 | -1) {
+  const next = trailRing.value[trailRing.value.findIndex(t => t.id === trailsStore.activeTrail?.id) + delta]
+  if (!next) return
+  direction = delta
+  trailsStore.activate(next.id)
+}
 function onKey(e: KeyboardEvent) {
   const arrow = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+  const vertical = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0
+  // Antes do bloqueio: até a tecla segurada precisa ser consumida, senão anda nos cards
+  if (vertical && !pickerOpen.value && e.target === instrumentBtn.value && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault()
+    if (!e.repeat && !playerStore.routineEditing && !playerStore.editingCardId) cycleTrail(vertical)
+    return
+  }
   // Setas valem também no modo Teclado: as notas usam só letras
   if (e.defaultPrevented || shortcutBlocked(e, { captured: keysCaptured.value && !arrow, editing: playerStore.routineEditing || !!playerStore.editingCardId })) return
   // Com um diálogo aberto, a tela de trás não muda
@@ -115,19 +131,18 @@ onUnmounted(() => document.removeEventListener('keydown', onKey))
           type="button"
           class="icon-btn instrument-btn"
           :class="{ split }"
-          :aria-label="`Instrumento: ${instrumentLabel}, trilha ${trailName} (I). Setas ← → trocam de trilha`"
+          :aria-label="`Instrumento: ${instrumentLabel}, trilha ${trailName} (I). Setas ↑ ↓ trocam de trilha`"
           :aria-expanded="pickerOpen"
           aria-haspopup="listbox"
-          v-tooltip="split ? `← → trocam · Enter lista` : `Instrumento (I)`"
+          v-tooltip="split ? `↑ ↓ trocam · Enter lista` : `Instrumento (I)`"
           @click="pickerOpen = !pickerOpen"
           @focus="focused = true"
           @blur="focused = false"
           @keydown.esc="instrumentBtn?.blur()"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[trailsStore.activeInstrument]" /></svg>
-          <svg v-show="split" class="side hide-sm" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
           <span ref="clipEl" class="lbl-clip"><span ref="labelEl" class="lbl">{{ buttonText }}</span></span>
-          <svg v-show="split" class="side hide-sm" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          <svg v-show="split" class="updown hide-sm" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 9 5-5 5 5M7 15l5 5 5-5" /></svg>
           <span class="seg">
             <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </span>
@@ -159,7 +174,7 @@ onUnmounted(() => document.removeEventListener('keydown', onKey))
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-body);
 }
 .instrument-wrap { position: relative; }
-.chev, .side { flex: none; color: var(--text-muted); }
+.chev, .updown { flex: none; color: var(--text-muted); }
 .lbl-clip { display: block; overflow: hidden; white-space: nowrap; }
 .lbl { display: block; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
 .seg { display: grid; place-items: center; align-self: stretch; border-left: 1px solid transparent; }
@@ -189,4 +204,10 @@ kbd {
   color: var(--accent-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); text-align: center;
 }
 @media (max-width: 640px) { .hide-sm { display: none; } .lbl { max-width: 12ch; } }
+/* Telas estreitas: menos respiro, para o nome da trilha caber sem rolagem lateral */
+@media (max-width: 380px) {
+  .focus-tools { gap: 4px; }
+  .instrument-btn { padding: 0 8px; gap: 6px; }
+  .instrument-btn.split .seg { padding-left: 6px; }
+}
 </style>

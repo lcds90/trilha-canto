@@ -36,6 +36,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ### Instrumentos e Trilhas (v3.0.0, ver `context/26`)
 - Seletor de instrumento (Canto/Violão/Teoria musical/Piano) ao lado do avatar; atalho global `I`.
 - **v5:** o launcher deu lugar a abas (Agenda, Foco, Planos, Diário, Perfil). A Agenda lê/escreve no Google Agenda (agenda `Trilha Musical`), o Foco sugere o treino do horário, o Diário registra sessões e humor e o Perfil concentra tema, voz, agenda e preferências. Ver `context/29-agenda-foco-diario.md`.
+- **v5.5:** sem horário pendente e sem nada iniciado no dia, o Foco abre na escolha da trilha; o mapa de etapas se ajusta à altura disponível. Ver `context/26-trilhas-e-instrumentos.md`.
 - Várias trilhas por usuário em `users/{uid}/trails/{id}`; padrões Canto Essencial, Violão Essencial e Teoria Musical (ocultar/restaurar); migração automática da rotina antiga; página "Minhas trilhas" (`TrailsPage.vue`), criar do zero (`TrailCreatePage.vue`) e com IA (`TrailAiPage.vue`, cota sempre visível; ações de IA bloqueadas a partir de 90% do limite diário ou no limite por minuto).
 - Piano (v4.0.0): trilha Piano Essencial (14 aulas, oferta "Novo", nunca semeada). Card MIDI (`kind: 'midi'`, `MidiPracticeModule.vue`, ver `context/28`) com teclado MIDI, piano na tela ou microfone. Login com vitrine de trilhas e pré-seleção (`pendingTrail.ts`) e palco animado (`LoginStage.vue`).
 - Ofensiva global entre instrumentos; histórico por trilha; calendário mostra os instrumentos do dia.

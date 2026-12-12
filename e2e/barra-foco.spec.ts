@@ -34,13 +34,6 @@ test.describe('com um próximo horário', () => {
     },
   })
 
-  test('launcher aberto: ferramentas ficam e a sessão some', async ({ page }) => {
-    await page.goto('/foco')
-    await page.getByRole('button', { name: 'Outra trilha', exact: true }).click()
-    await expect(page.locator('.focus-bar .instrument-btn')).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Próximo horário' })).toHaveCount(0)
-  })
-
   test('título longo em 390px não cria rolagem horizontal', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/foco')
@@ -49,30 +42,24 @@ test.describe('com um próximo horário', () => {
   })
 })
 
-const x = async (l: import('@playwright/test').Locator) => (await l.boundingBox())!.x
-
-test('sem agenda conectada: Conectar antes dos botões, separados, sem frase de horário', async ({ page }) => {
-  await page.setViewportSize({ width: 1600, height: 800 })
+test('sem agenda conectada: nem frase de horário nem botões de trilha', async ({ page }) => {
   await page.goto('/foco')
   const bar = page.locator('.focus-bar')
-  await expect(bar.getByRole('button', { name: 'Outra trilha', exact: true })).toBeVisible()
+  await expect(bar.locator('.instrument-btn')).toBeVisible()
   await expect(bar).not.toContainText('Nenhum horário de treino por vir.')
-  await expect(bar.locator('.sep:visible')).toHaveCount(2)
-  expect(await x(bar.locator('.tl'))).toBeLessThan(await x(bar.getByRole('button', { name: /^Continuar/ })))
+  await expect(bar.getByRole('button', { name: /^Continuar|^Outra trilha/ })).toHaveCount(0)
 })
 
 test.describe('agenda conectada e vazia', () => {
   test.use({ calendar: { trailCalendarId: 'trail', calendars: [{ id: 'trail', summary: 'Trilha Musical', color: '#8b5cf6', primary: false, isTrail: true }], events: [] } })
 
-  test('Hoje (0), a frase e os botões na mesma linha, nesta ordem', async ({ page }) => {
+  test('Hoje (0) e a frase na mesma linha', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 800 })
     await page.goto('/foco')
     const hoje = page.locator('.focus-bar .tl')
-    const frase = page.getByText('Nenhum horário de treino por vir.')
     await expect(hoje).toContainText('Hoje (0)')
-    expect(await x(hoje)).toBeLessThan(await x(frase))
-    expect(await x(frase)).toBeLessThan(await x(page.getByRole('button', { name: /^Continuar/ })))
-    const a = (await hoje.boundingBox())!, b = (await frase.boundingBox())!
+    const a = (await hoje.boundingBox())!, b = (await page.getByText('Nenhum horário de treino por vir.').boundingBox())!
+    expect(b.x - (a.x + a.width)).toBeGreaterThan(0)
     expect(b.x - (a.x + a.width)).toBeLessThan(40)
   })
 })
@@ -104,17 +91,17 @@ test('atalhos de tela não trocam de tela com um diálogo aberto', async ({ page
   await expect(page).toHaveURL(/\/foco$/)
 })
 
-test('botão de trilha em foco: ← → trocam de trilha sem abrir a lista e saem pelas pontas', async ({ page }) => {
+test('botão de trilha em foco: ← → não trocam de trilha, só seguem para a tela vizinha', async ({ page }) => {
   await page.goto('/foco')
   await expect(page.locator('.card.selected')).toBeVisible()
   const btn = page.locator('.instrument-btn')
-  const list = page.getByRole('listbox')
   await page.keyboard.press('ArrowLeft')
   await expect(btn).toBeFocused()
-  await expect(btn).toContainText('Canto Essencial')
+  await expect(btn.locator('.side')).toHaveCount(0)
   await page.keyboard.press('ArrowRight')
-  await expect(btn).toContainText('Violão Essencial')
-  await expect(list).toBeHidden()
+  await expect(btn).not.toBeFocused()
+  await expect(btn).toContainText('Canto')
+  await expect(page).toHaveURL(/\/foco$/)
   await page.keyboard.press('ArrowLeft')
   await expect(btn).toContainText('Canto Essencial')
   await page.keyboard.press('ArrowLeft')
@@ -135,4 +122,28 @@ test('com a lista aberta, ↑ ↓ andam nela; fechada, andam nos cards', async (
   await expect(selected).not.toHaveText(first, { useInnerText: true })
   await page.keyboard.press('ArrowUp')
   await expect(selected).toHaveText(first, { useInnerText: true })
+})
+
+test('botão de trilha em foco: ↑ ↓ trocam de trilha sem andar nos cards; fora dele voltam aos cards', async ({ page }) => {
+  await page.goto('/foco')
+  const selected = page.locator('.card.selected')
+  await expect(selected).toBeVisible()
+  const btn = page.locator('.instrument-btn')
+  await page.keyboard.press('ArrowLeft')
+  await expect(btn).toContainText('Canto Essencial')
+  await page.keyboard.press('ArrowDown')
+  await expect(btn).toContainText('Violão Essencial')
+  await page.keyboard.press('ArrowUp')
+  await expect(btn).toContainText('Canto Essencial')
+  // na primeira trilha, ↑ fica onde está (não sai da tela nem mexe nos cards)
+  const first = await selected.innerText()
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await expect(btn).toBeFocused()
+  await expect(btn).toContainText('Canto Essencial')
+  await expect(selected).toHaveText(first, { useInnerText: true })
+  await page.keyboard.press('Escape')
+  await expect(btn).not.toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(selected).not.toHaveText(first, { useInnerText: true })
 })

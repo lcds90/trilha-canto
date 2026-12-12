@@ -16,7 +16,7 @@ Spec: `docs/superpowers/specs/2026-12-11-v5-agenda-foco-diario-design.md`. A v5 
 
 `App.vue` não usa `<router-view>`: escolhe a tela por `route.name`. `components/AppTabs.vue` é a barra de abas (rodapé no mobile, topo no desktop). No mobile ela some com `body.sheet-lock` (StageMap) ou `playerStore.isPlaying`.
 
-Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificadores, diálogo aberto): `1` Agenda, `2` Foco, `3` Planos, `4` Diário. `← →` (`FocusTools.step`) percorrem, em anel, [trilhas visíveis..., Foco, Afinador, Metrônomo]; com o botão de trilha em foco ele vira split (animação GSAP) e as setas trocam de trilha sem abrir a lista, saindo pelas pontas. `↑ ↓` trocam de card (`StageView`) e, com o seletor aberto, andam na lista. Dígitos e `← →` valem também no modo Teclado do afinador.
+Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificadores, diálogo aberto): `1` Agenda, `2` Foco, `3` Planos, `4` Diário. `← →` (`FocusTools.step`) percorrem, em anel, [botão de trilha, Foco, Afinador, Metrônomo]; com o botão de trilha em foco ele vira split (animação GSAP) e só `↑ ↓` trocam de trilha, sem abrir a lista e parando nas pontas. Fora dele `↑ ↓` trocam de card (`StageView`) e, com o seletor aberto, andam na lista. Dígitos e `← →` valem também no modo Teclado do afinador.
 
 ## Google Agenda
 
@@ -40,7 +40,7 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificado
 - Humor: `MoodFace.vue` + `lib/moods.ts`; a cor é uma escala de dados derivada dos tokens, não um estado de interface.
 - Diário: erro de carga tem "Tentar de novo"; vazio por filtro tem "Limpar filtros" (`hasFilters`), distinto do diário vazio.
 - Piano na tela (`PianoKeyboard.vue`): além do ponteiro, Enter/Espaço tocam a tecla focada.
-- Foco (v5.3): `components/focus/FocusSession.vue`, dentro da `FocusBar`, mostra "Agora HH:mm · título" com "Encerrar treino"/"Outra trilha", ou o `NextSlotCountdown`; `SlotSuggestion` abre abaixo da linha. "Hoje (n)" é uma lista sobreposta (`TodayTimeline`).
+- Foco (v5.3): `components/focus/FocusSession.vue`, dentro da `FocusBar`, mostra "Agora HH:mm · título" com "Encerrar treino", ou o `NextSlotCountdown` (só "Começar antes"); `SlotSuggestion` abre abaixo da linha. "Hoje (n)" é uma lista sobreposta (`TodayTimeline`).
 
 ## Sessões, Diário e totais
 

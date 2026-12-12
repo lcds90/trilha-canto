@@ -339,6 +339,7 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
   padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); color: var(--text-soft);
   transition: border-color .15s, background .15s, opacity .15s;
 }
+@media (hover: hover) { .card-list:not(.editing) .card:not(.selected):not(.done):hover { border-color: var(--line-strong); } }
 .card.done { background: color-mix(in srgb, #14532D 38%, var(--surface-1)); border-color: color-mix(in srgb, #15803D 55%, transparent); }
 .card.done .title { color: var(--text); }
 .card.done .thumb { box-shadow: inset 0 0 0 1px color-mix(in srgb, #22C55E 45%, transparent); position: relative; overflow: hidden; }

@@ -38,10 +38,12 @@ import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
 import CuratorPanel from '@/components/CuratorPanel.vue'
 import ReleaseNotesModal from '@/components/ReleaseNotesModal.vue'
 import { initAppModals, useAppModals } from '@/composables/useAppModals'
+import { useStartScreen } from '@/composables/useStartScreen'
 
 // Liga o tema cedo (inclusive na tela de login) e acompanha o sistema
 useTheme()
 const appLogo = useLogoState()
+const { launcherOpen, deciding } = useStartScreen()
 useDynamicFavicon(computed(() => frontIcon(appLogo.value)))
 
 // Modos livres em tela cheia, carregados só quando a rota pede
@@ -136,7 +138,7 @@ watch(
     <AppHeader v-model:show-shortcuts="showShortcuts" />
     <!-- Mobile: única área de rolagem; cabeçalho e barras de baixo ficam fixos -->
     <div ref="appScroll" class="app-scroll">
-    <FocusBar v-if="isFocusArea(route.name)" />
+    <FocusBar v-if="isFocusArea(route.name) && !((launcherOpen || deciding) && route.name === 'foco')" />
     <!-- Modos livres em tela cheia: substituem mapa e etapa enquanto a rota estiver ativa -->
     <!-- Troca de rota: a tela atual sai rápido e a nova sobe e assenta -->
     <Transition name="route" mode="out-in" @before-enter="resetScroll">

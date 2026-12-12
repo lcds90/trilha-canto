@@ -4,9 +4,9 @@ import { formatDistanceToNowStrict, format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import type { AgendaEvent } from '@/types'
 
-/** Sem horário em andamento: contagem até o próximo e atalhos para treinar mesmo assim. */
-const props = defineProps<{ next: AgendaEvent | null; now: Date; lastTrailName: string | null; connected?: boolean }>()
-const emit = defineEmits<{ early: [ev: AgendaEvent]; continueLast: []; other: [] }>()
+/** Sem horário em andamento: contagem até o próximo, com a opção de começar antes. */
+const props = defineProps<{ next: AgendaEvent | null; now: Date; connected?: boolean }>()
+const emit = defineEmits<{ early: [ev: AgendaEvent] }>()
 
 // `now` entra na dependência para a contagem acompanhar o relógio do tracker
 const distance = computed(() =>
@@ -22,12 +22,12 @@ const at = computed(() => (props.next ? format(props.next.start, 'HH:mm', { loca
     </p>
     <!-- Sem a agenda conectada não dá para afirmar que não há horário -->
     <p v-else-if="connected" class="when">Nenhum horário de treino por vir.</p>
-    <span class="sep" aria-hidden="true"></span>
-    <div class="actions">
-      <button v-if="next" type="button" class="btn primary" @click="emit('early', next)">Começar antes</button>
-      <button v-if="lastTrailName" type="button" class="btn" @click="emit('continueLast')">Continuar {{ lastTrailName }}</button>
-      <button type="button" class="btn" @click="emit('other')">Outra trilha</button>
-    </div>
+    <template v-if="next">
+      <span class="sep" aria-hidden="true"></span>
+      <div class="actions">
+        <button type="button" class="btn primary" @click="emit('early', next)">Começar antes</button>
+      </div>
+    </template>
   </section>
 </template>
 

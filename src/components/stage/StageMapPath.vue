@@ -4,16 +4,40 @@ import gsap from 'gsap'
 import { usePlayerStore } from '@/stores/player'
 import { useMetronomeStore } from '@/stores/metronome'
 import { useTrailsStore } from '@/stores/trails'
-import { useStages, STEP, TOP } from './useStages'
+import { useStages, STEP, MIN_STEP, TOP, BOTTOM } from './useStages'
 
 /**
  * Mapa vertical animado da trilha (caminho Bezier, estrelas e nós).
  * Usado no desktop expandido e no bottom sheet do mobile.
  */
+/**
+ * Aperta o espaçamento para as etapas caberem na altura disponível: `fit` mede o contêiner
+ * (painel do desktop); `space` informa a altura quando o contêiner cresce com o conteúdo (sheet).
+ */
+const props = defineProps<{ fit?: boolean; space?: number }>()
 const emit = defineEmits<{ (e: 'select', index: number): void }>()
 
 const playerStore = usePlayerStore()
-const stages = useStages()
+const baseStages = useStages()
+
+const root = ref<HTMLElement | null>(null)
+const available = ref(0)
+const step = computed(() => {
+  const gaps = baseStages.value.length - 1
+  const room = props.space ?? available.value
+  if (!room || gaps < 1) return STEP
+  return Math.max(MIN_STEP, Math.min(STEP, Math.floor((room - TOP - BOTTOM) / gaps)))
+})
+const stages = computed(() => baseStages.value.map(s => ({ ...s, y: TOP + s.index * step.value })))
+
+let resize: ResizeObserver | null = null
+onMounted(() => {
+  const box = root.value?.parentElement
+  if (!props.fit || !box || typeof ResizeObserver === 'undefined') return
+  resize = new ResizeObserver(() => { available.value = box.clientHeight })
+  resize.observe(box)
+})
+onUnmounted(() => resize?.disconnect())
 
 // Progresso de hoje é da trilha aberta, por isso fica junto do nome dela
 const doneCount = computed(() => stages.value.filter(s => s.completed).length)
@@ -128,7 +152,7 @@ function burstFrom(el: HTMLElement) {
   }
 }
 
-const height = computed(() => TOP + Math.max(0, stages.value.length - 1) * STEP + 110)
+const height = computed(() => TOP + Math.max(0, stages.value.length - 1) * step.value + BOTTOM)
 
 function segment(a: { x: number; y: number }, b: { x: number; y: number }) {
   const my = (a.y + b.y) / 2
@@ -166,21 +190,22 @@ const donePath = computed(() => {
   return d
 })
 
+/** [left px, top % da altura, tamanho, duração, atraso] */
 const STARS = [
-  [22, 40, 2, 3, 0], [190, 70, 3, 4, 0.6], [120, 150, 2, 2.6, 1.2], [30, 260, 3, 3.4, 0.3],
-  [210, 300, 2, 5, 1.8], [100, 420, 2, 3, 2.1], [18, 520, 2, 4.2, 0.9], [200, 560, 3, 3.6, 1.5],
-  [60, 700, 2, 3.2, 0.4], [180, 780, 3, 4.4, 1.1],
+  [22, 5, 2, 3, 0], [190, 8, 3, 4, 0.6], [120, 17, 2, 2.6, 1.2], [30, 30, 3, 3.4, 0.3],
+  [210, 35, 2, 5, 1.8], [100, 49, 2, 3, 2.1], [18, 60, 2, 4.2, 0.9], [200, 65, 3, 3.6, 1.5],
+  [60, 81, 2, 3.2, 0.4], [180, 90, 3, 4.4, 1.1],
 ] as const
 </script>
 
 <template>
-  <div class="map-col" :style="{ height: height + 'px' }">
+  <div ref="root" class="map-col" :style="{ height: height + 'px' }">
     <span
       v-for="(s, k) in STARS"
       :key="k"
       class="star"
       aria-hidden="true"
-      :style="{ left: s[0] + 'px', top: s[1] + 'px', width: s[2] + 'px', height: s[2] + 'px', animationDuration: s[3] + 's', animationDelay: s[4] + 's' }"
+      :style="{ left: s[0] + 'px', top: s[1] + '%', width: s[2] + 'px', height: s[2] + 'px', animationDuration: s[3] + 's', animationDelay: s[4] + 's' }"
     ></span>
     <svg :width="W" :height="height" :viewBox="`0 0 ${W} ${height}`" fill="none" aria-hidden="true" class="path-svg">
       <path :d="fullPath" style="stroke: var(--path-base)" stroke-width="3" />
@@ -196,8 +221,8 @@ const STARS = [
       :key="st.id"
       href="#"
       class="node"
-      :class="{ active: st.active, done: st.completed, right: st.index % 2 === 1 }"
-      :style="{ left: (st.index % 2 === 1 ? st.x : st.x - (st.active ? 34 : 29)) + 'px', top: st.y - (st.active ? 34 : 29) + 'px' }"
+      :class="{ active: st.active, done: st.completed }"
+      :style="{ left: st.x + 'px', top: st.y - (st.active ? 34 : 29) + 'px' }"
       :aria-label="`Etapa ${st.index + 1}: ${st.title}`"
       :aria-current="st.active ? 'step' : undefined"
       @click.prevent="emit('select', st.index)"
@@ -235,23 +260,24 @@ const STARS = [
 .map-today b { font-family: var(--font-display); font-weight: 700; color: var(--text); }
 .map-today b.some { color: var(--ok-ink); }
 .node {
-  position: absolute; width: max-content; text-decoration: none; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; color: var(--text-dim);
+  position: absolute; width: max-content; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text-dim);
+  translate: -50% 0; /* círculo e nome centrados no x do caminho (independe do transform da animação) */
+  text-align: center;
 }
-/* Nós da direita: centralizados no x do caminho via `translate` (independe do transform da animação drift). */
-.node.right { translate: -50% 0; align-items: center; }
 .bubble {
   width: 58px; height: 58px; border-radius: 999px; border: 2px solid var(--path-base); background: var(--surface-node);
   display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-title-lg);
   transition: transform .2s;
 }
 .node:hover .bubble { transform: scale(1.06); }
+.node:not(.active):not(.done):hover { color: var(--text); }
+.node:not(.active):not(.done):hover .bubble, .node:not(.active):hover .label { border-color: var(--text-muted); }
 .node:focus, .node:focus-visible { outline: none; }
 .node:focus-visible .bubble { outline: 2px solid var(--accent); outline-offset: 3px; }
 .label {
   padding: 4px 8px; border-radius: 8px; background: var(--surface-1); border: 1px solid var(--line-2); font-size: var(--fs-caption); line-height: 1.3;
   max-width: 168px; text-wrap: balance; /* o nome sempre aparece inteiro: quebra em linhas */
 }
-.node.right .label { max-width: 146px; text-align: center; }
 .node.done { color: var(--ok-ink); }
 .node.done .bubble { border-color: var(--ok); background: var(--ok-tint); }
 .node.active { color: var(--accent-ink); }

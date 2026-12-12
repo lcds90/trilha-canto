@@ -96,7 +96,7 @@ const LABEL: Record<TimelineState, string> = { done: 'Feito', partial: 'Parcial'
 .chev { transition: transform .15s ease-out; }
 .chev.open { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
-.list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 25; width: min(360px, calc(100vw - 24px)); max-height: 50dvh; overflow-y: auto; list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 4px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); }
+.list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 25; width: min(360px, calc(100vw - 24px)); max-height: 50dvh; overflow-y: auto; list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 4px; text-align: left; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); }
 .row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); }
 .time { font-variant-numeric: tabular-nums; color: var(--text-muted); }
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
@@ -108,6 +108,8 @@ const LABEL: Record<TimelineState, string> = { done: 'Feito', partial: 'Parcial'
 .badge.now { background: var(--accent); color: var(--on-accent); }
 .empty { color: var(--text-muted); padding: 4px 2px; }
 .connect { min-height: 40px; display: inline-flex; align-items: center; gap: 10px; color: var(--text-dim); font: inherit; font-size: .8rem; background: none; border: 0; padding: 0 4px; cursor: pointer; }
+.connect:not(:disabled):hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.connect:hover:not(:disabled) .connect-icon { color: var(--text); }
 .connect:disabled { opacity: .6; cursor: default; }
 .error { margin: 0; color: var(--text-soft); font-size: var(--fs-caption); }
 .connect-icon { color: var(--text-dim); }

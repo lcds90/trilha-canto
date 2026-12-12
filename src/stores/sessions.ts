@@ -1,3 +1,4 @@
+import { useStartScreen } from '@/composables/useStartScreen'
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { Firestore, Query, QuerySnapshot, Transaction } from 'firebase/firestore'
@@ -93,6 +94,7 @@ export const useSessionsStore = defineStore('sessions', () => {
   function setActive(a: ActiveSession | null): void {
     active.value = a
     saveActive(a)
+    if (a) useStartScreen().markStarted()
   }
 
   function start(ev: AgendaEvent): void {

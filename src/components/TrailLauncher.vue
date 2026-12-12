@@ -16,7 +16,7 @@ const trails = useTrailsStore()
 const auth = useAuthStore()
 const calendar = useCalendarStore()
 const sessions = useSessionsStore()
-const { closeLauncher } = useStartScreen()
+const { closeLauncher, markStarted } = useStartScreen()
 const { notify } = useUndo()
 
 const lastId = computed(() => trails.activeTrail?.id ?? null)
@@ -70,6 +70,7 @@ function enter(t: Trail, e?: MouseEvent) {
   chosen.value = t.id
   timer = window.setTimeout(() => {
     trails.activate(t.id)
+    markStarted()
     closeLauncher()
     void startExtraIfFree(t)
   }, reduced ? 0 : 560)

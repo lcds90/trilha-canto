@@ -3,12 +3,10 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import FocusTools from '@/components/focus/FocusTools.vue'
 import FocusSession from '@/components/focus/FocusSession.vue'
-import { useStartScreen } from '@/composables/useStartScreen'
 
 const route = useRoute()
-const { launcherOpen } = useStartScreen()
 // A sessão só existe no Foco; nas telas cheias e no launcher ficam só as ferramentas
-const showSession = computed(() => route.name !== 'afinador' && route.name !== 'metronomo' && !launcherOpen.value)
+const showSession = computed(() => route.name !== 'afinador' && route.name !== 'metronomo')
 </script>
 
 <template>

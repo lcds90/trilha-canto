@@ -13,7 +13,11 @@ export interface Stage {
 }
 
 export const STEP = 160
-export const TOP = 112
+/** Menor espaçamento antes de os nós se atropelarem; abaixo disso o mapa rola. */
+export const MIN_STEP = 112
+export const TOP = 96
+/** Folga sob o último nó: círculo, rótulo e os 15px da flutuação. */
+export const BOTTOM = 90
 
 /** Etapas da trilha com progresso, estado e posição no mapa vertical. */
 export function useStages(): ComputedRef<Stage[]> {
@@ -27,7 +31,7 @@ export function useStages(): ComputedRef<Stage[]> {
         index: i,
         completed: n.completed,
         active: playerStore.activeNodeIndex === i,
-        x: i % 2 === 0 ? 74 : 158,
+        x: i % 2 === 0 ? 100 : 140,
         y: TOP + i * STEP,
       }
     }),

@@ -32,12 +32,6 @@ test.describe('horário em andamento', () => {
     })).toContain('violao-essencial')
     await expect(page.locator('h1')).not.toContainText('Aquecimento Corporal')
   })
-
-  test('Outra trilha abre o launcher', async ({ page }) => {
-    await page.goto('/foco')
-    await page.getByRole('button', { name: 'Outra trilha', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Qual trilha vamos praticar hoje?' })).toBeVisible()
-  })
 })
 
 test.describe('horário em andamento, horários chegam depois da abertura', () => {
@@ -58,7 +52,36 @@ test.describe('sem horário agora', () => {
     const idle = page.getByRole('region', { name: 'Próximo horário' })
     await expect(idle).toContainText(/em (1 hora|\d+ minutos)/)
     await expect(idle.getByRole('button', { name: 'Começar antes' })).toBeVisible()
-    await idle.getByRole('button', { name: 'Outra trilha', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Qual trilha vamos praticar hoje?' })).toBeVisible()
+    await expect(idle.getByRole('button', { name: 'Outra trilha' })).toHaveCount(0)
+  })
+})
+
+
+test.describe('nada iniciado e sem horário', () => {
+  test.use({ startedToday: false, calendar: { ...seedWith(60, 90, 'canto-essencial')!, events: [] } })
+
+  test('o Foco abre na escolha da trilha, e ela não volta depois de escolher', async ({ page }) => {
+    await page.goto('/foco')
+    const titulo = page.getByRole('heading', { name: 'Qual trilha vamos praticar hoje?' })
+    await expect(titulo).toBeVisible()
+    await expect(page.locator('.focus-bar')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Entrar na trilha Violão Essencial' }).click()
+    await expect(titulo).toBeHidden()
+    await page.reload()
+    await expect(page.locator('.focus-bar .instrument-btn')).toBeVisible()
+    await page.waitForTimeout(500)
+    await expect(titulo).toBeHidden()
+  })
+})
+
+test.describe('menu de instrumento', () => {
+  test('o menu de instrumento mostra o contador de todas as trilhas, sem listar etapas', async ({ page }) => {
+    await page.goto('/foco')
+    await page.locator('.instrument-btn').click()
+    const lista = page.getByRole('listbox')
+    await expect(lista).toContainText('Canto Essencial (0/5)')
+    await expect(lista).toContainText('Violão Essencial (0/4)')
+    await expect(lista).toContainText('Teoria Musical (0/4)')
+    await expect(page.locator('.picker ol')).toHaveCount(0)
   })
 })

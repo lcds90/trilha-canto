@@ -5,23 +5,18 @@ import { ptBR } from 'date-fns/locale'
 import SlotSuggestion from '@/components/focus/SlotSuggestion.vue'
 import NextSlotCountdown from '@/components/focus/NextSlotCountdown.vue'
 import TodayTimeline from '@/components/focus/TodayTimeline.vue'
-import { useStartScreen } from '@/composables/useStartScreen'
 import { useSessionTracker } from '@/composables/useSessionTracker'
 import { useCalendarStore } from '@/stores/calendar'
 import { useSessionsStore } from '@/stores/sessions'
-import { useTrailsStore } from '@/stores/trails'
 
 /** O que fazer agora: horário atual ou próximo, agenda de hoje e a sugestão de horário. */
-const { openLauncher } = useStartScreen()
 const calendar = useCalendarStore()
 const sessions = useSessionsStore()
-const trails = useTrailsStore()
 const { now, slot, next, conflict, suggestion, enter, enterWithTrail, swapSlotTrail, endNow } = useSessionTracker()
 
 // Garante os horários frescos (usa cache e validade, então é barato)
 onMounted(() => { void calendar.loadWindow(new Date()).catch(() => {}) })
 
-const idleHidden = ref(false)
 // Erro das ações do Foco (encerrar, começar antes): fica visível mesmo depois que a sessão some
 const actionError = ref('')
 async function run(fn: () => Promise<void>, fallback: string) {
@@ -42,22 +37,18 @@ const currentText = computed(() =>
     <TodayTimeline :now="now" />
     <div v-if="running" class="session">
       <p class="now">{{ currentText }}</p>
-      <span class="sep" aria-hidden="true"></span>
-      <div class="actions">
-        <button v-if="sessions.active" type="button" class="pill" @click="onEnd">Encerrar treino</button>
-        <button v-if="slot" type="button" class="pill" @click="openLauncher()">Outra trilha</button>
+      <span v-if="sessions.active" class="sep" aria-hidden="true"></span>
+      <div v-if="sessions.active" class="actions">
+        <button type="button" class="pill" @click="onEnd">Encerrar treino</button>
       </div>
     </div>
     <NextSlotCountdown
-      v-else-if="!idleHidden"
+      v-else-if="next || calendar.tokenState === 'connected'"
       class="session"
       :next="next"
       :connected="calendar.tokenState === 'connected'"
       :now="now"
-      :last-trail-name="trails.activeTrail?.name ?? null"
       @early="run(() => enter($event, 'replace'), 'Não foi possível começar o treino.')"
-      @continue-last="idleHidden = true"
-      @other="openLauncher()"
     />
     <div v-if="suggestion || actionError" class="extra">
       <SlotSuggestion

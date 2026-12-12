@@ -21,10 +21,8 @@ vi.mock('@/components/focus/TodayTimeline.vue', () => h0.stub('TodayTimeline'))
 vi.mock('@/components/focus/NextSlotCountdown.vue', () => ({
   default: h0.defineComponent({ emits: ['early'], setup: (_p, { emit }) => () => h0.h('button', { class: 'early', onClick: () => emit('early', h0.next) }) }),
 }))
-vi.mock('@/composables/useStartScreen', () => ({ useStartScreen: () => ({ openLauncher: vi.fn() }) }))
 vi.mock('@/stores/calendar', () => ({ useCalendarStore: () => ({ loadWindow: async () => {}, events: h0.state.events }) }))
 vi.mock('@/stores/sessions', () => ({ useSessionsStore: () => ({ active: h0.state.active }) }))
-vi.mock('@/stores/trails', () => ({ useTrailsStore: () => ({ activeTrail: null }) }))
 vi.mock('@/composables/useSessionTracker', () => ({
   useSessionTracker: () => ({
     now: h0.ref(new Date()), slot: h0.ref(h0.state.slot), next: h0.ref(h0.next), conflict: h0.ref(false), suggestion: h0.ref(null),
@@ -54,11 +52,11 @@ describe('FocusSession', () => {
     expect(el.querySelector('[role=alert]')?.textContent).toContain('Entre na sua conta para salvar o treino')
     app.unmount()
   })
-  it('horário em andamento: "Agora 19:00 · Violão", "Outra trilha" e sem contagem', () => {
+  it('horário em andamento: "Agora 19:00 · Violão", sem "Outra trilha" nem contagem', () => {
     state.slot = next
     const { el, app } = mount()
     expect(text(el)).toContain('Agora 19:00 · Violão')
-    expect(text(el)).toContain('Outra trilha')
+    expect(text(el)).not.toContain('Outra trilha')
     expect(el.querySelector('.early')).toBeNull()
     app.unmount()
   })

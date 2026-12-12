@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, type Directive } from 'vue'
 import { usePlayerStore } from '@/stores/player'
 import { useMapCollapsed } from '@/composables/useMapCollapsed'
 import { useStages } from './useStages'
@@ -14,6 +14,24 @@ const stages = useStages()
 const doneCount = computed(() => stages.value.filter(s => s.completed).length)
 const { collapsed, toggle } = useMapCollapsed()
 
+// Sem barra de rolagem, o degradê na borda de baixo avisa que há mais etapas
+type MoreEl = HTMLElement & { __more?: () => void }
+const vMore: Directive<MoreEl> = {
+  mounted(el) {
+    const update = () => el.classList.toggle('more', el.scrollHeight - el.clientHeight - el.scrollTop > 4)
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
+    const watchSizes = () => { ro?.observe(el); for (const c of el.children) ro?.observe(c) }
+    // recolher/expandir troca o filho observado
+    const mo = new MutationObserver(() => { watchSizes(); update() })
+    mo.observe(el, { childList: true })
+    el.addEventListener('scroll', update, { passive: true })
+    watchSizes()
+    update()
+    el.__more = () => { ro?.disconnect(); mo.disconnect(); el.removeEventListener('scroll', update) }
+  },
+  unmounted(el) { el.__more?.() },
+}
+
 // ============ BOTTOM SHEET (MOBILE) ============
 const sheetOpen = ref(false)
 
@@ -27,9 +45,18 @@ function hideRailTip() { railTip.value = null }
 const openBtn = ref<HTMLButtonElement | null>(null)
 const closeBtn = ref<HTMLButtonElement | null>(null)
 
+// O sheet cresce com o conteúdo até 85% da tela: o mapa precisa saber esse teto para caber nele
+const sheetSpace = ref(0)
+function measureSheet() {
+  const el = sheetEl.value
+  const head = el?.querySelector<HTMLElement>('.sheet-head')
+  if (!el || !head) return
+  sheetSpace.value = Math.floor(parseFloat(getComputedStyle(el).maxHeight) - head.offsetHeight - (el.offsetHeight - el.clientHeight))
+}
 async function openSheet() {
   sheetOpen.value = true
   await nextTick()
+  measureSheet()
   closeBtn.value?.focus()
 }
 function closeSheet() {
@@ -69,10 +96,15 @@ function onSheetKeydown(e: KeyboardEvent) {
   }
 }
 watch(sheetOpen, open => {
+  if (open) window.addEventListener('resize', measureSheet)
+  else window.removeEventListener('resize', measureSheet)
   if (open) window.addEventListener('keydown', onSheetKeydown, true)
   else window.removeEventListener('keydown', onSheetKeydown, true)
 })
-onUnmounted(() => window.removeEventListener('keydown', onSheetKeydown, true))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onSheetKeydown, true)
+  window.removeEventListener('resize', measureSheet)
+})
 
 let mq: MediaQueryList | null = null
 function onBreakpoint(e: MediaQueryListEvent) {
@@ -104,15 +136,12 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
     </button>
 
     <!-- Só o miolo rola: o botão fica por cima da barra de rolagem, na borda -->
-    <div class="map-scroll">
+    <div v-more class="map-scroll">
     <!-- Desktop expandido: mapa vertical animado -->
-    <StageMapPath v-if="!collapsed" class="map-path" @select="playerStore.goTo" />
+    <StageMapPath v-if="!collapsed" class="map-path" fit @select="playerStore.goTo" />
 
     <!-- Desktop recolhido: trilho fino -->
     <ol v-else class="map-rail">
-      <li v-if="stages.length" class="rail-today" :aria-label="`Hoje: ${doneCount} de ${stages.length} etapas`">
-        <b :class="{ some: doneCount > 0 }">{{ doneCount }}</b>/{{ stages.length }}
-      </li>
       <li v-for="(st, i) in stages" :key="st.id">
         <span v-if="i > 0" class="rail-line" :class="{ done: stages[i - 1]!.completed }" aria-hidden="true"></span>
         <button
@@ -172,8 +201,8 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
               <span class="sheet-grip" aria-hidden="true"></span>
               <button ref="closeBtn" type="button" class="sheet-close" @click="closeSheet">Fechar</button>
             </div>
-            <div class="sheet-body">
-              <StageMapPath @select="selectFromSheet" />
+            <div v-more class="sheet-body">
+              <StageMapPath :space="sheetSpace" @select="selectFromSheet" />
             </div>
           </div>
         </div>
@@ -191,17 +220,18 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
   transition: flex-basis .25s ease;
 }
 .stage-map.collapsed { flex-basis: 64px; }
-.map-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+.map-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.map-scroll::-webkit-scrollbar { display: none; }
 
 .collapse-btn {
   position: absolute; top: 10px; right: 0; z-index: 2;
-  width: 22px; height: 44px; border-radius: 10px 0 0 10px; padding: 0;
+  width: 40px; height: 44px; border-radius: 10px 0 0 10px; padding: 0;
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-title);
   display: flex; align-items: center; justify-content: center;
 }
-.collapse-btn:hover { border-color: var(--accent); }
+.collapse-btn:hover { border-color: var(--text-muted); }
 .collapse-btn .chev { display: inline-block; transition: transform .25s; line-height: 1; }
-.collapsed .collapse-btn { right: 16px; width: 32px; height: 32px; border-radius: 999px; }
+.collapsed .collapse-btn { right: 12px; width: 40px; height: 40px; border-radius: 999px; }
 .collapsed .collapse-btn .chev { transform: rotate(180deg); }
 
 .map-rail { list-style: none; margin: 0; padding: 60px 0 24px; display: flex; flex-direction: column; align-items: center; }
@@ -209,18 +239,16 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .rail-line { width: 2px; height: 18px; background: var(--line-2); transition: background-color .3s; }
 .rail-line.done { background: var(--ok); }
 .rail-node {
-  width: 34px; height: 34px; border-radius: 999px; padding: 0; border: 2px solid var(--line-strong); background: var(--surface-node); color: var(--text-muted);
+  width: 40px; height: 40px; border-radius: 999px; padding: 0; border: 2px solid var(--line-strong); background: var(--surface-node); color: var(--text-muted);
   display: flex; align-items: center; justify-content: center; font-size: var(--fs-label); font-weight: 600;
   transition: border-color .3s, color .3s, background-color .3s;
 }
+.rail-node:not(.active):hover { border-color: var(--text-muted); color: var(--text); }
 .rail-node.done { border-color: var(--ok); color: var(--ok-ink); }
-.rail-node.active { width: 40px; height: 40px; border: 3px solid var(--accent); color: var(--accent-ink); background: var(--accent-tint); font-weight: 700; }
+.rail-node.active { width: 44px; height: 44px; border: 3px solid var(--accent); color: var(--accent-ink); background: var(--accent-tint); font-weight: 700; }
 
 .map-strip { display: none; }
-.rail-today { font-size: var(--fs-caption); color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.rail-today { margin-bottom: 10px; }
-.rail-today b { font-family: var(--font-display); font-weight: 700; color: var(--text); }
-.rail-today b.some { color: var(--ok-ink); }
+.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 56px), transparent); }
 .rail-tip {
   position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none; max-width: 240px;
   padding: 8px 12px; border-radius: 10px; background: var(--surface-1); border: 1px solid var(--line-2);
@@ -264,7 +292,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
   display: flex; align-items: flex-end; justify-content: center;
 }
 .sheet {
-  width: 100%; max-height: 85vh; display: flex; flex-direction: column;
+  width: 100%; max-height: 85vh; max-height: 85dvh; display: flex; flex-direction: column;
   background: var(--map-bg); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 20px 20px 0 0;
 }
 .sheet-head { position: relative; display: flex; justify-content: flex-end; align-items: center; padding: 10px 12px 0; }
@@ -272,7 +300,8 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .sheet-close {
   min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-body);
 }
-.sheet-body { overflow-y: auto; overflow-x: hidden; display: flex; justify-content: center; padding-bottom: 16px; }
+.sheet-body { overflow-y: auto; overflow-x: hidden; display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); scrollbar-width: none; }
+.sheet-body::-webkit-scrollbar { display: none; }
 
 .sheet-enter-active, .sheet-leave-active { transition: opacity .25s ease; }
 .sheet-enter-active .sheet, .sheet-leave-active .sheet { transition: transform .25s ease; }

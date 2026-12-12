@@ -131,7 +131,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     ['2', 'Ir para o Foco'],
     ['3', 'Ir para os Planos'],
     ['4', 'Ir para o Diário'],
-    ['← →', 'Trilhas, Foco, Afinador, Metrônomo'],
+    ['← →', 'Botão de trilha (↑ ↓ trocam), Foco, Afinador, Metrônomo'],
   ] },
   { title: 'Geral', items: [
     ['H', 'Mostrar esta ajuda'],

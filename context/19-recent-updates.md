@@ -2,6 +2,11 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.5.0 — Foco: escolha da trilha e mapa que cabe na tela (2026-12-12)
+- `FocusView` abre o `TrailLauncher` sozinho sem horário pendente e sem nada iniciado no dia (`useStartScreen.startedToday`); saíram "Outra trilha" e "Continuar".
+- Botão de trilha em foco: `↑ ↓` trocam de trilha; `InstrumentPicker` mostra o progresso de hoje e a ajuda de teclas.
+- `StageMapPath` aperta o espaçamento (`fit`/`space`) para caber no painel e no sheet; `TrailsPage` reorganizada no celular.
+
 ## v5.4.0 — Atalhos, Agenda no Foco e progresso na trilha (2026-12-12)
 - Atalhos: `1`–`4` abas, `← →` barra do Foco, `↑ ↓` cards.
 - Google Agenda: token (~1 h) em `localStorage`, `login_hint`, Conectar/Reconectar na `TodayTimeline`, header COOP no dev server.

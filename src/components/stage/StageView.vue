@@ -483,7 +483,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   height: 48px; min-width: 0; max-width: 220px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-strong);
   color: var(--text); display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); font-weight: 500;
 }
-.step-pill:hover { border-color: var(--accent); }
+.step-pill:hover { border-color: var(--text-muted); }
 .pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chev { font-size: 22px; flex: none; }
 .cols { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }

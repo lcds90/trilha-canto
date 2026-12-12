@@ -7,9 +7,18 @@ export const E2E_USER = { uid: 'e2e', email: 'e2e@teste.local', displayName: 'Te
 /** Calendário falso em memória (lido em src/main.ts); `null` = sem semente (Agenda real). */
 export type CalendarSeed = FakeCalendarSeed | null
 
-export const test = base.extend<{ calendar: CalendarSeed }>({
+export const test = base.extend<{ calendar: CalendarSeed; startedToday: boolean }>({
   calendar: [null, { option: true }],
-  page: async ({ page, calendar }, use) => {
+  /** `true`: algo já começou hoje, então o Foco abre no palco e não no painel de trilhas. */
+  startedToday: [true, { option: true }],
+  page: async ({ page, calendar, startedToday }, use) => {
+    if (startedToday) {
+      await page.addInitScript(() => {
+        const d = new Date()
+        const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+        localStorage.setItem('trilha-musical-started-day:v1', day)
+      })
+    }
     await page.addInitScript(user => {
       ;(window as unknown as { __E2E_USER__: unknown }).__E2E_USER__ = user
     }, E2E_USER)
