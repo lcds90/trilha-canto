@@ -51,7 +51,8 @@ export function missedToBackfill(
 ): SessionRecord[] {
   const limit = now.getTime() - BACKFILL_DAYS * 86400000
   return events
-    .filter((e) => e.editable && !existingIds.has(e.id) && e.end <= now && e.start.getTime() >= limit)
+    // sem trilha não há treino a cobrar
+    .filter((e) => e.editable && !!e.trailId && !existingIds.has(e.id) && e.end <= now && e.start.getTime() >= limit)
     .map((e) => ({
       id: e.id,
       date: getLocalDayISO(e.start),

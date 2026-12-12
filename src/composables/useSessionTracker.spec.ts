@@ -8,6 +8,7 @@ const ses = await vi.hoisted(async () => (await import('vue')).reactive({
   active: null as null | Record<string, unknown>,
   start: vi.fn(),
   finish: vi.fn(async (..._a: unknown[]) => null),
+  finishIfExpired: vi.fn(async (): Promise<null> => null),
 }))
 const trl = await vi.hoisted(async () => (await import('vue')).reactive({ activeTrail: { id: 'a' } as { id: string } | null, activate: vi.fn() }))
 vi.mock('@/stores/calendar', () => ({ useCalendarStore: () => cal }))
@@ -44,6 +45,7 @@ beforeEach(() => {
   ses.active = null
   ses.start.mockClear()
   ses.finish.mockClear()
+  ses.finishIfExpired.mockReset().mockResolvedValue(null)
   trl.activeTrail = { id: 'a' }
   trl.activate.mockClear()
 })
@@ -90,6 +92,17 @@ describe('useSessionTracker', () => {
     await tracker.enter(e, 'replace')
     expect(ses.finish).toHaveBeenCalledWith('manual')
     expect(order).toEqual(['finish', 'start'])
+    expect(ses.start).toHaveBeenCalledWith(e)
+  })
+
+  it('enter replace com horário anterior vencido encerra por tempo, não manual', async () => {
+    const e = ev('e1', -10, 20, 'b')
+    setActive('velho', -5)
+    ses.finishIfExpired.mockImplementationOnce(async () => { ses.active = null; return null })
+    mount()
+    await tracker.enter(e, 'replace')
+    expect(ses.finishIfExpired).toHaveBeenCalled()
+    expect(ses.finish).not.toHaveBeenCalledWith('manual')
     expect(ses.start).toHaveBeenCalledWith(e)
   })
 

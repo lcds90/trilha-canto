@@ -10,18 +10,22 @@ vi.mock('firebase/firestore', async () => (await import('./__fakes__/firestoreFa
 
 const cal = vi.hoisted(() => ({
   events: [] as AgendaEvent[],
+  trailCalendarId: 'trail' as string | null,
   createSlot: vi.fn(),
   moveSlot: vi.fn(async (..._a: unknown[]) => {}),
   listTrailEventsBetween: vi.fn(async (..._a: unknown[]): Promise<AgendaEvent[] | null> => []),
 }))
 vi.mock('./calendar', () => ({ useCalendarStore: () => cal }))
 
-import { ACTIVE_KEY, LAST_OPEN_KEY, nestStatsDelta, useSessionsStore } from './sessions'
+import { ACTIVE_KEY, EXTRA_MAX_MS, LAST_OPEN_KEY, nestStatsDelta, useSessionsStore } from './sessions'
 import { useTrailsStore } from './trails'
 
 const NOW = new Date(2026, 11, 11, 12, 0)
-const start = new Date(2026, 11, 11, 10, 0)
-const end = new Date(2026, 11, 11, 11, 0)
+// Horário em andamento em NOW (11:30–13:00)
+const start = new Date(2026, 11, 11, 11, 30)
+const end = new Date(2026, 11, 11, 13, 0)
+const pastStart = new Date(2026, 11, 11, 10, 0)
+const pastEnd = new Date(2026, 11, 11, 11, 0)
 
 function ev(id: string, s = start, e = end, extra = false): AgendaEvent {
   return { id, calendarId: 'trail', title: id, start: s, end: e, color: '#000', trailId: 't1', extra, recurringEventId: null, editable: true }
@@ -44,6 +48,7 @@ beforeEach(() => {
   fakeDb.clear()
   fbAuth.currentUser = { uid: 'u1' }
   cal.events = []
+  cal.trailCalendarId = 'trail'
   cal.createSlot.mockReset()
   cal.moveSlot.mockClear()
   cal.listTrailEventsBetween.mockReset().mockResolvedValue([])
@@ -218,29 +223,104 @@ describe('sessions store', () => {
     expect(dates).toEqual([...dates].sort().reverse())
   })
 
-  it('backfill sem leitura do Google (null) não move a chave de última abertura', async () => {
+  it('backfill sem leitura do Google (null) devolve null e não move a chave de última abertura', async () => {
     cal.listTrailEventsBetween.mockResolvedValue(null)
     localStorage.setItem(LAST_OPEN_KEY, '12345')
-    expect(await useSessionsStore().backfillMissed()).toBe(0)
+    expect(await useSessionsStore().backfillMissed()).toBeNull()
     expect(localStorage.getItem(LAST_OPEN_KEY)).toBe('12345')
   })
 
+  it('backfill sem agenda da trilha ou sem usuário devolve null', async () => {
+    localStorage.setItem(LAST_OPEN_KEY, '12345')
+    cal.trailCalendarId = null
+    expect(await useSessionsStore().backfillMissed()).toBeNull()
+    cal.trailCalendarId = 'trail'
+    fbAuth.currentUser = null
+    expect(await useSessionsStore().backfillMissed()).toBeNull()
+    expect(cal.listTrailEventsBetween).not.toHaveBeenCalled()
+    expect(localStorage.getItem(LAST_OPEN_KEY)).toBe('12345')
+  })
+
+  it('backfill ignora eventos sem trilha', async () => {
+    cal.listTrailEventsBetween.mockResolvedValue([{ ...ev('m1', pastStart, pastEnd), trailId: null }, ev('m2', pastStart, pastEnd)])
+    localStorage.setItem(LAST_OPEN_KEY, String(new Date(2026, 11, 1).getTime()))
+    expect(await useSessionsStore().backfillMissed()).toBe(1)
+    expect(fakeDb.get('users/u1/sessions/m1')).toBeUndefined()
+    expect(fakeDb.get('users/u1/sessions/m2')).toBeTruthy()
+  })
+
+  it('encerrar muito depois do fim planejado grava só até o fim planejado', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    vi.setSystemTime(new Date(2026, 11, 13, 9, 0)) // dois dias depois
+    const rec = await s.finish('manual')
+    expect(rec).toMatchObject({ realEnd: end.getTime(), minutes: 60, status: 'partial' })
+    expect(stats('2026-12')).toMatchObject({ minutes: 60 })
+  })
+
+  it('extra encerrado dias depois fica limitado a 3 h e ajusta o evento até o teto', async () => {
+    const e = ev('x1', start, end, true)
+    cal.events = [e]
+    const s = useSessionsStore()
+    s.start(e)
+    const realStart = s.active!.realStart
+    vi.setSystemTime(new Date(2026, 11, 14, 9, 0))
+    const rec = await s.finish('manual')
+    expect(rec).toMatchObject({ realEnd: realStart + EXTRA_MAX_MS, minutes: 180, status: 'extra' })
+    expect(cal.moveSlot).toHaveBeenCalledWith(e, new Date(realStart), new Date(realStart + EXTRA_MAX_MS), 'one')
+  })
+
+  it('finishIfExpired encerra por tempo só horário vencido', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    expect(await s.finishIfExpired()).toBeNull()
+    expect(s.active).not.toBeNull()
+    vi.setSystemTime(new Date(2026, 11, 12, 8, 0))
+    expect(await s.finishIfExpired()).toMatchObject({ status: 'partial', realEnd: end.getTime(), minutes: 60 })
+    expect(s.active).toBeNull()
+    s.start(ev('x1', start, end, true))
+    expect(await s.finishIfExpired()).toBeNull()
+    expect(s.active?.eventId).toBe('x1')
+  })
+
+  it('finishCompleted só encerra a sessão da trilha celebrada', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    expect(await s.finishCompleted('outra')).toBeNull()
+    expect(await s.finishCompleted(null)).toBeNull()
+    expect(s.active?.eventId).toBe('e1')
+    expect(await s.finishCompleted('t1')).toMatchObject({ status: 'done' })
+    expect(s.active).toBeNull()
+  })
+
+  it('resetForLogout limpa sessão ativa, anotação pendente e última abertura', async () => {
+    const s = useSessionsStore()
+    s.start(ev('e1'))
+    s.pendingJournal = { id: 'z' } as never
+    localStorage.setItem(LAST_OPEN_KEY, '123')
+    s.resetForLogout()
+    expect(s.active).toBeNull()
+    expect(s.pendingJournal).toBeNull()
+    expect(localStorage.getItem(ACTIVE_KEY)).toBeNull()
+    expect(localStorage.getItem(LAST_OPEN_KEY)).toBeNull()
+  })
+
   it('sessão real promove a perdida: missed -1, done +1, minutos uma vez; novo finish não muda nada', async () => {
-    cal.listTrailEventsBetween.mockResolvedValue([ev('e1')])
+    cal.listTrailEventsBetween.mockResolvedValue([ev('e1', pastStart, pastEnd)])
     localStorage.setItem(LAST_OPEN_KEY, String(new Date(2026, 11, 1).getTime()))
     const s = useSessionsStore()
     await s.backfillMissed()
     expect(stats('2026-12')).toMatchObject({ missed: 1 })
     await s.saveJournal({ sessionId: 'e1', text: 'a', mood: 4 })
-    s.start(ev('e1'))
-    vi.setSystemTime(new Date(NOW.getTime() + 30 * 60000))
+    // outro aparelho treinou 10:30–11:00 e só grava agora: o fim fica no fim planejado
+    s.active = { eventId: 'e1', trailId: 't1', plannedStart: pastStart.getTime(), plannedEnd: pastEnd.getTime(), realStart: pastStart.getTime() + 30 * 60000, extra: false }
     const rec = await s.finish('completed')
     expect(rec).toMatchObject({ status: 'done', minutes: 30, mood: 4 })
     expect(rec?.journalId).toBeTruthy()
     for (const k of ['2026-12', '2026']) {
       expect(stats(k)).toMatchObject({ missed: 0, done: 1, minutes: 30, byTrail: { t1: 30 }, byInstrument: { canto: 30 }, days: { '2026-12-11': true } })
     }
-    s.active = { eventId: 'e1', trailId: 't1', plannedStart: start.getTime(), plannedEnd: end.getTime(), realStart: NOW.getTime(), extra: false }
+    s.active = { eventId: 'e1', trailId: 't1', plannedStart: pastStart.getTime(), plannedEnd: pastEnd.getTime(), realStart: pastStart.getTime(), extra: false }
     await s.finish('manual')
     expect(stats('2026-12')).toMatchObject({ missed: 0, done: 1, minutes: 30 })
     expect(fakeDb.list('users/u1/sessions')).toHaveLength(1)
@@ -301,8 +381,10 @@ describe('sessions store', () => {
     fbAuth.currentUser = null
     s.pendingJournal = null
     s.start(ev('e9'))
-    await s.finish('manual')
+    await expect(s.finish('manual')).rejects.toThrow('Entre na sua conta para salvar o treino')
     expect(s.pendingJournal).toBeNull()
+    expect(s.active).toBeNull()
+    expect(localStorage.getItem(ACTIVE_KEY)).toBeNull()
   })
 
   it('sessionsForRange filtra por data', async () => {

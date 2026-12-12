@@ -55,18 +55,23 @@ export const useRoutineStore = defineStore('routine', () => {
   })
 
   const showCompletionCelebration = ref(false)
+  /** Trilha concluída que abriu a celebração (a sessão só encerra se for dela). */
+  const celebratedTrailId = ref<string | null>(null)
 
   function triggerCelebration(): void {
+    celebratedTrailId.value = trails.activeTrail?.id ?? null
     showCompletionCelebration.value = true
   }
 
   function dismissCelebration(): void {
     showCompletionCelebration.value = false
+    celebratedTrailId.value = null
   }
 
   let previousAllCompleted = isAllCompleted.value
   watch(isAllCompleted, (completed) => {
     if (completed && !previousAllCompleted) {
+      celebratedTrailId.value = trails.activeTrail?.id ?? null
       showCompletionCelebration.value = true
     }
     previousAllCompleted = completed
@@ -234,6 +239,7 @@ export const useRoutineStore = defineStore('routine', () => {
     totalDuration,
     isAllCompleted,
     showCompletionCelebration,
+    celebratedTrailId,
     triggerCelebration,
     dismissCelebration,
     toggleExercise,

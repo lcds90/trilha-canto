@@ -83,6 +83,11 @@ describe('routine — etapa concluída com ≥1 card', () => {
     expect(store.isAllCompleted).toBe(true)
     await nextTick()
     expect(store.showCompletionCelebration).toBe(true)
+    const { useTrailsStore } = await import('./trails')
+    expect(store.celebratedTrailId).toBe(useTrailsStore().activeTrail?.id)
+    expect(store.celebratedTrailId).toBeTruthy()
+    store.dismissCelebration()
+    expect(store.celebratedTrailId).toBeNull()
     for (const n of store.nodes) n.exercises = []
     expect(store.isAllCompleted).toBe(false)
   })

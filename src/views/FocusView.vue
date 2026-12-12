@@ -25,11 +25,13 @@ const { now, slot, next, conflict, suggestion, enter, enterWithTrail, swapSlotTr
 onMounted(() => { void calendar.loadWindow(new Date()).catch(() => {}) })
 
 const idleHidden = ref(false)
-const endError = ref('')
-async function onEnd() {
-  endError.value = ''
-  try { await endNow() } catch (e) { endError.value = e instanceof Error ? e.message : 'Não foi possível encerrar o treino.' }
+// Erro das ações do Foco (encerrar, começar antes): fica visível mesmo depois que a sessão some
+const actionError = ref('')
+async function run(fn: () => Promise<void>, fallback: string) {
+  actionError.value = ''
+  try { await fn() } catch (e) { actionError.value = e instanceof Error ? e.message : fallback }
 }
+const onEnd = () => run(endNow, 'Não foi possível encerrar o treino.')
 </script>
 
 <template>
@@ -51,7 +53,7 @@ async function onEnd() {
         :next="next"
         :now="now"
         :last-trail-name="trails.activeTrail?.name ?? null"
-        @early="enter($event, 'replace').catch(() => {})"
+        @early="run(() => enter($event, 'replace'), 'Não foi possível começar o treino.')"
         @continue-last="idleHidden = true"
         @other="openLauncher()"
       />
@@ -59,8 +61,8 @@ async function onEnd() {
       <TodayTimeline :now="now" />
       <div v-if="sessions.active" class="end">
         <button type="button" class="end-btn" @click="onEnd">Encerrar treino</button>
-        <p v-if="endError" class="err" role="alert">{{ endError }}</p>
       </div>
+      <p v-if="actionError" class="err" role="alert">{{ actionError }}</p>
     </div>
     <div class="app-body">
       <StageMap />

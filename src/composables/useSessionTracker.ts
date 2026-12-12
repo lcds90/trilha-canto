@@ -50,7 +50,11 @@ export function useSessionTracker() {
 
   /** Único ponto que inicia sessão: encerra antes a que estiver em curso, para não perdê-la. */
   async function startSession(ev: AgendaEvent): Promise<void> {
-    if (sessions.active) await sessions.finish('manual')
+    // Horário anterior já vencido encerra por tempo; o que ainda está em curso, manualmente
+    if (sessions.active) {
+      await sessions.finishIfExpired()
+      if (sessions.active) await sessions.finish('manual')
+    }
     sessions.start(ev)
   }
 

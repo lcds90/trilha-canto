@@ -3,10 +3,15 @@ import { computed, ref } from 'vue'
 import type { JournalEntry, SessionRecord } from '@/types'
 
 /** Linha do diário: anotação (com humor) ou sessão ainda sem anotação. Edição inline. */
-const props = defineProps<{ entry: JournalEntry | null; session: SessionRecord | null; trailName: string | null }>()
+const props = defineProps<{
+  entry: JournalEntry | null
+  session: SessionRecord | null
+  trailName: string | null
+  /** Grava a anotação; rejeita em erro (o editor continua aberto com o texto). */
+  save: (p: { text: string; mood: number | null }) => Promise<void>
+}>()
 const emit = defineEmits<{
   (e: 'open'): void
-  (e: 'save', p: { text: string; mood: number | null }): void
   (e: 'delete'): void
 }>()
 
@@ -14,6 +19,8 @@ const MOODS = ['😞', '😕', '😐', '🙂', '😄']
 const editing = ref(false)
 const text = ref('')
 const mood = ref<number | null>(null)
+const saving = ref(false)
+const saveError = ref('')
 
 const shownMood = computed(() => props.entry?.mood ?? props.session?.mood ?? null)
 const meta = computed(() => {
@@ -26,11 +33,22 @@ const meta = computed(() => {
 function edit() {
   text.value = props.entry?.text ?? ''
   mood.value = shownMood.value
+  saveError.value = ''
   editing.value = true
 }
-function save() {
-  emit('save', { text: text.value.trim(), mood: mood.value })
-  editing.value = false
+/** Fecha só depois de gravar; em erro mantém o que foi digitado e mostra o motivo. */
+async function submit() {
+  if (saving.value) return
+  saving.value = true
+  saveError.value = ''
+  try {
+    await props.save({ text: text.value.trim(), mood: mood.value })
+    editing.value = false
+  } catch (e) {
+    saveError.value = e instanceof Error ? e.message : 'Não foi possível salvar a anotação.'
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -47,7 +65,7 @@ function save() {
         <button v-if="entry" type="button" class="jc-btn danger" @click="emit('delete')">Excluir</button>
       </div>
     </template>
-    <form v-else class="jc-form" @submit.prevent="save">
+    <form v-else class="jc-form" @submit.prevent="submit">
       <div class="jc-moods" role="radiogroup" aria-label="Humor">
         <button
           v-for="(m, i) in MOODS" :key="i" type="button" class="jc-mbtn" role="radio" :class="{ on: mood === i + 1 }"
@@ -55,8 +73,9 @@ function save() {
         >{{ m }}</button>
       </div>
       <textarea v-model="text" rows="3" class="jc-area" aria-label="Anotação"></textarea>
+      <p v-if="saveError" class="jc-err" role="alert">{{ saveError }}</p>
       <div class="jc-actions">
-        <button type="submit" class="jc-btn primary">Salvar</button>
+        <button type="submit" class="jc-btn primary" :disabled="saving">{{ saving ? 'Salvando…' : 'Salvar' }}</button>
         <button type="button" class="jc-btn" @click="editing = false">Cancelar</button>
       </div>
     </form>
@@ -73,6 +92,7 @@ function save() {
 .jc-btn { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
 .jc-btn.primary { background: var(--accent); color: var(--on-accent, #fff); }
 .jc-btn.danger { color: var(--danger); }
+.jc-err { margin: 0; color: var(--danger); font-size: var(--fs-label); }
 .jc-form { display: flex; flex-direction: column; gap: 8px; }
 .jc-moods { display: flex; gap: 6px; }
 .jc-mbtn { flex: 1; min-height: 40px; font-size: 20px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-2); cursor: pointer; }

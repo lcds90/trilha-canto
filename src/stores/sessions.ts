@@ -13,6 +13,8 @@ export const LAST_OPEN_KEY = 'trilha-musical-last-open:v1'
 const JOURNAL_PAGE = 50
 const BACKFILL_DAYS = 90
 const DAY_MS = 86400000
+/** Teto do treino extra: não tem fim por tempo, então um encerramento tardio não infla os totais. */
+export const EXTRA_MAX_MS = 3 * 3600_000
 
 export interface ActiveSession {
   eventId: string
@@ -148,10 +150,19 @@ export const useSessionsStore = defineStore('sessions', () => {
     return t.nodes.flatMap((n) => n.exercises.filter((e) => e.completed && !e.archived).map((e) => e.id))
   }
 
+  /**
+   * Fim real limitado: horário termina no máximo no fim planejado (o app pode ter ficado fechado);
+   * extra termina no máximo 3 h depois do início. Nunca antes do início real.
+   */
+  function clampEnd(a: ActiveSession, now: number): number {
+    const cap = a.extra ? a.realStart + EXTRA_MAX_MS : a.plannedEnd
+    return Math.max(a.realStart, Math.min(now, cap))
+  }
+
   async function finish(reason: FinishReason): Promise<SessionRecord | null> {
     const a = active.value
     if (!a) return null
-    const fin = a.finishing ?? { realEnd: Date.now(), reason }
+    const fin = a.finishing ?? { realEnd: clampEnd(a, Date.now()), reason }
     if (!a.finishing) setActive({ ...a, finishing: fin })
     const realEnd = fin.realEnd
     const trail = useTrailsStore().trails.find((t) => t.id === a.trailId)
@@ -177,8 +188,9 @@ export const useSessionsStore = defineStore('sessions', () => {
     }
     const f = await getFs()
     if (!f) {
-      console.warn('Sessão não gravada: sem usuário autenticado')
-      return rec
+      // Sem conta não há onde gravar: encerra a sessão local para não ficar presa e avisa
+      setActive(null)
+      throw new Error('Entre na sua conta para salvar o treino')
     }
     const { rec: saved, written } = await writeSession(f, rec)
 
@@ -198,6 +210,27 @@ export const useSessionsStore = defineStore('sessions', () => {
     return saved
   }
 
+  /** Horário já passou do fim planejado (app fechado, Foco desmontado): encerra por tempo. */
+  async function finishIfExpired(now = Date.now()): Promise<SessionRecord | null> {
+    const a = active.value
+    if (!a || a.extra || now < a.plannedEnd) return null
+    return finish('timeEnded')
+  }
+
+  /** Fechar a celebração encerra a sessão só se ela for da trilha celebrada. */
+  async function finishCompleted(trailId: string | null): Promise<SessionRecord | null> {
+    const a = active.value
+    if (!a || !trailId || a.trailId !== trailId) return null
+    return finish('completed')
+  }
+
+  /** Logout: nada da conta anterior (sessão em curso, anotação pendente, última abertura) passa para a próxima. */
+  function resetForLogout(): void {
+    setActive(null)
+    pendingJournal.value = null
+    try { localStorage.removeItem(LAST_OPEN_KEY) } catch { /* ignora */ }
+  }
+
   function lastOpen(): number | null {
     try {
       const n = Number(localStorage.getItem(LAST_OPEN_KEY))
@@ -207,16 +240,19 @@ export const useSessionsStore = defineStore('sessions', () => {
     }
   }
 
-  async function backfillMissed(): Promise<number> {
+  /** Registra as perdidas desde a última abertura. `null` = não deu para ler (sem conta, sem agenda da trilha ou sem acesso ao Google). */
+  async function backfillMissed(): Promise<number | null> {
     const now = new Date()
     const f = await getFs()
-    if (!f) return 0
+    if (!f) return null
+    const cal = useCalendarStore()
+    if (!cal.trailCalendarId) return null
     const last = lastOpen()
     const markOpen = () => { try { localStorage.setItem(LAST_OPEN_KEY, String(now.getTime())) } catch { /* ignora */ } }
     if (last === null) { markOpen(); return 0 }
     const from = new Date(Math.max(last, now.getTime() - BACKFILL_DAYS * DAY_MS))
-    const events = await useCalendarStore().listTrailEventsBetween(from, now)
-    if (events === null) return 0
+    const events = await cal.listTrailEventsBetween(from, now)
+    if (events === null) return null
     const running = active.value?.eventId
     const { collection, query, where, getDocs } = f.fs
     const snap = await getDocs(
@@ -340,5 +376,5 @@ export const useSessionsStore = defineStore('sessions', () => {
     return snap.docs.map((d) => d.data() as SessionRecord)
   }
 
-  return { active, pendingJournal, start, startExtra, finish, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
+  return { active, pendingJournal, start, startExtra, finish, finishIfExpired, finishCompleted, resetForLogout, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
 })

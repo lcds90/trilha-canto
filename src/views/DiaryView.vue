@@ -91,14 +91,11 @@ function applyEntry(e: JournalEntry) {
   stored.value = stored.value.map((s) => (s.id === e.sessionId ? { ...s, journalId: e.id, mood: e.mood } : s))
 }
 
+/** Rejeita em erro: o cartão mantém o editor aberto e mostra a mensagem. */
 async function onSave(it: JournalItem, p: { text: string; mood: number | null }) {
   error.value = ''
-  try {
-    const saved = await sessions.saveJournal({ sessionId: it.entry?.sessionId ?? it.session?.id ?? null, text: p.text, mood: p.mood, id: it.entry?.id })
-    applyEntry(saved)
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Não foi possível salvar a anotação.'
-  }
+  const saved = await sessions.saveJournal({ sessionId: it.entry?.sessionId ?? it.session?.id ?? null, text: p.text, mood: p.mood, id: it.entry?.id })
+  applyEntry(saved)
 }
 
 async function onDelete(it: JournalItem) {
@@ -148,7 +145,7 @@ function open(it: JournalItem) {
         <JournalEntryCard
           v-for="it in g.items" :key="keyOf(it)" :entry="it.entry" :session="it.session"
           :trail-name="trailName(it.entry?.trailId ?? it.session?.trailId ?? null)"
-          @open="open(it)" @save="onSave(it, $event)" @delete="onDelete(it)"
+          :save="(p) => onSave(it, p)" @open="open(it)" @delete="onDelete(it)"
         />
       </ul>
     </div>
