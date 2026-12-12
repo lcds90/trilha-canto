@@ -119,6 +119,10 @@ function onPick(scope: SlotScope) {
 
 function reconnect() {
   actionError.value = null
+  calendar.reconnect().catch((e: unknown) => { actionError.value = messageOf(e) })
+}
+function connect() {
+  actionError.value = null
   calendar.connect().catch((e: unknown) => { actionError.value = messageOf(e) })
 }
 /** Caminho de teclado: abre o formulário na próxima meia hora cheia. */
@@ -220,7 +224,7 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
           </template>
           <template v-else>
             <p>Conecte o Google Agenda para ver sua rotina e marcar treinos.</p>
-            <button type="button" class="ag-connect" @click="reconnect">Conectar Google Agenda</button>
+            <button type="button" class="ag-connect" @click="connect">Conectar Google Agenda</button>
           </template>
         </div>
       </div>

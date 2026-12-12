@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import type { AgendaEvent, CalendarInfo } from '@/types'
-import { CalendarAuthError, CONNECTED_MARKER_KEY, createGoogleAuth, type TokenState } from '@/lib/googleAuth'
+import { CalendarAuthError, CalendarTokenError, CONNECTED_MARKER_KEY, createGoogleAuth, type TokenState } from '@/lib/googleAuth'
 import {
   CalendarOfflineError,
   createCalendarApi,
@@ -14,6 +14,8 @@ export const CACHE_TTL_MS = 300_000
 const CACHE_KEY = 'trilha-musical-cal-cache:v1'
 const MAX_WINDOWS = 6
 export const OFFLINE_MSG = 'Sem conexão: não dá para alterar a agenda agora.'
+/** Cor de agenda desconhecida: calculada na hora de mostrar, nunca gravada no cache. */
+const FALLBACK_COLOR = '#8b5cf6'
 
 type Auth = ReturnType<typeof createGoogleAuth>
 type Api = ReturnType<typeof createCalendarApi>
@@ -37,14 +39,20 @@ function getDeps(): CalendarDeps {
 interface CacheEntry { at: number; events: AgendaEvent[] }
 interface CacheWindow { used: number; cals: Record<string, CacheEntry> }
 type CacheMap = Record<string, CacheWindow>
+/** Lista de agendas guardada junto do cache (para o Perfil e as cores depois de recarregar). */
+type CachedCalendar = Pick<CalendarInfo, 'id' | 'summary' | 'color'> & { isTrail?: boolean; primary?: boolean }
 
-function loadCache(uid: string | null): CacheMap {
+function loadCache(uid: string | null): { windows: CacheMap; calendars: CalendarInfo[] } {
+  const empty = { windows: {}, calendars: [] }
   try {
-    const payload = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as { uid?: string | null; windows?: Record<
+    const payload = JSON.parse(localStorage.getItem(CACHE_KEY) ?? '{}') as { uid?: string | null; calendars?: CachedCalendar[]; windows?: Record<
       string,
       { used: number; cals: Record<string, { at: number; events: (Omit<AgendaEvent, 'start' | 'end'> & { start: string; end: string })[] }> }
     > }
-    if (!payload.windows || (payload.uid ?? null) !== uid) return {}
+    if (!payload.windows || (payload.uid ?? null) !== uid) return empty
+    const calendars: CalendarInfo[] = (payload.calendars ?? []).map((c) => ({
+      id: c.id, summary: c.summary, color: c.color, primary: !!c.primary, isTrail: !!c.isTrail,
+    }))
     const out: CacheMap = {}
     for (const [wk, w] of Object.entries(payload.windows)) {
       const cals: Record<string, CacheEntry> = {}
@@ -53,17 +61,18 @@ function loadCache(uid: string | null): CacheMap {
       }
       out[wk] = { used: w.used, cals }
     }
-    return out
+    return { windows: out, calendars }
   } catch {
-    return {}
+    return empty
   }
 }
 
-function persistCache(c: CacheMap, uid: string | null): void {
+function persistCache(c: CacheMap, uid: string | null, calendars: CalendarInfo[]): void {
   const keys = Object.keys(c).sort((a, b) => c[b]!.used - c[a]!.used)
   for (const k of keys.slice(MAX_WINDOWS)) delete c[k]
+  const cals: CachedCalendar[] = calendars.map((x) => ({ id: x.id, summary: x.summary, color: x.color, isTrail: x.isTrail, primary: x.primary }))
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, windows: c }))
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ uid, calendars: cals, windows: c }))
   } catch {
     /* cota cheia: segue só em memória */
   }
@@ -101,6 +110,8 @@ export const useCalendarStore = defineStore('calendar', () => {
   const window = ref(weekWindow(new Date()))
 
   let loadSeq = 0
+  // Incrementa a cada desconexão/logout: cargas em andamento não regravam o cache nem o estado
+  let resetGen = 0
   let cache: CacheMap = {}
   let cacheUid: string | null | undefined
   let watched: Auth | null = null
@@ -116,12 +127,19 @@ export const useCalendarStore = defineStore('calendar', () => {
     return d
   }
 
-  /** Tenta uma vez; em 401 invalida o token e tenta mais uma. */
+  /**
+   * Tenta uma vez; em HTTP 401 da API invalida o token e tenta mais uma.
+   * Falta de token (getToken) não é repetida: só um toque em "Reconectar" obtém outro.
+   */
   async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
     const d = bind()
     try {
       return await fn()
     } catch (err) {
+      if (err instanceof CalendarTokenError) {
+        if (tokenState.value === 'connected') tokenState.value = 'needsReconnect'
+        throw err
+      }
       if (!(err instanceof CalendarAuthError)) throw err
       d.auth.invalidate()
       try {
@@ -133,19 +151,26 @@ export const useCalendarStore = defineStore('calendar', () => {
     }
   }
 
-  /** Carrega o cache da conta atual (cache de outra conta é descartado). */
+  /** Carrega o cache da conta atual (cache de outra conta é descartado) e a lista de agendas guardada. */
   async function ensureCache(): Promise<void> {
+    const gen = resetGen
     const uid = await currentUid()
-    if (cacheUid === uid) return
+    if (cacheUid === uid || gen !== resetGen) return
     cacheUid = uid
-    cache = loadCache(uid)
+    const loaded = loadCache(uid)
+    cache = loaded.windows
+    if (!calendars.value.length && loaded.calendars.length) calendars.value = loaded.calendars
+  }
+
+  function persist(): void {
+    persistCache(cache, cacheUid ?? null, calendars.value)
   }
 
   function cachedEvents(win: { timeMin: Date; timeMax: Date } = window.value): AgendaEvent[] {
     const w = cache[wkey(win)]
     if (!w) return []
     return visibleIds.value
-      .flatMap((id) => w.cals[id]?.events ?? [])
+      .flatMap((id) => (w.cals[id]?.events ?? []).map((e) => ({ ...e, color: color(id) ?? (e.color || FALLBACK_COLOR) })))
       .sort((a, b) => a.start.getTime() - b.start.getTime())
   }
 
@@ -161,14 +186,17 @@ export const useCalendarStore = defineStore('calendar', () => {
   /** Carrega um intervalo arbitrário (ex.: a grade inteira do mês) com o mesmo cache, TTL e lógica offline. */
   async function loadRange(from: Date, to: Date, opts: { force?: boolean } = {}): Promise<void> {
     bind()
+    const gen = resetGen
     await ensureCache()
+    if (gen !== resetGen) return
     const seq = ++loadSeq
     const win = { timeMin: from, timeMax: to }
     window.value = win
     const k = wkey(win)
     const state = tokenState.value
-    if (state === 'disconnected' || state === 'unavailable') {
-      events.value = wasConnected() ? cachedEvents(win) : []
+    // Sem token válido não busca (nem tenta obter um): mostra o cache
+    if (state !== 'connected') {
+      events.value = state === 'needsReconnect' || wasConnected() ? cachedEvents(win) : []
       return
     }
     loading.value = true
@@ -182,16 +210,22 @@ export const useCalendarStore = defineStore('calendar', () => {
         if (!opts.force && hit && Date.now() - hit.at < CACHE_TTL_MS) continue
         fetched = true
         try {
+          const known = color(id)
           const list = await withRetry(() =>
-            getDeps().api.listEvents(id, win.timeMin, win.timeMax, trailCalendarId.value ?? '', color(id)),
+            getDeps().api.listEvents(id, win.timeMin, win.timeMax, trailCalendarId.value ?? '', known),
           )
-          w.cals[id] = { at: Date.now(), events: list }
+          // Agenda ainda desconhecida: não grava a cor padrão (a real entra quando a lista chegar)
+          w.cals[id] = { at: Date.now(), events: known ? list : list.map((e) => ({ ...e, color: '' })) }
         } catch (err) {
           if (err instanceof CalendarOfflineError) wentOffline = true
-          else if (!(err instanceof CalendarAuthError)) console.error('Falha ao ler a agenda', err)
+          else if (err instanceof CalendarAuthError) break
+          else console.error('Falha ao ler a agenda', err)
         }
+        if (gen !== resetGen) return
       }
-      persistCache(cache, cacheUid ?? null)
+      // Desconectou/saiu durante a carga: não regrava o cache da conta anterior
+      if (gen !== resetGen) return
+      persist()
       // Só a chamada mais recente (e ainda para o intervalo atual) mexe no estado visível
       if (seq === loadSeq && wkey(window.value) === k) {
         if (fetched) offline.value = wentOffline
@@ -224,18 +258,18 @@ export const useCalendarStore = defineStore('calendar', () => {
       if (!auth.currentUser) return
       const snap = await getDoc(doc(db, 'users', auth.currentUser.uid))
       const p = snap.exists() ? (snap.data().calendarPrefs as { trailCalendarId?: string | null; visible?: string[] } | undefined) : undefined
-      if (!p) return
-      trailCalendarId.value = p.trailCalendarId ?? null
-      visibleIds.value = Array.isArray(p.visible) ? p.visible : []
+      // Sem preferências na nuvem: volta ao padrão (nada herdado de outra conta)
+      trailCalendarId.value = p?.trailCalendarId ?? null
+      visibleIds.value = Array.isArray(p?.visible) ? p.visible : []
     } catch (err) {
       console.error('Failed to sync calendar prefs', err)
     }
   }
 
-  async function connect(): Promise<void> {
-    const d = bind()
-    await d.auth.connect()
+  /** Depois de obter um token (sempre num toque): garante a agenda da trilha e atualiza a lista de agendas. */
+  async function afterToken(d: CalendarDeps): Promise<void> {
     tokenState.value = d.auth.state.value
+    await ensureCache()
     const hadVisible = visibleIds.value.length > 0
     trailCalendarId.value = await d.api.ensureTrailCalendar(trailCalendarId.value)
     calendars.value = await d.api.listCalendars()
@@ -243,8 +277,22 @@ export const useCalendarStore = defineStore('calendar', () => {
       const primary = calendars.value.find((c) => c.primary)?.id
       visibleIds.value = [primary, trailCalendarId.value].filter((x): x is string => !!x)
     }
+    persist()
     await savePrefs()
     await loadRange(window.value.timeMin, window.value.timeMax, { force: true })
+  }
+
+  async function connect(): Promise<void> {
+    const d = bind()
+    await d.auth.connect()
+    await afterToken(d)
+  }
+
+  /** "Reconectar agenda": sem a tela de consentimento completa. */
+  async function reconnect(): Promise<void> {
+    const d = bind()
+    await d.auth.reconnect()
+    await afterToken(d)
   }
 
   async function setVisible(id: string, on: boolean): Promise<void> {
@@ -355,6 +403,7 @@ export const useCalendarStore = defineStore('calendar', () => {
   const trailEvents = computed(() => events.value.filter((e) => e.calendarId === trailCalendarId.value))
 
   function disconnect(): void {
+    resetGen++
     getDeps().auth.disconnect()
     cache = {}
     try { localStorage.removeItem(CACHE_KEY) } catch { /* ignora */ }
@@ -364,11 +413,32 @@ export const useCalendarStore = defineStore('calendar', () => {
     offline.value = false
   }
 
+  /**
+   * Logout: esquece o token em memória (sem revogar), o marcador e tudo o que é da conta.
+   * O cache no localStorage fica (é carimbado com o uid e só volta para a mesma conta).
+   */
+  function resetForLogout(): void {
+    resetGen++
+    loadSeq++
+    getDeps().auth.forget()
+    cache = {}
+    cacheUid = undefined
+    tokenState.value = getDeps().auth.state.value
+    events.value = []
+    calendars.value = []
+    visibleIds.value = []
+    trailCalendarId.value = null
+    offline.value = false
+    loading.value = false
+  }
+
   bind()
+  // Lista de agendas e cache da conta atual disponíveis já na abertura (Perfil, cores, Foco)
+  void ensureCache()
 
   return {
     tokenState, calendars, visibleIds, trailCalendarId, events, offline, loading, window,
-    connect, loadWindow, loadRange, setVisible, editSlot, createSlot, moveSlot, retrailSlot, deleteSlot,
-    trailEvents, listTrailEventsBetween, syncPrefsFromCloud, disconnect,
+    connect, reconnect, loadWindow, loadRange, setVisible, editSlot, createSlot, moveSlot, retrailSlot, deleteSlot,
+    trailEvents, listTrailEventsBetween, syncPrefsFromCloud, disconnect, resetForLogout,
   }
 })

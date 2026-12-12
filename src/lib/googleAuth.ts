@@ -21,6 +21,17 @@ export class CalendarAuthError extends Error {
   }
 }
 
+/**
+ * Sem token válido em memória: só um toque da pessoa (Conectar/Reconectar) obtém outro,
+ * porque o Google bloqueia a janela de autorização aberta sem gesto.
+ */
+export class CalendarTokenError extends CalendarAuthError {
+  constructor(message = 'Reconecte a Google Agenda') {
+    super(message)
+    this.name = 'CalendarTokenError'
+  }
+}
+
 interface TokenResponse {
   access_token: string
   expires_in: number
@@ -68,20 +79,22 @@ function readMarker(): boolean {
 export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => Promise<GisLike> } = {}): {
   state: Ref<TokenState>
   connect(): Promise<void>
+  reconnect(): Promise<void>
   getToken(): Promise<string>
   disconnect(): void
+  forget(): void
   invalidate(): void
 } {
   const clientId = opts.clientId ?? import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
   const loadScript = opts.loadScript ?? loadGis
+  // Já conectou antes mas o token não sobrevive ao recarregar: pede "Reconectar" (sem abrir janela sozinho)
   const state = ref<TokenState>(
-    !clientId ? 'unavailable' : readMarker() ? 'connected' : 'disconnected',
+    !clientId ? 'unavailable' : readMarker() ? 'needsReconnect' : 'disconnected',
   )
 
   // Token e validade só vivem em memória.
   let token: string | null = null
   let expiresAt = 0
-  let pending: Promise<string> | null = null
   let gisPromise: Promise<GisLike> | null = null
   // Incrementa a cada disconnect: respostas de pedidos anteriores são ignoradas.
   let generation = 0
@@ -120,10 +133,11 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
     })
   }
 
-  async function connect(): Promise<void> {
+  /** Só chamado a partir de um toque (Conectar/Reconectar). */
+  async function authorize(prompt: 'consent' | ''): Promise<void> {
     if (!clientId) throw new CalendarAuthError('Client ID do Google não configurado')
     try {
-      await request('consent')
+      await request(prompt)
     } catch (e) {
       if (state.value !== 'connected' && state.value !== 'needsReconnect') state.value = 'disconnected'
       throw e
@@ -136,35 +150,28 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
     state.value = 'connected'
   }
 
+  /** Consentimento completo só na primeira conexão; quem já conectou volta sem a tela de permissões. */
+  function connect(): Promise<void> {
+    return authorize(readMarker() ? '' : 'consent')
+  }
+
+  function reconnect(): Promise<void> {
+    return authorize('')
+  }
+
+  /** Nunca abre a janela do Google: sem token válido, pede reconexão. */
   function getToken(): Promise<string> {
     if (!clientId) return Promise.reject(new CalendarAuthError('Client ID do Google não configurado'))
     if (state.value === 'disconnected')
-      return Promise.reject(new CalendarAuthError('Google Agenda não conectado'))
+      return Promise.reject(new CalendarTokenError('Google Agenda não conectado'))
     if (token && expiresAt - Date.now() > RENEW_MARGIN_MS) return Promise.resolve(token)
-    if (!pending) {
-      const gen = generation
-      pending = request('')
-        .then((t) => {
-          if (gen === generation) state.value = 'connected'
-          return t
-        })
-        .catch((e) => {
-          if (gen === generation) {
-            token = null
-            state.value = 'needsReconnect'
-          }
-          throw e instanceof CalendarAuthError ? e : new CalendarAuthError(String(e))
-        })
-        .finally(() => {
-          pending = null
-        })
-    }
-    return pending
+    token = null
+    state.value = 'needsReconnect'
+    return Promise.reject(new CalendarTokenError())
   }
 
   function disconnect(): void {
     generation++
-    pending = null
     const t = token
     token = null
     expiresAt = 0
@@ -177,11 +184,24 @@ export function createGoogleAuth(opts: { clientId?: string; loadScript?: () => P
     state.value = clientId ? 'disconnected' : 'unavailable'
   }
 
-  /** Descarta o token em cache (ex.: após HTTP 401); o próximo getToken renova em silêncio. */
+  /** Logout: esquece token e marcador sem revogar (a autorização é da pessoa, não desta sessão do app). */
+  function forget(): void {
+    generation++
+    token = null
+    expiresAt = 0
+    try {
+      localStorage.removeItem(CONNECTED_MARKER_KEY)
+    } catch {
+      /* ignora */
+    }
+    state.value = clientId ? 'disconnected' : 'unavailable'
+  }
+
+  /** Descarta o token em cache (ex.: após HTTP 401); o próximo getToken pede reconexão. */
   function invalidate(): void {
     token = null
     expiresAt = 0
   }
 
-  return { state, connect, getToken, disconnect, invalidate }
+  return { state, connect, reconnect, getToken, disconnect, forget, invalidate }
 }

@@ -40,6 +40,16 @@ test.describe('horário em andamento', () => {
   })
 })
 
+test.describe('horário em andamento, horários chegam depois da abertura', () => {
+  test.use({ calendar: { ...seedWith(-10, 20, 'violao-essencial')!, skipPreload: true } })
+
+  test('"/" cai na Agenda e vai para o Foco quando os horários chegam', async ({ page }) => {
+    await page.goto('/')
+    await expect(page).toHaveURL(/\/foco$/)
+    await expect(page.getByRole('region', { name: 'Seu horário agora' })).toBeVisible()
+  })
+})
+
 test.describe('sem horário agora', () => {
   test.use({ calendar: seedWith(60, 90, 'canto-essencial') })
 

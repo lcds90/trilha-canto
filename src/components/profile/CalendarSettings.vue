@@ -6,11 +6,11 @@ const cal = useCalendarStore()
 const busy = ref(false)
 const error = ref('')
 
-async function connect() {
+async function connect(again = false) {
   error.value = ''
   busy.value = true
   try {
-    await cal.connect()
+    await (again ? cal.reconnect() : cal.connect())
   } catch (e) {
     console.error('Falha ao conectar a agenda', e)
     error.value = 'Não foi possível conectar à Google Agenda. Tente de novo.'
@@ -30,14 +30,14 @@ async function connect() {
         <p v-else-if="cal.tokenState === 'needsReconnect'" class="status warn" role="status">A conexão com a agenda expirou. Reconecte para continuar.</p>
         <p v-else class="status">Não conectada</p>
 
-        <button v-if="cal.tokenState === 'disconnected'" type="button" class="btn" :disabled="busy" @click="connect">Conectar Google Agenda</button>
-        <button v-else-if="cal.tokenState === 'needsReconnect'" type="button" class="btn" :disabled="busy" @click="connect">Reconectar agenda</button>
+        <button v-if="cal.tokenState === 'disconnected'" type="button" class="btn" :disabled="busy" @click="connect()">Conectar Google Agenda</button>
+        <button v-else-if="cal.tokenState === 'needsReconnect'" type="button" class="btn" :disabled="busy" @click="connect(true)">Reconectar agenda</button>
         <button v-else type="button" class="btn ghost" @click="cal.disconnect()">Desconectar</button>
       </div>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-      <ul v-if="cal.tokenState === 'connected' && cal.calendars.length" class="list" aria-label="Agendas">
+      <ul v-if="cal.tokenState !== 'disconnected' && cal.calendars.length" class="list" aria-label="Agendas">
         <li v-for="c in cal.calendars" :key="c.id">
           <span class="dot" :style="{ background: c.color }" aria-hidden="true" />
           <span class="name">{{ c.summary }}<em v-if="c.id === cal.trailCalendarId || c.isTrail" class="tag">Trilha Musical</em></span>

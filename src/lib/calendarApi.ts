@@ -170,10 +170,11 @@ export function createCalendarApi(getToken: () => Promise<string>, fetchFn: type
   }
 
   async function ensureTrailCalendar(knownId: string | null): Promise<string> {
-    if (knownId) {
-      const list = await listCalendars()
-      if (list.some((c) => c.id === knownId)) return knownId
-    }
+    const list = await listCalendars()
+    if (knownId && list.some((c) => c.id === knownId)) return knownId
+    // Reaproveita a agenda "Trilha Musical" já existente (outro aparelho, prefs perdidas) antes de criar outra
+    const existing = list.find((c) => c.isTrail)
+    if (existing) return existing.id
     const created = await call<{ id: string }>('POST', '/calendars', {
       summary: TRAIL_CALENDAR_NAME,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,

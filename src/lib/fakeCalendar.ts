@@ -10,6 +10,8 @@ export interface FakeCalendarSeed {
   events: Array<Omit<AgendaEvent, 'start' | 'end'> & { start: string | Date; end: string | Date }>
   /** Estado inicial do token; padrão 'connected'. */
   tokenState?: TokenState
+  /** Não pré-carrega os horários antes de montar (os horários chegam depois da rota de abertura). */
+  skipPreload?: boolean
 }
 
 /**
@@ -21,9 +23,11 @@ export function createFakeCalendarDeps(seed: FakeCalendarSeed): CalendarDeps {
   const auth = {
     state,
     connect: async () => { state.value = 'connected' },
+    reconnect: async () => { state.value = 'connected' },
     getToken: async () => 'fake',
     invalidate: () => {},
     disconnect: () => { state.value = 'disconnected' },
+    forget: () => { state.value = 'disconnected' },
   }
 
   const store: AgendaEvent[] = seed.events.map((e) => ({ ...e, start: new Date(e.start), end: new Date(e.end) }))

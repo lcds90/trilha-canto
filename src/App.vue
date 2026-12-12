@@ -26,8 +26,9 @@ import ProfileView from '@/views/ProfileView.vue'
 import JournalPromptModal from '@/components/diary/JournalPromptModal.vue'
 import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
 import { useSessionsStore } from '@/stores/sessions'
-import { useCalendarStore } from '@/stores/calendar'
 import { useAppPrefs } from '@/composables/useAppPrefs'
+import { useSessionsOnOpen } from '@/composables/useSessionsOnOpen'
+import { useFocusOnOpen } from '@/composables/useFocusOnOpen'
 import PlaylistImportModal from '@/components/PlaylistImportModal.vue'
 import CuratorPanel from '@/components/CuratorPanel.vue'
 import ReleaseNotesModal from '@/components/ReleaseNotesModal.vue'
@@ -46,8 +47,10 @@ const authStore = useAuthStore() // inicia o listener de autenticação (sync co
 
 const router = useRouter()
 function onCelebrationClose() {
+  const trailId = routineStore.celebratedTrailId
   routineStore.dismissCelebration()
-  if (sessionsStore.active) sessionsStore.finish('completed').catch((e) => console.error('Falha ao encerrar o treino', e))
+  // Só encerra a sessão se ela for da trilha que acabou de ser concluída
+  sessionsStore.finishCompleted(trailId).catch((e) => console.error('Falha ao encerrar o treino', e))
 }
 const showShortcuts = ref(false)
 // Importar garante a migração das chaves antigas de preferências na abertura
@@ -64,16 +67,11 @@ watch(() => requestStore.trailsPageRequest, (i) => {
   void router.push({ path: '/planos', query: { instrumento: i } })
 }, { immediate: true })
 
-// Sessões perdidas: confere uma vez por abertura, depois do login
+// Sessões perdidas e horário vencido: conferidos na abertura, depois do login
 const sessionsStore = useSessionsStore()
-const calendarStore = useCalendarStore()
-let backfilledUid: string | null = null
-watch(() => [authStore.user?.uid ?? null, authStore.ready, calendarStore.tokenState] as const, ([uid, ready, token]) => {
-  if (!uid) { backfilledUid = null; return }
-  if (!ready || token !== 'connected' || backfilledUid === uid) return
-  backfilledUid = uid
-  sessionsStore.backfillMissed().catch(e => console.error('Falha ao registrar sessões perdidas', e))
-}, { immediate: true })
+useSessionsOnOpen()
+// Abertura caiu na Agenda antes dos horários chegarem: vai para o Foco se houver horário agora
+useFocusOnOpen(router)
 
 // ============ PWA: aviso de atualização ============
 const { needRefresh, offlineReady } = usePwa()

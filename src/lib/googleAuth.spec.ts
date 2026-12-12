@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CALENDAR_SCOPES, CalendarAuthError, createGoogleAuth, type GisLike } from './googleAuth'
+import { CALENDAR_SCOPES, CalendarAuthError, CalendarTokenError, createGoogleAuth, type GisLike } from './googleAuth'
 
 type Resp = { access_token?: string; expires_in?: number; error?: string }
 
@@ -47,39 +47,50 @@ describe('googleAuth', () => {
     expect(JSON.stringify(localStorage)).not.toContain('tok-123')
   })
 
-  it('getToken usa o cache e renova em silêncio quando faltam < 60 s', async () => {
-    const f = fakeGis([
-      { access_token: 'tok-123', expires_in: 3600 },
-      { access_token: 'tok-456', expires_in: 30 },
-      { access_token: 'tok-789', expires_in: 3600 },
-    ])
+  it('getToken usa o token em memória e, perto de expirar, pede reconexão sem abrir janela', async () => {
+    const f = fakeGis([{ access_token: 'tok-123', expires_in: 3600 }])
     const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
     await auth.connect()
     expect(await auth.getToken()).toBe('tok-123')
     expect(f.requestAccessToken).toHaveBeenCalledTimes(1)
     vi.useFakeTimers()
     vi.setSystemTime(Date.now() + 3600_000 - 10_000)
-    expect(await auth.getToken()).toBe('tok-456')
-    expect(f.requestAccessToken).toHaveBeenLastCalledWith({ prompt: '' })
-    expect(await auth.getToken()).toBe('tok-789')
-  })
-
-  it('chamadas concorrentes compartilham uma única renovação', async () => {
-    const f = fakeGis([{ access_token: 'tok-1', expires_in: 10 }, { access_token: 'tok-2', expires_in: 3600 }])
-    const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
-    await auth.connect()
-    const [a, b] = await Promise.all([auth.getToken(), auth.getToken()])
-    expect(a).toBe('tok-2')
-    expect(b).toBe('tok-2')
-    expect(f.requestAccessToken).toHaveBeenCalledTimes(2)
-  })
-
-  it('falha na renovação vira needsReconnect e lança CalendarAuthError', async () => {
-    const f = fakeGis([{ access_token: 'tok-1', expires_in: 10 }, { error: 'popup_closed' }])
-    const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
-    await auth.connect()
-    await expect(auth.getToken()).rejects.toBeInstanceOf(CalendarAuthError)
+    await expect(auth.getToken()).rejects.toBeInstanceOf(CalendarTokenError)
+    expect(f.requestAccessToken).toHaveBeenCalledTimes(1)
     expect(auth.state.value).toBe('needsReconnect')
+  })
+
+  it('abertura com marcador mas sem token: needsReconnect e nenhum pedido ao Google', async () => {
+    localStorage.setItem('trilha-musical-cal-connected:v1', 'true')
+    const f = fakeGis([{ access_token: 'tok-1', expires_in: 3600 }])
+    const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
+    expect(auth.state.value).toBe('needsReconnect')
+    await expect(auth.getToken()).rejects.toBeInstanceOf(CalendarTokenError)
+    expect(f.requestAccessToken).not.toHaveBeenCalled()
+  })
+
+  it('reconnect (e connect com marcador) não pede o consentimento completo', async () => {
+    localStorage.setItem('trilha-musical-cal-connected:v1', 'true')
+    const f = fakeGis([{ access_token: 'tok-1', expires_in: 3600 }, { access_token: 'tok-2', expires_in: 3600 }])
+    const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
+    await auth.reconnect()
+    expect(f.requestAccessToken).toHaveBeenLastCalledWith({ prompt: '' })
+    expect(auth.state.value).toBe('connected')
+    expect(await auth.getToken()).toBe('tok-1')
+    await auth.connect()
+    expect(f.requestAccessToken).toHaveBeenLastCalledWith({ prompt: '' })
+  })
+
+  it('forget limpa token e marcador sem revogar', async () => {
+    const f = fakeGis([{ access_token: 'tok-1', expires_in: 3600 }])
+    const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
+    await auth.connect()
+    auth.forget()
+    expect(auth.state.value).toBe('disconnected')
+    expect(localStorage.getItem('trilha-musical-cal-connected:v1')).toBeNull()
+    await expect(auth.getToken()).rejects.toBeInstanceOf(CalendarAuthError)
+    await Promise.resolve()
+    expect(f.revoke).not.toHaveBeenCalled()
   })
 
   it('sem clientId fica unavailable', async () => {
@@ -108,21 +119,14 @@ describe('googleAuth', () => {
     expect(loadScript).toHaveBeenCalledTimes(2)
   })
 
-  it('disconnect durante renovação ignora a resposta tardia', async () => {
+  it('disconnect durante a conexão ignora a resposta tardia', async () => {
     let cb: ((r: { access_token: string; expires_in: number }) => void) | undefined
-    let n = 0
     const gis: GisLike = {
-      initTokenClient: (cfg) => ({
-        requestAccessToken: () => {
-          if (n++ === 0) cfg.callback({ access_token: 'tok-1', expires_in: 10 })
-          else cb = cfg.callback
-        },
-      }),
+      initTokenClient: (cfg) => ({ requestAccessToken: () => { cb = cfg.callback } }),
       revoke: (_t, done) => done?.(),
     }
     const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => gis })
-    await auth.connect()
-    const p = auth.getToken()
+    const p = auth.connect()
     p.catch(() => {})
     await vi.waitFor(() => expect(cb).toBeDefined())
     auth.disconnect()
@@ -139,16 +143,14 @@ describe('googleAuth', () => {
     expect(auth.state.value).toBe('disconnected')
   })
 
-  it('invalidate força renovação silenciosa no próximo getToken', async () => {
-    const f = fakeGis([
-      { access_token: 'tok-1', expires_in: 3600 },
-      { access_token: 'tok-2', expires_in: 3600 },
-    ])
+  it('invalidate descarta o token: o próximo getToken pede reconexão', async () => {
+    const f = fakeGis([{ access_token: 'tok-1', expires_in: 3600 }])
     const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
     await auth.connect()
     auth.invalidate()
-    expect(await auth.getToken()).toBe('tok-2')
-    expect(f.requestAccessToken).toHaveBeenLastCalledWith({ prompt: '' })
+    await expect(auth.getToken()).rejects.toBeInstanceOf(CalendarTokenError)
+    expect(f.requestAccessToken).toHaveBeenCalledTimes(1)
+    expect(auth.state.value).toBe('needsReconnect')
   })
 
   it('connect que falha ou é cancelado volta para disconnected', async () => {
@@ -166,13 +168,12 @@ describe('googleAuth', () => {
     const f = fakeGis([
       { access_token: 'tok-1', expires_in: 10 },
       { error: 'popup_closed' },
-      { error: 'popup_closed' },
     ])
     const auth = createGoogleAuth({ clientId: 'cid', loadScript: async () => f.gis })
     await auth.connect()
     await expect(auth.getToken()).rejects.toBeInstanceOf(CalendarAuthError)
     expect(auth.state.value).toBe('needsReconnect')
-    await expect(auth.connect()).rejects.toBeInstanceOf(CalendarAuthError)
+    await expect(auth.reconnect()).rejects.toBeInstanceOf(CalendarAuthError)
     expect(auth.state.value).toBe('needsReconnect')
   })
 })

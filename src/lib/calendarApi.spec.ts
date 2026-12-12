@@ -150,6 +150,13 @@ describe('calendarApi', () => {
     expect(f.calls[1]!.body.summary).toBe('Trilha Musical')
   })
 
+  it('ensureTrailCalendar reaproveita a agenda Trilha Musical existente em vez de criar outra', async () => {
+    const f = fake([{ items: [{ id: 'outro', summary: 'x' }, { id: 'trilha-velha', summary: 'Trilha Musical' }] }])
+    expect(await api(f.fn).ensureTrailCalendar(null)).toBe('trilha-velha')
+    expect(f.calls).toHaveLength(1)
+    expect(f.calls[0]!.method).toBe('GET')
+  })
+
   it('listEvents segue nextPageToken mantendo os parâmetros', async () => {
     const f = fake([
       {

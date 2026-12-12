@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref } from 'vue'
 import type { AgendaEvent, CalendarInfo } from '@/types'
-import { CalendarAuthError, CONNECTED_MARKER_KEY, type TokenState } from '@/lib/googleAuth'
+import { CalendarAuthError, CalendarTokenError, CONNECTED_MARKER_KEY, type TokenState } from '@/lib/googleAuth'
 import { CalendarOfflineError } from '@/lib/calendarApi'
 
 const fbAuth = { currentUser: { uid: 'u1' } as { uid: string } | null }
@@ -32,7 +32,13 @@ function ev(id: string, calendarId: string, start = T): AgendaEvent {
 
 function setup(over: Record<string, unknown> = {}, initial: TokenState = 'connected') {
   const state = ref<TokenState>(initial)
-  const auth = { state, connect: vi.fn(async () => { state.value = 'connected' }), getToken: vi.fn(), invalidate: vi.fn(), disconnect: vi.fn() }
+  const auth = {
+    state,
+    connect: vi.fn(async () => { state.value = 'connected' }),
+    reconnect: vi.fn(async () => { state.value = 'connected' }),
+    getToken: vi.fn(), invalidate: vi.fn(), disconnect: vi.fn(),
+    forget: vi.fn(() => { state.value = 'disconnected' }),
+  }
   const api = {
     listCalendars: vi.fn(async () => cals),
     ensureTrailCalendar: vi.fn(async () => 'trail'),
@@ -251,5 +257,101 @@ describe('calendar store', () => {
     expect(store.window.timeMin).toEqual(new Date(2026, 11, 1))
     expect(store.events.every((e) => e.id.endsWith('-11'))).toBe(true)
     expect(store.events.length).toBeGreaterThan(0)
+  })
+
+  it('needsReconnect: não busca no Google (nem pede token) e mostra o cache', async () => {
+    const { store } = setup()
+    await store.loadWindow(T)
+    setActivePinia(createPinia())
+    const { store: s2, api, auth } = setup({}, 'needsReconnect')
+    await s2.loadWindow(T, { force: true })
+    expect(api.listEvents).not.toHaveBeenCalled()
+    expect(auth.getToken).not.toHaveBeenCalled()
+    expect(s2.events.map((e) => e.id).sort()).toEqual(['a', 'p'])
+  })
+
+  it('falta de token (getToken) não é repetida: vira needsReconnect sem invalidate', async () => {
+    const updateSlot = vi.fn(async () => { throw new CalendarTokenError() })
+    const { store, auth } = setup({ updateSlot })
+    await store.loadWindow(T)
+    const a = store.events.find((e) => e.id === 'a')!
+    const before = store.events
+    await expect(store.moveSlot(a, new Date(2026, 11, 10, 8), new Date(2026, 11, 10, 9), 'one')).rejects.toBeInstanceOf(CalendarTokenError)
+    expect(updateSlot).toHaveBeenCalledTimes(1)
+    expect(auth.invalidate).not.toHaveBeenCalled()
+    expect(store.tokenState).toBe('needsReconnect')
+    expect(store.events).toBe(before)
+  })
+
+  it('reconnect usa a reconexão sem consentimento e atualiza a lista de agendas', async () => {
+    const { store, api, auth } = setup({}, 'needsReconnect')
+    store.calendars = []
+    await store.reconnect()
+    expect(auth.reconnect).toHaveBeenCalled()
+    expect(auth.connect).not.toHaveBeenCalled()
+    expect(api.listCalendars).toHaveBeenCalled()
+    expect(store.calendars.map((c) => c.id)).toEqual(['primary', 'trail', 'other'])
+    expect(store.tokenState).toBe('connected')
+  })
+
+  it('lista de agendas volta do cache depois de recarregar, sem gravar cor padrão de agenda desconhecida', async () => {
+    const listEvents = vi.fn(async (id: string) => [{ ...ev(`e-${id}`, id), color: '#8b5cf6' }])
+    const { store } = setup({ listEvents })
+    store.calendars = [cals[1]!] // 'primary' ainda desconhecida
+    await store.loadWindow(T)
+    const raw = JSON.parse(localStorage.getItem('trilha-musical-cal-cache:v1')!)
+    const stored = Object.values(raw.windows as Record<string, { cals: Record<string, { events: { color: string }[] }> }>)[0]!
+    expect(stored.cals.primary!.events[0]!.color).toBe('')
+    expect(raw.calendars.map((c: { id: string }) => c.id)).toEqual(['trail'])
+    // recarrega: lista completa conhecida depois do connect
+    store.calendars = cals
+    await store.loadWindow(T, { force: true })
+    setActivePinia(createPinia())
+    setCalendarDeps({ auth: { state: ref<TokenState>('needsReconnect') }, api: {} } as never)
+    const s2 = useCalendarStore()
+    await vi.waitFor(() => expect(s2.calendars.map((c) => c.id)).toEqual(['primary', 'trail', 'other']))
+    s2.visibleIds = ['primary', 'trail']
+    await s2.loadWindow(T)
+    expect(s2.events.find((e) => e.calendarId === 'primary')!.color).toBe('#111')
+  })
+
+  it('resetForLogout esquece token (sem revogar), agendas, eventos, preferências e marcador', async () => {
+    const { store, auth } = setup()
+    localStorage.setItem(CONNECTED_MARKER_KEY, 'true')
+    await store.loadWindow(T)
+    store.offline = true
+    store.resetForLogout()
+    expect(auth.forget).toHaveBeenCalled()
+    expect(auth.disconnect).not.toHaveBeenCalled()
+    expect(store.tokenState).toBe('disconnected')
+    expect(store.events).toEqual([])
+    expect(store.calendars).toEqual([])
+    expect(store.visibleIds).toEqual([])
+    expect(store.trailCalendarId).toBeNull()
+    expect(store.offline).toBe(false)
+  })
+
+  it('carga em andamento durante disconnect/logout não regrava o cache nem os eventos', async () => {
+    for (const end of ['disconnect', 'resetForLogout'] as const) {
+      localStorage.clear()
+      setActivePinia(createPinia())
+      let release!: () => void
+      const gate = new Promise<void>((r) => { release = r })
+      const { store } = setup({ listEvents: vi.fn(async (id: string) => { await gate; return [ev(`x-${id}`, id)] }) })
+      const p = store.loadWindow(T)
+      await vi.waitFor(() => expect(store.loading).toBe(true))
+      store[end]()
+      release()
+      await p
+      expect(localStorage.getItem('trilha-musical-cal-cache:v1')).toBeNull()
+      expect(store.events).toEqual([])
+    }
+  })
+
+  it('syncPrefsFromCloud sem preferências na nuvem volta ao padrão', async () => {
+    const { store } = setup()
+    await store.syncPrefsFromCloud()
+    expect(store.trailCalendarId).toBeNull()
+    expect(store.visibleIds).toEqual([])
   })
 })
