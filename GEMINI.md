@@ -200,6 +200,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Escala tipográfica por tokens `--fs-*` (inclui `--fs-display`, `--fs-display-sm`, `--fs-readout` para leituras de prática)
 - Native HTML/CSS customizado
 - Responsivo (mobile-first)
+- **Rolagem no mobile (≤900px):** a página não rola. `App.vue` envolve a `FocusBar` e a rota em `.app-scroll`, única área de rolagem; cabeçalho, `.mobile-bar` e `.app-tabs` ficam fixos (as abas continuam escondidas durante a prática e com painel inferior aberto). Trocar de rota volta ao topo. No desktop o wrapper é `display: contents`. No navegador do celular a barra de endereço não recolhe e o "puxar para atualizar" nativo pode não funcionar. Coberto por `e2e/mobile-layout.spec.ts`.
 - **Etapa no mobile (`StageView.vue`, ≤900px):** a barra de progresso vira uma trilha segmentada (um segmento tocável de 40px por exercício: verde = concluído, amarelo = card atual) que navega entre os cards. O detalhe do card vem logo abaixo; a lista completa fica recolhida em "Ver todos os exercícios (N)" e voltam a recolher ao trocar de etapa. Com a lista recolhida, trocar de card não rola a página. No desktop a mesma trilha segmentada aparece mais baixa (20px), ao lado das duas colunas; não há mais barra contínua de %.
 
 ## Estrutura de Arquivos

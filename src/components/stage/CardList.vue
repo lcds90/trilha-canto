@@ -286,7 +286,7 @@ function onDrop(i: number) {
 
 <style scoped>
 .card-list { display: flex; flex-direction: column; gap: 10px; }
-.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .head h2 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Botões do cabeçalho: ícone + rótulo; no desktop com mouse viram só ícone com tooltip */
 .hb { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

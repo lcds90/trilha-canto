@@ -91,3 +91,6 @@ Permitir que o aplicativo seja instalado em qualquer dispositivo (Android, iOS, 
 
 ### Rodapé das telas cheias (v2.2.0)
 `FullscreenNav.vue` (Afinador e Metrônomo) vira rodapé fixo em `max-width: 900px`, no estilo da `.mobile-bar` da prática, com "‹ Lições", título da tela e (no Afinador) Livre | Vocalizes. As views reservam `padding-bottom: calc(88px + env(safe-area-inset-bottom))`. Na prática, tocar em Praticar no mobile rola até o vídeo do card, descontando o header sticky.
+
+## Rolagem no mobile
+**Rolagem no mobile (≤900px):** a página não rola. `App.vue` envolve a `FocusBar` e a rota em `.app-scroll`, única área de rolagem; cabeçalho, `.mobile-bar` e `.app-tabs` ficam fixos (as abas continuam escondidas durante a prática e com painel inferior aberto). Trocar de rota volta ao topo. No desktop o wrapper é `display: contents`. No navegador do celular a barra de endereço não recolhe e o "puxar para atualizar" nativo pode não funcionar. Coberto por `e2e/mobile-layout.spec.ts`.

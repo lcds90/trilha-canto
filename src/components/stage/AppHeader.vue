@@ -245,7 +245,7 @@ const shortcutGroups = computed(() => inFocusArea.value
 
 <style scoped>
 .app-header {
-  /* Fixo no topo ao rolar (no mobile a página inteira rola) */
+  /* Fica no topo: no mobile quem rola é o .app-scroll, abaixo dele */
   position: sticky;
   top: 0;
   display: flex;
@@ -279,11 +279,9 @@ const shortcutGroups = computed(() => inFocusArea.value
 @media (prefers-reduced-motion: reduce) { .streak-pill svg.flame.on { animation: none; } }
 /* Tooltip com recorde e total (hover e foco de teclado) */
 .streak-pill { position: relative; }
-.pill-tip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 50; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); color: var(--text-soft); font-size: var(--fs-label); font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, -4px); transition: opacity .15s ease-out, transform .15s ease-out; }
-@media (hover: hover) { .streak-pill:hover .pill-tip { opacity: 1; transform: translate(-50%, 0); transition-delay: .3s; } }
-.streak-pill:focus-visible .pill-tip { opacity: 1; transform: translate(-50%, 0); }
-/* No celular a ofensiva fica perto da borda: o tooltip (mesmo invisível) alinha à direita para não criar rolagem */
-@media (max-width: 640px) { .pill-tip { left: auto; right: 0; translate: 50% 0; } }
+.pill-tip { position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); color: var(--text-soft); font-size: var(--fs-label); font-weight: 500; width: max-content; max-width: calc(100vw - 90px); pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .15s ease-out, transform .15s ease-out, visibility .15s; }
+@media (hover: hover) { .streak-pill:hover .pill-tip { opacity: 1; visibility: visible; transform: translateY(0); transition-delay: .3s; } }
+.streak-pill:focus-visible .pill-tip { opacity: 1; visibility: visible; transform: translateY(0); }
 /* Atalhos só fazem sentido com teclado */
 @media (pointer: coarse), (max-width: 640px) { .icon-btn.shortcuts-btn { display: none; } }
 .icon-btn {

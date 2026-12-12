@@ -591,8 +591,8 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
 
 @media (max-width: 900px) {
   .stage { padding: 16px 16px calc(112px + env(safe-area-inset-bottom)); gap: 14px; overflow: visible; }
-  /* A página rola e o AppHeader fica preso no topo: a lista gruda logo abaixo dele (44px + padding + borda) */
-  .list-sticky { top: 69px; }
+  /* Quem rola é o .app-scroll, que já começa abaixo do AppHeader */
+  .list-sticky { top: 0; }
   .stage-head { grid-template-columns: 1fr; }
   .head-side { display: none; }
   h1 { font-size: var(--fs-display-sm); }

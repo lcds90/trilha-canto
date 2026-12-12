@@ -31,6 +31,14 @@ export function parseReleaseItems(raw: unknown): ReleaseItem[] {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.4.1',
+    date: '2026-12-12',
+    items: [
+      { kind: 'fix', text: 'No celular, a tela se ajusta à largura, sem rolar para os lados.' },
+      { kind: 'fix', text: 'No celular, o topo e as barras de baixo ficam parados e só o conteúdo rola. As abas continuam sumindo durante a prática.' },
+    ],
+  },
+  {
     version: '5.4.0',
     date: '2026-12-12',
     items: [

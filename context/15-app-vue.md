@@ -41,3 +41,6 @@ O layout só é montado com usuário logado; sem sessão o `App.vue` renderiza `
 **v5:** o `/` redireciona para `/foco` ou `/agenda` e há as rotas `agenda`, `foco`, `planos`, `diario` e `perfil`; `App.vue` renderiza `AgendaView`/`FocusView`/`PlansView`/`DiaryView`/`ProfileView` por `route.name` e a barra `AppTabs`. Ver `context/29-agenda-foco-diario.md`.
 
 `router/index.ts` ganhou `afinador` (`/afinador`) e `metronomo` (`/metronomo`) antes do catch-all `home`. `App.vue` não usa `<router-view>`: mantém o `AppHeader` e a `FocusBar` (rotas da área do Foco) e troca `.app-body` (mapa + etapa) por `TunerFullscreen`/`MetronomeFullscreen` (`defineAsyncComponent`) conforme `route.name`. Os atalhos globais do `StageView` ficam inativos nessas telas. O `AppHeader` tem dois botões `.mode-btn` ("Afinador em tela cheia", "Metrônomo em tela cheia"), amarelos na rota ativa.
+
+## Rolagem no mobile
+**Rolagem no mobile (≤900px):** a página não rola. `App.vue` envolve a `FocusBar` e a rota em `.app-scroll`, única área de rolagem; cabeçalho, `.mobile-bar` e `.app-tabs` ficam fixos (as abas continuam escondidas durante a prática e com painel inferior aberto). Trocar de rota volta ao topo. No desktop o wrapper é `display: contents`. No navegador do celular a barra de endereço não recolhe e o "puxar para atualizar" nativo pode não funcionar. Coberto por `e2e/mobile-layout.spec.ts`.

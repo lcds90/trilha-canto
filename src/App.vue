@@ -60,6 +60,10 @@ function onCelebrationClose() {
   sessionsStore.finishCompleted(trailId).catch((e) => console.error('Falha ao encerrar o treino', e))
 }
 const showShortcuts = ref(false)
+
+// Tela nova abre no topo (o container persiste entre as rotas)
+const appScroll = ref<HTMLElement | null>(null)
+function resetScroll() { if (appScroll.value) appScroll.value.scrollTop = 0 }
 // Importar garante a migração das chaves antigas de preferências na abertura
 useAppPrefs()
 // Importar/Curadoria/Novidades valem de qualquer rota (o Perfil só os abre)
@@ -130,10 +134,12 @@ watch(
   <LoginScreen v-else-if="!authStore.user" />
   <div v-else class="app-layout">
     <AppHeader v-model:show-shortcuts="showShortcuts" />
+    <!-- Mobile: única área de rolagem; cabeçalho e barras de baixo ficam fixos -->
+    <div ref="appScroll" class="app-scroll">
     <FocusBar v-if="isFocusArea(route.name)" />
     <!-- Modos livres em tela cheia: substituem mapa e etapa enquanto a rota estiver ativa -->
     <!-- Troca de rota: a tela atual sai rápido e a nova sobe e assenta -->
-    <Transition name="route" mode="out-in">
+    <Transition name="route" mode="out-in" @before-enter="resetScroll">
       <TunerFullscreen v-if="route.name === 'afinador'" key="afinador" />
       <MetronomeFullscreen v-else-if="route.name === 'metronomo'" key="metronomo" />
       <AgendaView v-else-if="route.name === 'agenda'" key="agenda" />
@@ -142,6 +148,7 @@ watch(
       <ProfileView v-else-if="route.name === 'perfil'" key="perfil" />
       <FocusView v-else key="foco" v-model:shortcuts-open="showShortcuts" />
     </Transition>
+    </div>
     <AppTabs mode="bottom" />
     <!-- Desfazer vale em todas as telas (ex.: excluir trilha em Planos) -->
     <UndoToast />
@@ -344,8 +351,13 @@ html { scrollbar-color: var(--line-2) var(--bg); }
   overflow: hidden;
 }
 
+/* No desktop o wrapper não participa do layout */
+.app-scroll { display: contents; }
 @media (max-width: 900px) {
-  .app-layout { height: auto; min-height: 100dvh; overflow: visible; }
+  .app-scroll { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; }
+  /* As telas crescem dentro dele: sem rolagem dentro de rolagem */
+  .app-scroll > :deep(*) { flex: 1 0 auto; min-height: auto; }
+  .app-scroll > :deep(.focus-bar) { flex: none; }
 }
 /* Mobile: espaço para a barra de abas fixa embaixo não cobrir o conteúdo */
 @media (max-width: 768px) {
