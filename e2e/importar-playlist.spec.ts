@@ -95,8 +95,11 @@ test('classifica com IA, permite revisar e adiciona nas etapas', async ({ page }
 
   // Persistiu na rotina local: Vocalizes e Aplicação na Música, nada em Aquecimento Vocal
   const routine = await page.evaluate(() => {
-    const key = Object.keys(localStorage).find(k => (localStorage.getItem(k) ?? '').includes('"exercises"'))
-    return JSON.parse(localStorage.getItem(key!)!) as { id: string; exercises: { name: string; media?: { type: string; url: string }[] }[] }[]
+    const trails = JSON.parse(localStorage.getItem('trilha-musical-trails:v1')!) as {
+      id: string
+      nodes: { id: string; exercises: { name: string; media?: { type: string; url: string }[] }[] }[]
+    }[]
+    return trails.find(t => t.id === 'canto-essencial')!.nodes
   })
   const names = (id: string) => routine.find(n => n.id === id)!.exercises.map(e => e.name)
   expect(names('vocalizes')).toContain('Respiração guiada')

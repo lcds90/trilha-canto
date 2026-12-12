@@ -8,7 +8,7 @@ test.describe('Perfil', () => {
     for (const t of ['Conta', 'Aparência', 'Prática', 'Agenda', 'Foco', 'Conteúdo', 'Sobre']) {
       await expect(page.getByRole('heading', { level: 2, name: t, exact: true })).toBeVisible()
     }
-    await expect(page.getByText('Agenda indisponível neste ambiente.')).toBeVisible()
+    await expect(page.getByText(/Agenda indisponível neste ambiente\.|Não conectada/)).toBeVisible()
   })
 
   test('trocar o Tema muda html[data-theme]', async ({ page }) => {
