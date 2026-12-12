@@ -27,7 +27,7 @@ test('anotação ao encerrar o treino aparece no Diário e o excluir pode ser de
   await modal.getByRole('button', { name: 'Salvar' }).click()
   await expect(modal).toBeHidden()
 
-  await page.keyboard.press('d')
+  await page.keyboard.press('4')
   await expect(page).toHaveURL(/\/diario$/)
   await expect(page.getByText('Voz firme no agudo')).toBeVisible()
 

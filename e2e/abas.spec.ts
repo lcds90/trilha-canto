@@ -3,22 +3,22 @@ import { test, expect } from './fixtures'
 test('abre em /agenda e navega pelas abas com atalhos', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveURL(/\/agenda$/)
-  await page.keyboard.press('f')
+  await page.keyboard.press('2')
   await expect(page).toHaveURL(/\/foco$/)
   await expect(page.locator('.stage-map')).toBeVisible()
-  await page.keyboard.press('p')
+  await page.keyboard.press('3')
   await expect(page).toHaveURL(/\/planos$/)
   await expect(page.locator('.tp-list').first()).toBeVisible()
-  await page.keyboard.press('d')
+  await page.keyboard.press('4')
   await expect(page).toHaveURL(/\/diario$/)
   await page.goBack()
   await expect(page).toHaveURL(/\/planos$/)
 })
 
-test('aba ativa tem aria-current e tecla 1 leva ao Foco', async ({ page }) => {
+test('aba ativa tem aria-current e tecla 2 leva ao Foco', async ({ page }) => {
   await page.goto('/agenda')
   await expect(page.getByRole('link', { name: 'Agenda' }).first()).toHaveAttribute('aria-current', 'page')
-  await page.keyboard.press('1')
+  await page.keyboard.press('2')
   await expect(page).toHaveURL(/\/foco$/)
 })
 
@@ -47,12 +47,12 @@ test('filtro de Planos acompanha ?instrumento= já em /planos', async ({ page })
   await expect(page.getByRole('button', { name: 'Violão', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('P dentro de um campo de texto não navega', async ({ page }) => {
+test('4 dentro de um campo de texto não navega', async ({ page }) => {
   await page.goto('/planos')
   await page.getByRole('button', { name: 'Criar do zero' }).click()
   const input = page.locator('input[type="text"], input:not([type]), textarea').first()
   await input.focus()
-  await page.keyboard.press('d')
+  await page.keyboard.press('4')
   await expect(page).toHaveURL(/\/planos$/)
 })
 

@@ -3,8 +3,8 @@ export type PickerAction =
   | { type: 'move'; index: number }
   | { type: 'choose'; index: number }
   | { type: 'close' }
-  /** → / ←: entra/sai da ação lateral ("Trocar trilha") da opção atual */
-  | { type: 'side'; on: boolean }
+  /** → / ←: sai do seletor para o item vizinho da barra do Foco */
+  | { type: 'step'; delta: 1 | -1 }
   | null
 
 export function pickerKeyAction(key: string, index: number, length: number): PickerAction {
@@ -14,8 +14,8 @@ export function pickerKeyAction(key: string, index: number, length: number): Pic
     case 'ArrowUp': return { type: 'move', index: (index - 1 + length) % length }
     case 'Home': return { type: 'move', index: 0 }
     case 'End': return { type: 'move', index: length - 1 }
-    case 'ArrowRight': return { type: 'side', on: true }
-    case 'ArrowLeft': return { type: 'side', on: false }
+    case 'ArrowRight': return { type: 'step', delta: 1 }
+    case 'ArrowLeft': return { type: 'step', delta: -1 }
     case 'Enter': return { type: 'choose', index }
     case 'Escape': return { type: 'close' }
     default: return null

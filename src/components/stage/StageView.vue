@@ -155,7 +155,7 @@ function toggleActiveDone() {
   if (n && c) routineStore.toggleExercise(n.id, c.id)
 }
 
-// ============ ANIMAÇÃO DE NAVEGAÇÃO (← / →) ============
+// ============ ANIMAÇÃO DE NAVEGAÇÃO (↑ / ↓) ============
 const stageRef = ref<HTMLElement | null>(null)
 function animateNav(dir: number, nodeChanged: boolean) {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -269,11 +269,14 @@ function onKeydown(e: KeyboardEvent) {
       e.preventDefault()
       playerStore.togglePlay()
       break
-    case 'arrowleft':
+    case 'arrowup':
+      // Seta já usada por outro controle, ou diálogo na frente: não troca de card
+      if (e.defaultPrevented || document.querySelector('[role="dialog"][aria-modal="true"]')) return
       e.preventDefault()
       selectRelative(-1)
       break
-    case 'arrowright':
+    case 'arrowdown':
+      if (e.defaultPrevented || document.querySelector('[role="dialog"][aria-modal="true"]')) return
       e.preventDefault()
       selectRelative(1)
       break

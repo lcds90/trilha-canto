@@ -81,19 +81,21 @@ function onKey(e: KeyboardEvent) {
   else if (e.key === 'Escape' && props.showShortcuts && route.name !== 'foco') emit('update:showShortcuts', false)
   else goToModeByKey(e)
 }
-// Atalhos A/F/P/D: trocam de aba (1/2/3 e I são da FocusBar)
+// Atalhos 1–4: trocam de aba (← → e I são da FocusBar)
 function goToModeByKey(e: KeyboardEvent) {
-  if (shortcutBlocked(e, { captured: keysCaptured.value, editing: playerStore.routineEditing || !!playerStore.editingCardId })) return
+  const byDigit: Record<string, string> = { '1': '/agenda', '2': '/foco', '3': '/planos', '4': '/diario' }
+  const dest = byDigit[e.key]
+  // Dígitos valem também no modo Teclado: as notas usam só letras
+  if (shortcutBlocked(e, { captured: keysCaptured.value && !dest, editing: playerStore.routineEditing || !!playerStore.editingCardId })) return
   // O seletor de instrumento abre por cima: fecha o painel do cabeçalho
   if (e.key.toLowerCase() === 'i' && inFocusArea.value) { close(); return }
-  const byLetter: Record<string, string> = { a: '/agenda', f: '/foco', p: '/planos', d: '/diario' }
-  const dest = byLetter[e.key.toLowerCase()]
   if (!dest || route.path === dest) return
+  // Com um diálogo aberto, a tela de trás não muda (o painel do próprio cabeçalho fecha junto)
+  if (!openPanel.value && document.querySelector('[role="dialog"][aria-modal="true"]')) return
   close()
-  emit('update:showShortcuts', false)
   router.push(dest)
 }
-// Qualquer troca de tela (abas, 1/2/3, voltar) fecha o painel e a ajuda
+// Qualquer troca de tela (abas, atalhos, voltar) fecha o painel e a ajuda
 watch(() => route.path, () => {
   close()
   emit('update:showShortcuts', false)
@@ -119,8 +121,8 @@ const greeting = computed(() => (firstName.value ? `Olá, ${firstName.value}` : 
 const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> = [
   { title: 'Prática', items: [
     ['Espaço', 'Tocar / pausar o vídeo'],
-    ['←', 'Card anterior'],
-    ['→', 'Próximo card'],
+    ['↑', 'Card anterior'],
+    ['↓', 'Próximo card'],
     ['C', 'Marcar card como feito'],
     ['E', 'Editar card'],
     ['I', 'Trocar instrumento'],
@@ -131,21 +133,19 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     ['V', 'Ativar / desativar voz'],
   ] },
   { title: 'Telas', items: [
-    ['1', 'Ir para o Foco'],
-    ['2', 'Ir para o Afinador'],
-    ['3', 'Ir para o Metrônomo'],
-    ['A', 'Ir para a Agenda'],
-    ['F', 'Ir para o Foco'],
-    ['P', 'Ir para os Planos'],
-    ['D', 'Ir para o Diário'],
+    ['1', 'Ir para a Agenda'],
+    ['2', 'Ir para o Foco'],
+    ['3', 'Ir para os Planos'],
+    ['4', 'Ir para o Diário'],
+    ['← →', 'Trilhas, Foco, Afinador, Metrônomo'],
   ] },
   { title: 'Geral', items: [
     ['H', 'Mostrar esta ajuda'],
     ['Esc', 'Fechar edição / diálogos'],
   ] },
 ]
-// Fora do Foco, a ajuda omite o que só existe lá: ferramentas, atalhos do card, instrumento e 1/2/3
-const FOCUS_ONLY_KEYS = ['1', '2', '3', 'I', 'Espaço', '←', '→', 'C', 'E']
+// Fora do Foco, a ajuda omite o que só existe lá: ferramentas, atalhos do card, instrumento e ← →
+const FOCUS_ONLY_KEYS = ['← →', 'I', 'Espaço', '↑', '↓', 'C', 'E']
 const shortcutGroups = computed(() => inFocusArea.value
   ? SHORTCUT_GROUPS
   : SHORTCUT_GROUPS
@@ -191,8 +191,8 @@ const shortcutGroups = computed(() => inFocusArea.value
         ref="shortcutsBtn"
         class="icon-btn shortcuts-btn"
         :class="{ captured: keysCaptured }"
-        :aria-label="keysCaptured ? 'Atalhos de teclado desativados: o teclado está tocando notas no afinador' : 'Atalhos de teclado (H)'"
-        v-tooltip="keysCaptured ? 'Atalhos desativados: o teclado está tocando notas' : 'Atalhos de teclado (H)'"
+        :aria-label="keysCaptured ? 'Atalhos de teclado desativados, exceto 1 a 4 e as setas ← →: o teclado está tocando notas no afinador' : 'Atalhos de teclado (H)'"
+        v-tooltip="keysCaptured ? 'Só 1 a 4 e ← → ativos: o teclado está tocando notas' : 'Atalhos de teclado (H)'"
         @click="openShortcuts"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" /><path v-if="keysCaptured" d="M3 3l18 18" /></svg>

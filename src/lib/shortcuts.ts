@@ -1,4 +1,4 @@
-/** Telas que pertencem à aba Foco: é onde a barra e os atalhos 1/2/3/I existem. */
+/** Telas que pertencem à aba Foco: é onde a barra e os atalhos ← → e I existem. */
 export function isFocusArea(name: unknown): boolean {
   return name === 'foco' || name === 'afinador' || name === 'metronomo'
 }

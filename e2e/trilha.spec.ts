@@ -60,7 +60,7 @@ test.describe('trilha no mobile', () => {
     const sheet = page.getByRole('dialog', { name: 'Trilha completa' })
     await expect(sheet).toBeVisible()
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowDown')
     await expect(page.locator('h1')).toContainText('Respiração e Suporte')
     await page.keyboard.press('Escape')
     await expect(sheet).toBeHidden()

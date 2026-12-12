@@ -7,7 +7,7 @@ import { pickActiveTrail } from '@/lib/trails'
 import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 import { pickerKeyAction } from '@/lib/instrumentPicker'
 
-const emit = defineEmits<{ (e: 'close'): void; (e: 'select', i: Instrument): void; (e: 'trails', i: Instrument): void }>()
+const emit = defineEmits<{ (e: 'close'): void; (e: 'step', delta: 1 | -1): void; (e: 'select', i: Instrument): void; (e: 'trails', i: Instrument): void }>()
 const trails = useTrailsStore()
 
 const options = computed(() => INSTRUMENTS.map(i => ({
@@ -18,26 +18,22 @@ const activeLabel = computed(() => INSTRUMENTS.find(i => i.id === trails.activeI
 const switchTip = computed(() => `Trocar trilha de ${activeLabel.value} (${trails.visibleByInstrument(trails.activeInstrument).length})`)
 const index = ref(Math.max(0, INSTRUMENTS.findIndex(i => i.id === trails.activeInstrument)))
 
-// Foco visual na ação lateral "Trocar trilha" (→ entra, ← sai, Enter abre)
-const side = ref(false)
 function onKey(e: KeyboardEvent) {
   if (e.ctrlKey || e.metaKey || e.altKey) return
   const a = pickerKeyAction(e.key, index.value, options.value.length)
   if (!a) return
+  // Botão focado com Tab (ex.: "Trocar trilha"): o Enter é dele
+  if (a.type === 'choose' && (e.target as HTMLElement).tagName === 'BUTTON') return
   e.preventDefault()
   e.stopPropagation()
-  const hasSide = options.value[index.value]?.id === trails.activeInstrument
-  if (a.type === 'move') { index.value = a.index; side.value = false }
-  else if (a.type === 'side') side.value = a.on && hasSide
-  else if (a.type === 'choose') {
-    if (side.value && hasSide) emit('trails', trails.activeInstrument)
-    else emit('select', options.value[a.index]!.id)
-  }
+  if (a.type === 'move') index.value = a.index
+  else if (a.type === 'step') emit('step', a.delta)
+  else if (a.type === 'choose') emit('select', options.value[a.index]!.id)
   else emit('close')
 }
 // Captura: o seletor tem prioridade sobre os atalhos globais enquanto aberto
 const listEl = ref<HTMLElement | null>(null)
-const activeId = computed(() => side.value ? 'picker-switch' : `picker-opt-${options.value[index.value]?.id}`)
+const activeId = computed(() => `picker-opt-${options.value[index.value]?.id}`)
 // Mobile: o seletor ocupa a tela toda abaixo da barra do Foco (mede a borda inferior dela)
 const headerBottom = ref(0)
 onMounted(() => {
@@ -55,7 +51,7 @@ onUnmounted(() => {
 
 <template>
   <div class="picker-backdrop" :style="{ '--picker-top': `${headerBottom}px` }" @click="emit('close')"></div>
-  <div ref="listEl" :style="{ '--picker-top': `${headerBottom}px` }" tabindex="-1" class="picker" role="listbox" aria-label="Instrumento (→ trocar trilha)" :aria-activedescendant="activeId">
+  <div ref="listEl" :style="{ '--picker-top': `${headerBottom}px` }" tabindex="-1" class="picker" role="listbox" aria-label="Instrumento" :aria-activedescendant="activeId">
     <p class="sheet-title" aria-hidden="true">Instrumento</p>
     <div v-for="(o, i) in options" :key="o.id" class="row">
       <button
@@ -65,7 +61,7 @@ onUnmounted(() => {
         class="opt"
         :class="{ focus: i === index, active: o.id === trails.activeInstrument }"
         :aria-selected="o.id === trails.activeInstrument"
-        @mouseenter="index = i; side = false"
+        @mouseenter="index = i"
         @click="emit('select', o.id)"
       >
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[o.id]" /></svg>
@@ -79,7 +75,6 @@ onUnmounted(() => {
         type="button"
         id="picker-switch"
         class="switch"
-        :class="{ focus: side && i === index }"
         :data-tip="switchTip"
         :aria-label="switchTip"
         @click="emit('trails', o.id)"

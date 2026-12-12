@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import gsap from 'gsap'
 import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
 import { useTrailsStore } from '@/stores/trails'
 import { usePlayerStore } from '@/stores/player'
@@ -20,29 +21,87 @@ const playerStore = usePlayerStore()
 // Seletor de instrumento (atalho I); sem trilha visível → pede a página de trilhas
 const pickerOpen = ref(false)
 const instrumentBtn = ref<HTMLButtonElement | null>(null)
-watch(pickerOpen, (o) => { if (!o) nextTick(() => instrumentBtn.value?.focus()) })
+let returnFocus = true
+watch(pickerOpen, (o) => {
+  if (!o && returnFocus) nextTick(() => instrumentBtn.value?.focus())
+  returnFocus = true
+})
 const instrumentLabel = computed(() => INSTRUMENTS.find(i => i.id === trailsStore.activeInstrument)?.label ?? '')
+
+// Com foco (ou lista aberta) o botão vira split: mostra a trilha, e ← → trocam sem abrir
+const focused = ref(false)
+const split = computed(() => focused.value || pickerOpen.value)
+const trailRing = computed(() => INSTRUMENTS.flatMap(i => trailsStore.visibleByInstrument(i.id)))
+const trailName = computed(() => trailsStore.activeTrail?.name ?? instrumentLabel.value)
+const buttonText = computed(() => (split.value ? trailName.value : instrumentLabel.value))
+
+// Troca animada: a largura acompanha o texto novo, que entra pelo lado da seta
+const labelEl = ref<HTMLElement | null>(null)
+const clipEl = ref<HTMLElement | null>(null)
+let direction = 0
+watch([split, buttonText], async () => {
+  const clip = clipEl.value
+  const label = labelEl.value
+  const dir = direction
+  direction = 0
+  if (!clip || !label || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const from = clip.offsetWidth
+  gsap.killTweensOf([clip, label])
+  gsap.set(clip, { clearProps: 'width' })
+  await nextTick()
+  gsap.fromTo(clip, { width: from }, { width: clip.offsetWidth, duration: .28, ease: 'expo.out', clearProps: 'width' })
+  gsap.fromTo(label, { x: 18 * dir, y: dir ? 0 : 8, opacity: 0 }, { x: 0, y: 0, opacity: 1, duration: .28, ease: 'expo.out', clearProps: 'transform,opacity' })
+})
+
 function chooseInstrument(i: Instrument) {
   pickerOpen.value = false
   if (trailsStore.visibleByInstrument(i).length === 0) { trailsStore.openTrailsPage(i); return }
   trailsStore.setInstrument(i)
 }
-// Telas navegáveis; RouterLink marca a atual com .is-current e aria-current="page". Atalhos 1/2/3 nesta ordem.
+// Telas navegáveis; RouterLink marca a atual com .is-current e aria-current="page". ← → percorrem nesta ordem, com o seletor de instrumento antes do Foco.
 const MODE_LINKS = [
   { to: '/foco', label: 'Foco', tip: 'Foco', icon: 'M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z' },
   { to: '/afinador', label: 'Afinador em tela cheia', tip: 'Afinador', icon: 'M9 2v8a3 3 0 0 0 6 0V2M12 13v9M9 22h6' },
   { to: '/metronomo', label: 'Metrônomo em tela cheia', tip: 'Metrônomo', icon: 'M9 3h6l4 18H5L9 3zM12 16l5-9M7 16h10' },
 ] as const
-function onKey(e: KeyboardEvent) {
-  if (shortcutBlocked(e, { captured: keysCaptured.value, editing: playerStore.routineEditing || !!playerStore.editingCardId })) return
-  // Com um diálogo aberto, a tela de trás não muda
-  if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
-  if (e.key.toLowerCase() === 'i') {
-    pickerOpen.value = true
+/**
+ * ← →: uma fila só [trilhas..., Foco, Afinador, Metrônomo], em anel. Chegar ao botão
+ * foca na trilha atual; dentro dele as setas trocam de trilha até passar de uma ponta.
+ */
+function step(delta: 1 | -1) {
+  const onButton = pickerOpen.value || document.activeElement === instrumentBtn.value
+  if (onButton) {
+    const next = trailRing.value[trailRing.value.findIndex(t => t.id === trailsStore.activeTrail?.id) + delta]
+    if (pickerOpen.value) {
+      returnFocus = !!next
+      pickerOpen.value = false
+    }
+    if (next) {
+      direction = delta
+      trailsStore.activate(next.id)
+      return
+    }
+    instrumentBtn.value?.blur()
+    const dest = delta > 0 ? '/foco' : '/metronomo'
+    if (route.path !== dest) void router.push(dest)
     return
   }
-  const dest = MODE_LINKS[Number(e.key) - 1]?.to
-  if (dest && route.path !== dest) void router.push(dest)
+  const at = MODE_LINKS.findIndex(m => m.to === route.path)
+  if (at < 0) return
+  const dest = MODE_LINKS[at + delta]?.to
+  if (dest) void router.push(dest)
+  else instrumentBtn.value?.focus()
+}
+function onKey(e: KeyboardEvent) {
+  const arrow = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0
+  // Setas valem também no modo Teclado: as notas usam só letras
+  if (e.defaultPrevented || shortcutBlocked(e, { captured: keysCaptured.value && !arrow, editing: playerStore.routineEditing || !!playerStore.editingCardId })) return
+  // Com um diálogo aberto, a tela de trás não muda
+  if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+  if (arrow) {
+    e.preventDefault()
+    step(arrow)
+  } else if (e.key.toLowerCase() === 'i') pickerOpen.value = true
 }
 onMounted(() => document.addEventListener('keydown', onKey))
 onUnmounted(() => document.removeEventListener('keydown', onKey))
@@ -55,30 +114,39 @@ onUnmounted(() => document.removeEventListener('keydown', onKey))
           ref="instrumentBtn"
           type="button"
           class="icon-btn instrument-btn"
-          :aria-label="`Instrumento: ${instrumentLabel} (I)`"
+          :class="{ split }"
+          :aria-label="`Instrumento: ${instrumentLabel}, trilha ${trailName} (I). Setas ← → trocam de trilha`"
           :aria-expanded="pickerOpen"
           aria-haspopup="listbox"
-          v-tooltip="`Instrumento (I)`"
+          v-tooltip="split ? `← → trocam · Enter lista` : `Instrumento (I)`"
           @click="pickerOpen = !pickerOpen"
+          @focus="focused = true"
+          @blur="focused = false"
+          @keydown.esc="instrumentBtn?.blur()"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="INSTRUMENT_ICONS[trailsStore.activeInstrument]" /></svg>
-          <span>{{ instrumentLabel }}</span>
-          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <svg v-show="split" class="side hide-sm" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+          <span ref="clipEl" class="lbl-clip"><span ref="labelEl" class="lbl">{{ buttonText }}</span></span>
+          <svg v-show="split" class="side hide-sm" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          <span class="seg">
+            <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </span>
         </button>
-        <InstrumentPicker v-if="pickerOpen" @close="pickerOpen = false" @select="chooseInstrument" @trails="i => { pickerOpen = false; trailsStore.openTrailsPage(i) }" />
+        <span class="sr-only" aria-live="polite">{{ split ? trailName : '' }}</span>
+        <InstrumentPicker v-if="pickerOpen" @step="step" @close="pickerOpen = false" @select="chooseInstrument" @trails="i => { pickerOpen = false; trailsStore.openTrailsPage(i) }" />
       </div>
       <nav class="mode-nav" aria-label="Telas">
         <RouterLink
-          v-for="(m, i) in MODE_LINKS"
+          v-for="m in MODE_LINKS"
           :key="m.to"
           :to="m.to"
           class="mode-btn"
           exact-active-class="is-current"
           :aria-label="m.label"
-          :aria-keyshortcuts="String(i + 1)"
+          aria-keyshortcuts="ArrowLeft ArrowRight"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="m.icon" /></svg>
-          <span class="mode-tip" aria-hidden="true">{{ m.tip }} <kbd v-if="!keysCaptured" class="hide-sm">{{ i + 1 }}</kbd></span>
+          <span class="mode-tip" aria-hidden="true">{{ m.tip }} <kbd class="hide-sm">← →</kbd></span>
         </RouterLink>
       </nav>
   </div>
@@ -91,7 +159,14 @@ onUnmounted(() => document.removeEventListener('keydown', onKey))
   background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-body);
 }
 .instrument-wrap { position: relative; }
-.chev { color: var(--text-muted); }
+.chev, .side { flex: none; color: var(--text-muted); }
+.lbl-clip { display: block; overflow: hidden; white-space: nowrap; }
+.lbl { display: block; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
+.seg { display: grid; place-items: center; align-self: stretch; border-left: 1px solid transparent; }
+.instrument-btn.split { border-color: var(--line-strong); color: var(--text-strong); }
+.instrument-btn.split .seg { border-left-color: var(--line-strong); padding-left: 10px; }
+.instrument-btn:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 1px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Grupo segmentado de telas: um contêiner, três alvos colados (cabe no celular) */
 .mode-nav { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); }
 .mode-btn {
@@ -113,5 +188,5 @@ kbd {
   display: inline-block; min-width: 28px; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line-2);
   color: var(--accent-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-label); text-align: center;
 }
-@media (max-width: 640px) { .hide-sm { display: none; } }
+@media (max-width: 640px) { .hide-sm { display: none; } .lbl { max-width: 12ch; } }
 </style>

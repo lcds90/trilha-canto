@@ -90,7 +90,7 @@ onUnmounted(() => {
       :key="t.to"
       :to="t.to"
       class="tab"
-      :aria-keyshortcuts="['A', 'F', 'P', 'D'][i]"
+      :aria-keyshortcuts="String(i + 1)"
     >
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="t.icon" /></svg>
       <span class="tab-label">{{ t.label }}</span>
