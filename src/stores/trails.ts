@@ -4,7 +4,7 @@ import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/fi
 import type { Instrument, RoadmapNode, Trail } from '@/types'
 import { db, auth } from '@/lib/firebase'
 import { getLocalDayISO } from '@/lib/date'
-import { cloneTrail, createDefaultTrail, migrateLegacy, pickActiveTrail, restoreDefault } from '@/lib/trails'
+import { cloneTrail, createDefaultTrail, migrateLegacy, fromCloudTrail, pickActiveTrail, toCloudTrail, restoreDefault } from '@/lib/trails'
 import { normalizeNodes } from '@/lib/nodeMigrations'
 import { takePendingTrail } from '@/lib/pendingTrail'
 import { useDebouncedSave } from '@/composables/useDebouncedSave'
@@ -89,7 +89,7 @@ export const useTrailsStore = defineStore('trails', () => {
   async function writeTrail(t: Trail): Promise<void> {
     const u = auth.currentUser
     if (!u) return
-    await setDoc(doc(db, 'users', u.uid, 'trails', t.id), plain(t))
+    await setDoc(doc(db, 'users', u.uid, 'trails', t.id), toCloudTrail(t))
   }
 
   async function touchActiveDate(): Promise<void> {
@@ -259,7 +259,7 @@ export const useTrailsStore = defineStore('trails', () => {
         trails.value = [...migrated, ...extras]
         await Promise.all([...trails.value.map(writeTrail), touchActiveDate()])
       } else {
-        const remote = trailSnap.docs.map(d => normalizeTrail(d.data() as Trail))
+        const remote = trailSnap.docs.map(d => normalizeTrail(fromCloudTrail(d.data())))
         // Garante as 3 padrão mesmo se alguma faltar na nuvem
         const missing = migrateLegacy(null, remote).map(t => normalizeTrail(t, false))
         // Trilhas locais não padrão ausentes da nuvem (criadas offline) são preservadas e sobem

@@ -81,3 +81,26 @@ export function pickActiveTrail(
   const last = visible.find(t => t.id === lastByInstrument[instrument])
   return last ?? visible[0] ?? null
 }
+
+type CloudStep = { notes: string[] }
+
+/** O Firestore recusa lista dentro de lista: cada passo (acorde) do teclado vai como objeto. */
+export function toCloudTrail(t: Trail): Record<string, unknown> {
+  const out = clone(t)
+  for (const n of out.nodes) {
+    for (const e of n.exercises) {
+      if (e.midi?.steps) (e.midi as { steps: unknown }).steps = e.midi.steps.map((notes) => ({ notes }))
+    }
+  }
+  return out as unknown as Record<string, unknown>
+}
+
+export function fromCloudTrail(data: unknown): Trail {
+  const t = clone(data) as Trail
+  for (const n of t.nodes ?? []) {
+    for (const e of n.exercises ?? []) {
+      if (e.midi?.steps) e.midi.steps = (e.midi.steps as unknown as (CloudStep | string[])[]).map((s) => (Array.isArray(s) ? s : s.notes))
+    }
+  }
+  return t
+}

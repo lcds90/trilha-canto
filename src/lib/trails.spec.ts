@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { fromCloudTrail, toCloudTrail } from './trails'
 import { createDefaultTrail, cloneTrail, restoreDefault, migrateLegacy, pickActiveTrail, createTrail, availableDefaultTrails } from './trails'
 import { noteToMidi } from '@/lib/notes'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
@@ -72,5 +73,17 @@ describe('trails', () => {
     const d = createDefaultTrail('teoria-musical')
     d.nodes = []
     expect(restoreDefault(d).nodes).toHaveLength(4)
+  })
+})
+
+describe('formato da nuvem', () => {
+  it('não tem lista dentro de lista e volta igual', () => {
+    const piano = createDefaultTrail('piano-essencial', 1)
+    const cloud = toCloudTrail(piano)
+    const nested = (v: unknown): boolean =>
+      Array.isArray(v) ? v.some((x) => Array.isArray(x) || nested(x)) : !!v && typeof v === 'object' && Object.values(v).some(nested)
+    expect(nested(piano)).toBe(true)
+    expect(nested(cloud)).toBe(false)
+    expect(fromCloudTrail(cloud)).toEqual(piano)
   })
 })
