@@ -8,7 +8,7 @@ Feito para um único cantor (barítono, tessitura prática G2–E4), praticando 
 
 ## Funcionalidades
 
-- **Trilha de 5 etapas fixas**: Respiração e Suporte, Aquecimento Corporal, Aquecimento Vocal, Vocalizes, Aplicação na Música. Mapa animado (GSAP + SVG), recolhível no desktop e em bottom sheet no mobile.
+- **Trilha de 5 etapas fixas**: Respiração e Suporte, Aquecimento Corporal, Aquecimento Vocal, Vocalizes, Repertório. Mapa animado (GSAP + SVG), recolhível no desktop e em bottom sheet no mobile.
 - **Cards de exercício** editáveis e reordenáveis, com instrução, notas em rich text (Tiptap), vídeos do YouTube e desfazer com toast.
 - **Cadência por card**: BPM, compasso, duração e repetições aplicados ao metrônomo global ao abrir o card; ao sair, o metrônomo volta ao estado anterior. Pode rodar só visual. Ao terminar as repetições, o exercício é concluído com auto-avanço. Glossário em [`CONTEXT.md`](CONTEXT.md).
 - **Metrônomo e timer livre** em Web Audio com lookahead e tap tempo.

@@ -14,3 +14,13 @@ Uma execução completa da duração da Cadência. Entre repetições há uma pa
 
 ## Instrução do card
 Texto que diz o que fazer durante a Cadência (antiga "fase": inspiração, isometria, staccato, expiração). Não controla tempo.
+
+## Repertório
+A etapa das trilhas de Canto e Violão em que cada card é uma música. Separada por instrumento porque vem da trilha; música parada é arquivada, não excluída.
+- _Evitar:_ "Aplicação na Música" (nome antigo da etapa no canto); "trilha de repertório" (não existe trilha à parte).
+
+## Horário e evento
+**Evento** é qualquer compromisso mostrado na Agenda, inclusive pessoal. **Horário** (de treino) é o evento da agenda "Trilha Musical", que o app pode criar, mover e começar.
+
+## Música da aula
+Card do Repertório marcado para um evento (vale para a série inteira).

@@ -83,7 +83,7 @@ src/
 2. **Aquecimento Corporal** — +/- 15 min
 3. **Aquecimento Vocal** — ~ 2 min
 4. **Vocalizes** — +/- 20 min
-5. **Aplicação na Música** — Restante do tempo
+5. **Repertório** — Restante do tempo
 
 ## Dependências entre Módulos
 

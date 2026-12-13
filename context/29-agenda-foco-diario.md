@@ -1,4 +1,4 @@
-# Agenda, Foco, Diário, Perfil e Planos (v5.0.0)
+# Agenda, Foco, Diário, Perfil e Planos (v5.0 – v5.10)
 
 Spec: `docs/superpowers/specs/2026-12-11-v5-agenda-foco-diario-design.md`. A v5 troca a página inicial (launcher) por abas: **Agenda**, **Foco**, **Planos**, **Diário** e **Perfil**. A agenda de treinos mora no Google Agenda do usuário.
 
@@ -7,7 +7,7 @@ Spec: `docs/superpowers/specs/2026-12-11-v5-agenda-foco-diario-design.md`. A v5 
 | Rota | Tela | Observação |
 |---|---|---|
 | `/` | redirect | `resolveInitialRoute` (`src/lib/initialRoute.ts`): `/foco` se há horário agora e `focusOnOpen`, senão `/agenda`. Se os horários chegam depois (cache/primeira leitura), `useFocusOnOpen` confere uma vez e troca para `/foco`, nunca depois que a pessoa navegou |
-| `/agenda` | `views/AgendaView.vue` | semana, criar/mover/editar horários, treino extra |
+| `/agenda` | `views/AgendaView.vue` | relógio/grade do dia, semana e mês; detalhe do evento com músicas; criar/mover/editar horários |
 | `/foco` | `views/FocusView.vue` | lição (o horário atual, o próximo e a agenda de hoje ficam na `FocusBar`) |
 | `/planos` | `views/PlansView.vue` | Minhas trilhas (antes `TrailsPage`); aceita `?instrumento=` |
 | `/diario` | `views/DiaryView.vue` | sessões, humor, anotações, totais mensais/anuais |
@@ -30,7 +30,7 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificado
 - `src/stores/calendar.ts` (`useCalendarStore`): agendas, visíveis, `trailEvents`, `offline`, `needsReconnect`. Leitura: janela = semana visível −7 dias … +7 dias, `singleEvents=true`, `orderBy=startTime`, sem `syncToken`. Cache por `calendarId+janela`, validade `CACHE_TTL_MS = 300_000` (5 min), persistido em `trilha-musical-cal-cache:v1` (até 6 janelas, carimbado com o uid, junto com a lista de agendas `{id, summary, color, isTrail}` para o Perfil e as cores depois de recarregar) para uso offline. Cor de agenda desconhecida não é gravada (calculada ao mostrar). Sem token válido não busca: serve o cache.
 - Falhas: 401 da API tenta uma vez de novo; se falhar, desfaz a mudança otimista e vira `needsReconnect` ("Reconectar agenda"). Falta de token não é repetida; offline mostra o cache com selo "offline" e desabilita criar/mover (`OFFLINE_MSG`); o Foco continua sugerindo o horário a partir do cache.
 - Preferências da agenda no doc `users/{uid}`, campo `calendarPrefs: { trailCalendarId, visible: string[] }`.
-- Visualização: `vue-cal` via `src/lib/agendaAdapter.ts`; componentes em `src/components/agenda/` (`AgendaCalendar`, `AgendaEventCard`, `SlotForm`, `RecurrenceScopeDialog`). Testes/E2E usam `src/lib/fakeCalendar.ts` (`createFakeCalendarDeps`, `setCalendarDeps`).
+- Visualização: `vue-cal` via `src/lib/agendaAdapter.ts`; componentes em `src/components/agenda/` (`AgendaCalendar`, `AgendaClock`, `AgendaList`, `AgendaEventCard`, `EventDetail`, `EventSongs`, `SlotForm`, `RecurrenceScopeDialog`). Testes/E2E usam `src/lib/fakeCalendar.ts` (`createFakeCalendarDeps`, `setCalendarDeps`).
 
 ## Interface (revisão v5.2)
 
@@ -42,13 +42,12 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificado
 - Piano na tela (`PianoKeyboard.vue`): além do ponteiro, Enter/Espaço tocam a tecla focada.
 - Foco (v5.3): `components/focus/FocusSession.vue`, dentro da `FocusBar`, mostra "Agora HH:mm · título" com "Encerrar treino", ou o `NextSlotCountdown` (só "Começar antes"); `SlotSuggestion` abre abaixo da linha. "Hoje (n)" é uma lista sobreposta (`TodayTimeline`).
 
-- **Treino (v5.9):** no detalhe de um horário de treino em andamento há Começar/Continuar, que leva ao Foco.
-- **Entrada (v5.8):** `useAppPrefs.agendaView` (Perfil › Agenda) define a visualização inicial; o formato do dia fica ao lado de "Hoje".
-- **Detalhes (v5.7):** clique/toque em qualquer evento abre `EventDetail.vue` (folha no celular, diálogo no desktop); "Editar horário" só em evento de treino com agenda conectada.
-- **Celular (v5.7):** Semana e Mês usam `AgendaList.vue` (≤768px) no lugar das sete colunas; a vue-cal fica oculta e continua emitindo `@range`.
-
-## Músicas do evento (v5.10)
-O detalhe do evento (`EventSongs.vue`) marca cards da etapa "Repertório" de Canto/Violão em `Exercise.events` (id da série ou do evento), dentro do documento da trilha.
+## Agenda hoje (v5.10)
+- **Entrada:** `useAppPrefs.agendaView` (Perfil › Agenda): Dia Relógio/Grade, Semana ou Mês; sem escolha, Dia · Relógio. O formato do dia fica ao lado de "Hoje" (ícones no desktop, texto no celular).
+- **Celular (≤768px):** cabeçalho fixo e só o corpo rola (`.ag-view` ocupa a altura, `App.vue`); "Novo horário" é um "+". Semana e Mês usam `AgendaList` (lista por dia; mês com pontos e lista do dia), sem arrastar; a vue-cal segue montada e oculta para emitir `@range`.
+- **Desktop:** o relógio preenche a área livre. A grade rola para as 07:00 também ao voltar a aparecer.
+- **Detalhe (`EventDetail`):** qualquer evento, inclusive pessoal ou offline. Horário de treino: "Editar horário" e, em andamento, "Começar/Continuar treino" (`enterSlot`). Tamanho fixo quando há músicas; no desktop, informações à esquerda e músicas à direita.
+- **Músicas (`EventSongs`, `lib/repertoire.ts`):** cards da etapa "Repertório" de Canto/Violão, marcados em `Exercise.events` (id da série ou do evento), no próprio documento da trilha; sem coleção nova. Próximo passo (presença): `docs/superpowers/specs/2026-12-12-vinculo-eventos-agenda-design.md`.
 
 ## Sessões, Diário e totais
 

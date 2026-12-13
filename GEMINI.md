@@ -169,7 +169,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - **Várias versões de uma vez:** o modal automático e a tela de atualização listam tudo desde a versão do aparelho (`notesBetween`; `/version.json` leva `history`).
 - **Itens tipados por cor:** cada item é `{ kind: 'feat' | 'fix', text }`. `feat` aparece em verde (etiqueta "Novo") e `fix` em vermelho (etiqueta "Correção"), via `ReleaseNoteItem.vue`, no modal de Novidades e na tela de atualização (`/version.json` leva os itens tipados). O teste exige `kind` em todos os itens.
 - **Menu da conta › Novidades** (`ReleaseNotesModal.vue`, antes de "Sair"): histórico completo, versão atual destacada com a tag "Atual".
-- **Após atualizar:** na primeira abertura da nova versão o modal abre sozinho em modo `latestOnly` ("O que há de novo", só a versão mais recente). Ao fechar, grava `trilha-canto-seen-version` no `localStorage` e não abre mais. Não abre na primeira instalação; o item do menu mostra um ponto amarelo até ser visto.
+- **Após atualizar:** na primeira abertura da nova versão o modal abre sozinho em modo `latestOnly` ("O que há de novo", com todas as versões desde a última vista). Ao fechar, grava `trilha-canto-seen-version` no `localStorage` e não abre mais. Não abre na primeira instalação; o item do menu mostra um ponto amarelo até ser visto.
 - **Tela de atualização** (`ForceUpdateScreen.vue`): o plugin `appVersionManifest` (`vite.config.ts`) publica em `/version.json` os `notes` da versão nova; `useForceUpdate` expõe `latestNotes` e a tela mostra "O que há de novo" antes do botão Atualizar. Pré-visualização em dev: `/?nova-versao`.
 
 ### Streak (Ofensiva)
@@ -216,11 +216,12 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ├── CONTEXT.md                               # Glossário de domínio (Cadência, Repetição, Instrução do card)
 ├── context/                                 # Especificações modulares (01..27-*.md)
 └── src/
-    ├── lib/firebase.ts, ai.ts, trails.ts, trailAi.ts, intervals.ts, guitarTuning.ts, historyKeys.ts, instrumentPicker.ts, nodeMigrations.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts, moods.ts
+    ├── lib/firebase.ts, ai.ts, trails.ts, trailAi.ts, intervals.ts, guitarTuning.ts, historyKeys.ts, instrumentPicker.ts, nodeMigrations.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts, moods.ts, schedule.ts, agendaAdapter.ts, repertoire.ts
     ├── types/index.ts
     ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades), itens feat (verde) / fix (vermelho)
     ├── stores/trails.ts, routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
     ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useMicDevices.ts, useSoundInstrument.ts, useMidiInput.ts, useTunerTarget.ts, useFocusTrap.ts, useCardStagger.ts, listMotion.ts
+    ├── components/agenda/AgendaCalendar.vue, AgendaClock.vue, AgendaList.vue, EventDetail.vue, EventSongs.vue, SlotForm.vue
     ├── components/AnimatedNumber.vue, stage/SuggestionsTab.vue, stage/LibraryTab.vue, stage/VideoCard.vue
     ├── views/TunerFullscreen.vue, MetronomeFullscreen.vue   # Modos em tela cheia
     ├── components/tuner/PianoKeyboard.vue, VoicePartPicker.vue

@@ -4,6 +4,8 @@
 
 ## Arquivo: `src/types/index.ts`
 
+> Este bloco é o esqueleto inicial; a fonte da verdade é `src/types/index.ts`. Acréscimos relevantes: `Exercise.events` (eventos da agenda em que a música entra) e `AgendaEvent` (com `description` e `location`).
+
 ## Código Completo
 
 ```typescript
