@@ -87,7 +87,7 @@ export const CANTO_NODES: RoadmapNode[] = [
   },
   {
     id: 'pratica',
-    title: 'Aplicação na Música',
+    title: 'Repertório',
     time: 'Restante do tempo',
     color: '#ffe500',
     exercises: [

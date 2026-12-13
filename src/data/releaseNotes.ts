@@ -38,6 +38,14 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.10.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'Toque em um horário da Agenda para escolher ou criar as músicas daquela aula, de Canto ou de Violão, e abrir cada uma no Foco. No computador, o detalhe mostra as informações à esquerda e as músicas à direita.' },
+      { kind: 'feat', text: 'A etapa "Aplicação na Música" agora se chama "Repertório". As músicas são os cards dela, que dá para arquivar.' },
+    ],
+  },
+  {
     version: '5.9.0',
     date: '2026-12-12',
     items: [

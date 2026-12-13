@@ -8,6 +8,7 @@ import { useCalendarStore } from '@/stores/calendar'
 import { trapTab } from '@/composables/useFocusTrap'
 import { useSessionsStore } from '@/stores/sessions'
 import { useClock } from '@/composables/useClock'
+import EventSongs from './EventSongs.vue'
 
 /** Detalhes de um horário (de treino ou pessoal): folha no celular, diálogo no desktop. */
 const props = defineProps<{ event: AgendaEvent; status?: 'done' | 'missed' | null; editable: boolean }>()
@@ -63,6 +64,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
           <i class="ed-dot" :style="{ background: event.color }" aria-hidden="true" />
           <h3 id="ed-t">{{ event.title || 'Sem título' }}</h3>
         </header>
+        <div class="ed-cols">
+        <div class="ed-info">
         <p class="ed-time">{{ time }}</p>
         <p class="ed-day">{{ day }} · {{ duration }}</p>
         <dl>
@@ -73,6 +76,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
           <template v-if="event.location"><dt>Local</dt><dd>{{ event.location }}</dd></template>
           <template v-if="notes"><dt>Descrição</dt><dd class="ed-notes">{{ notes }}</dd></template>
         </dl>
+        </div>
+        <EventSongs :event="event" @leave="emit('close')" />
+        </div>
         <div class="ed-actions">
           <button ref="closeBtn" type="button" class="ed-btn" @click="emit('close')">Fechar</button>
           <button v-if="editable" type="button" class="ed-btn" :class="{ primary: !live }" @click="emit('edit')">Editar horário</button>
@@ -103,6 +109,14 @@ dd.ok { color: var(--ok-ink); }
 .ed-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .ed-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .ed-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Desktop: informações à esquerda, músicas à direita */
+@media (min-width: 769px) {
+  .ed:has(.es) { width: min(860px, 100%); }
+  .ed-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; }
+  .ed:has(.es) .ed-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .ed-cols :deep(.es) { margin-top: 14px; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var(--line-2); }
+  .ed-cols :deep(.es ul) { max-height: min(360px, 45dvh); }
+}
 @media (max-width: 768px) {
   .ed-back { place-items: end stretch; padding: 0; }
   .ed { width: 100%; border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }

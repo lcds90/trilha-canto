@@ -28,13 +28,14 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
    - Vibração de língua/lábios, estalos de língua, giro de língua
 4. **Vocalizes** (+/- 20 min)
    - Aquecimento laríngeo, ressonância, abertura/voz na máscara, apoio muscular
-5. **Aplicação na Música** (restante do tempo)
+5. **Repertório** (restante do tempo)
    - Aplicar técnicas à música trabalhada, interpretação e dinâmicas
 
 ## Funcionalidades Principais
 
 ### Instrumentos e Trilhas (v3.0.0, ver `context/26`)
 - Seletor de instrumento (Canto/Violão/Teoria musical/Piano) ao lado do avatar; atalho global `I`.
+- **v5.10 (Agenda):** músicas do evento = cards da etapa "Repertório" (`lib/repertoire.ts`, `components/agenda/EventSongs.vue`, `Exercise.events`).
 - **v5.9 (Agenda):** padrão Dia · Relógio; Começar/Continuar treino no detalhe do horário em andamento.
 - **v5.8 (Agenda):** visualização inicial configurável em Perfil › Agenda; Relógio/Grade ao lado de "Hoje".
 - **v5.7 (Agenda):** detalhes ao tocar em qualquer horário (`components/agenda/EventDetail.vue`); no celular, Semana e Mês usam `components/agenda/AgendaList.vue`.
@@ -150,7 +151,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ### Importar Playlist do YouTube (`PlaylistImportModal.vue`)
 - Item **"Importar playlist"** no menu do avatar (`AppHeader.vue`), com escolha do instrumento de destino ("Importar para"). O usuário cola o link (`list=`), o app lê até 200 vídeos pela **YouTube Data API v3** (`src/lib/youtube.ts`, chave gratuita `YOUTUBE_API_KEY` restrita por referrer) e classifica tudo nas 5 etapas com **uma** chamada Gemini em JSON estruturado (`classifyPlaylist` em `src/lib/ai.ts`, respeitando `aiUsageStore`).
 - Checkboxes **"Agrupar karaokê + original"** (karaokê = vídeo, original = referência) e **"Renomear com IA"**, ambos marcados por padrão.
-- Revisão antes de salvar: checkbox por vídeo, seletor de etapa e nome editável; vídeos já presentes na rotina vêm desmarcados ("já na rotina"). Sem IA/cota → tudo em "Aplicação na Música" para distribuir à mão. Bottom sheet no mobile.
+- Revisão antes de salvar: checkbox por vídeo, seletor de etapa e nome editável; vídeos já presentes na rotina vêm desmarcados ("já na rotina"). Sem IA/cota → tudo em "Repertório" para distribuir à mão. Bottom sheet no mobile.
 - Tela cheia (como "Editar card"), com guia "Como funciona" (etapas e limites) e **status verificado ao abrir** (YouTube configurado/online; IA disponível, limite por minuto com contagem regressiva ou cota diária esgotada), sem gastar cota. Item do menu do avatar com ícones (e-mail, Tema, Importar playlist, Instalar app, Sair).
 - Lógica pura e testada em `src/lib/playlistImport.ts` (parse do link, duração ISO 8601, duplicados, validação da resposta da IA, montagem dos exercícios).
 - **YouTube além da importação** (spec `docs/superpowers/specs/2026-12-05-youtube-curadoria-design.md`): toda chamada à Data API passa por um orçamento compartilhado `ytQuota/{dia do Pacífico}` (teto **9.000/10.000** un.; `src/lib/ytQuota.ts`), nunca usa `search.list`, e cai para **oEmbed** (sem cota) + **iframe API** (duração e erros 100/101/150) quando não há chave/cota. Metadados ficam em cache em camadas (`localStorage` → `ytVideos/{id}` → API → oEmbed; TTL 30 d metadados / 7 d status) em `src/lib/ytCache.ts`.

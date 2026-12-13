@@ -47,6 +47,9 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificado
 - **Detalhes (v5.7):** clique/toque em qualquer evento abre `EventDetail.vue` (folha no celular, diálogo no desktop); "Editar horário" só em evento de treino com agenda conectada.
 - **Celular (v5.7):** Semana e Mês usam `AgendaList.vue` (≤768px) no lugar das sete colunas; a vue-cal fica oculta e continua emitindo `@range`.
 
+## Músicas do evento (v5.10)
+O detalhe do evento (`EventSongs.vue`) marca cards da etapa "Repertório" de Canto/Violão em `Exercise.events` (id da série ou do evento), dentro do documento da trilha.
+
 ## Sessões, Diário e totais
 
 - `src/lib/schedule.ts`: `currentSlot`, `nextSlot`, `todayTimeline` (`done | partial | missed | now | upcoming`), `estimateMinutes` (soma de `exerciseDuration` dos cards não arquivados, arredondada para cima a múltiplos de 5; `30` se 0), `weekWindow`.

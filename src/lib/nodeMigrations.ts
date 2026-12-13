@@ -74,6 +74,8 @@ export function migrateNodeShape(nodes: RoadmapNode[]): void {
  */
 export function normalizeNodes(nodes: RoadmapNode[], opts: { shape?: boolean; breathGuide?: boolean } = {}): RoadmapNode[] {
   if (opts.shape) migrateNodeShape(nodes)
+  // A 5ª etapa do canto virou "Repertório" (só se o nome não foi trocado pela pessoa)
+  for (const n of nodes) if (n.id === 'pratica' && n.title === 'Aplicação na Música') n.title = 'Repertório'
   if (opts.breathGuide) applyBreathGuide(nodes)
   else for (const n of nodes) for (const ex of n.exercises) migrateExerciseCadence(ex)
   recomputeCompletion(nodes)

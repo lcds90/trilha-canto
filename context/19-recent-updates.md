@@ -2,6 +2,10 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.10.0 — Músicas nos eventos da Agenda (2026-12-12)
+- Etapa `pratica` do canto renomeada para "Repertório" (templates e `normalizeNodes`).
+- `lib/repertoire.ts` + `components/agenda/EventSongs.vue`: cards da etapa vinculados ao evento por `Exercise.events` (sem coleção nova).
+
 ## v5.9.0 — Começar pelo detalhe e revisão de layout da Agenda (2026-12-12)
 - Celular: Dia/Semana/Mês, "+" (Novo horário) e preferências numa linha; título fluido; sem a frase de ajuda do relógio.
 - Visão Dia sem o tingimento de "hoje"; em larguras médias as ferramentas alinham à direita.

@@ -52,6 +52,7 @@ export interface Exercise {
   instruction?: string          // Instrução do card (o que fazer durante a Cadência)
   intervals?: { direction: 'asc' | 'desc' | 'harmonic' | 'mixed' } // Card de treino de intervalos
   midi?: MidiExerciseConfig     // Card de teclado (kind 'midi')
+  events?: string[]             // Eventos da agenda em que a música entra (id da série ou do evento)
 }
 
 /** Cadência — metrônomo de prática configurado por card. */

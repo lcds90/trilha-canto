@@ -93,7 +93,7 @@ test('classifica com IA, permite revisar e adiciona nas etapas', async ({ page }
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('status').filter({ hasText: 'adicionados' })).toHaveText('2 exercícios adicionados à rotina')
 
-  // Persistiu na rotina local: Vocalizes e Aplicação na Música, nada em Aquecimento Vocal
+  // Persistiu na rotina local: Vocalizes e Repertório, nada em Aquecimento Vocal
   const routine = await page.evaluate(() => {
     const trails = JSON.parse(localStorage.getItem('trilha-musical-trails:v1')!) as {
       id: string
@@ -109,7 +109,7 @@ test('classifica com IA, permite revisar e adiciona nas etapas', async ({ page }
   expect(palpite.media![0]!.url).toBe('https://www.youtube.com/watch?v=karaoke001c')
 })
 
-test('sem IA, coloca tudo em Aplicação na Música e avisa', async ({ page }) => {
+test('sem IA, coloca tudo em Repertório e avisa', async ({ page }) => {
   await mockYouTube(page)
   await mockAI(page, false)
   const dialog = await openImport(page)
@@ -118,7 +118,7 @@ test('sem IA, coloca tudo em Aplicação na Música e avisa', async ({ page }) =
   await dialog.getByRole('button', { name: 'Ler', exact: true }).click()
 
   await expect(dialog.getByText('4 vídeos · 4 exercícios sugeridos')).toBeVisible()
-  await expect(dialog.getByText(/A IA não respondeu: todos os vídeos foram para "Aplicação na Música"/)).toBeVisible()
+  await expect(dialog.getByText(/A IA não respondeu: todos os vídeos foram para "Repertório"/)).toBeVisible()
   for (const select of await dialog.locator('select').all()) await expect(select).toHaveValue('pratica')
 })
 

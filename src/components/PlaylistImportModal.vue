@@ -123,7 +123,7 @@ async function read() {
     const existing = existingVideoIds(routineStore.nodes)
     if (!aiReady.value || !aiUsageStore.canCall) {
       groups.value = fallbackGroups(res.videos, existing)
-      notes.push('IA indisponível: todos os vídeos foram para "Aplicação na Música". Distribua à mão.')
+      notes.push('IA indisponível: todos os vídeos foram para "Repertório". Distribua à mão.')
     } else {
       loadingMsg.value = `Classificando ${res.videos.length} vídeos com IA…`
       aiUsageStore.recordCall()
@@ -137,7 +137,7 @@ async function read() {
       } catch (err) {
         console.error('Falha ao classificar playlist', err)
         groups.value = fallbackGroups(res.videos, existing)
-        notes.push('A IA não respondeu: todos os vídeos foram para "Aplicação na Música". Distribua à mão.')
+        notes.push('A IA não respondeu: todos os vídeos foram para "Repertório". Distribua à mão.')
       }
     }
     notice.value = notes.join(' ')
@@ -239,7 +239,7 @@ onUnmounted(() => {
             <span>{{ aiStatus.text }}</span>
           </div>
           <p v-if="canRead && !aiReady" class="status-note">
-            Sem IA agora, a importação ainda funciona: todos os vídeos irão para <b>Aplicação na Música</b> e você
+            Sem IA agora, a importação ainda funciona: todos os vídeos irão para <b>Repertório</b> e você
             distribui nas etapas durante a revisão.<template v-if="aiStatus.level === 'warn'"> Ou aguarde alguns segundos para usar a IA.</template>
           </p>
         </section>
@@ -293,7 +293,7 @@ onUnmounted(() => {
               <p>
                 O app busca título, canal e duração de cada vídeo e pede à IA que coloque cada um na etapa
                 mais adequada da sua rotina (Respiração, Aquecimento Corporal, Aquecimento Vocal, Vocalizes
-                ou Aplicação na Música).
+                ou Repertório).
               </p>
               <ul>
                 <li><b>Agrupar karaokê + original:</b> versões da mesma música viram um único exercício — o karaokê como vídeo principal e as demais como referência.</li>
@@ -314,7 +314,7 @@ onUnmounted(() => {
             <ul>
               <li>Até <b>{{ MAX_VIDEOS }} vídeos</b> por importação (os primeiros da playlist).</li>
               <li>Cada importação usa <b>1 consulta de IA</b> da sua cota ({{ aiUsageStore.remainingToday }} restantes hoje, máx. 10 por minuto).</li>
-              <li>Sem IA disponível (sem internet ou cota esgotada), os vídeos vão todos para "Aplicação na Música" e você distribui à mão. O status acima mostra isso antes de importar.</li>
+              <li>Sem IA disponível (sem internet ou cota esgotada), os vídeos vão todos para "Repertório" e você distribui à mão. O status acima mostra isso antes de importar.</li>
               <li>Vídeos privados ou removidos da playlist são ignorados.</li>
             </ul>
           </div>
