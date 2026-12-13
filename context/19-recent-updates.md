@@ -2,6 +2,10 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.12.0 — Repetir música e músicas no Novo horário (2026-12-12)
+- `Exercise.loop` + botão "Repetir música" no `CardDetail` (`onEnded` volta ao início, sem auto-avanço).
+- `SlotForm` (criação) escolhe/cria músicas; `AgendaView.linkSongs` liga ao evento criado. O Enter do campo é tratado no `onKey` (captura) do diálogo.
+
 ## v5.11.0 — Busca e inclusão rápida de músicas (2026-12-12)
 - `EventSongs`: campo único no topo (busca sem acento; Enter marca a existente ou cria) e "Abrir repertório" (Foco na etapa).
 

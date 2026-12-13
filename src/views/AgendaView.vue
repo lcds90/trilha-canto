@@ -18,6 +18,7 @@ import RecurrenceScopeDialog from '@/components/agenda/RecurrenceScopeDialog.vue
 import AgendaList from '@/components/agenda/AgendaList.vue'
 import { enterSlot } from '@/composables/useSessionTracker'
 import { useTrailsStore } from '@/stores/trails'
+import { addSong, repertoireStage, toggleSong } from '@/lib/repertoire'
 import { useAppPrefs } from '@/composables/useAppPrefs'
 import EventDetail from '@/components/agenda/EventDetail.vue'
 
@@ -184,10 +185,20 @@ function onMove(ev: AgendaEvent, start: Date, end: Date) {
   withScope(ev, (scope) => guarded(() => calendar.moveSlot(ev, start, end, scope)).then(() => undefined))
 }
 
-async function onSubmit(v: { trailId: string; title: string; start: Date; end: Date; rrule?: string }) {
+type Picks = { ids: string[]; names: string[] }
+/** Liga ao horário recém-criado as músicas escolhidas no formulário. */
+function linkSongs(trailId: string, ev: AgendaEvent, { ids, names }: Picks) {
+  const trail = trails.trails.find((t) => t.id === trailId)
+  const stage = trail && repertoireStage(trail)
+  if (!trail || !stage || !(ids.length || names.length)) return
+  const marked = ids.reduce((nodes, id) => toggleSong(nodes, stage.id, id, ev), trail.nodes)
+  trails.updateNodes(trail.id, names.reduce((nodes, name) => addSong(nodes, stage.id, { name }, ev), marked))
+}
+
+async function onSubmit(v: { trailId: string; title: string; start: Date; end: Date; rrule?: string; songs: Picks }) {
   const ev = form.value?.event
   if (!ev) {
-    if (await guarded(async () => { await calendar.createSlot({ trailId: v.trailId, title: v.title, start: v.start, end: v.end, rrule: v.rrule }) })) form.value = null
+    if (await guarded(async () => { const ev = await calendar.createSlot({ trailId: v.trailId, title: v.title, start: v.start, end: v.end, rrule: v.rrule }); linkSongs(v.trailId, ev, v.songs) })) form.value = null
     return
   }
   const timeChanged = v.start.getTime() !== ev.start.getTime() || v.end.getTime() !== ev.end.getTime()

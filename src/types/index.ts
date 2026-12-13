@@ -44,6 +44,7 @@ export interface Exercise {
   archived?: boolean      // Arquivado: some da prática (lista, progresso e navegação) sem ser excluído
   kind?: CardKind         // Tipo do card (padrão: 'video')
   tip?: string            // Dica exibida abaixo das instruções
+  loop?: boolean          // Repetir o vídeo ao terminar (não avança)
   timestamps?: VideoTimestamp[] // Marcadores do vídeo principal
   referencePhotoUrl?: string    // Foto de referência (cards sem vídeo)
   /** @deprecated Legado: migrado para `cadence` + `instruction` na carga. */

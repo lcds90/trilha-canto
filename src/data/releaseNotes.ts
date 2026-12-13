@@ -38,6 +38,14 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.12.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'Botão "Repetir música" no vídeo: ao terminar, ele começa de novo, e a escolha fica salva em cada música.' },
+      { kind: 'feat', text: 'Em "Novo horário" você já marca as músicas do repertório ou adiciona uma nova.' },
+    ],
+  },
+  {
     version: '5.11.0',
     date: '2026-12-12',
     items: [

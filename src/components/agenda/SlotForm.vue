@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { addMinutes, differenceInMinutes, format } from 'date-fns'
 import type { AgendaEvent, Instrument } from '@/types'
 import { INSTRUMENTS } from '@/types'
 import { useTrailsStore } from '@/stores/trails'
 import { OFFLINE_MSG } from '@/stores/calendar'
 import { buildRrule, RRULE_DAYS, type RruleDay } from '@/lib/rrule'
+import { repertoireStage } from '@/lib/repertoire'
 import { trapTab } from '@/composables/useFocusTrap'
 
 /**
@@ -14,7 +15,7 @@ import { trapTab } from '@/composables/useFocusTrap'
  */
 const props = defineProps<{ start: Date; end: Date; event?: AgendaEvent | null; error?: string | null; busy?: boolean; offline?: boolean; suspended?: boolean }>()
 const emit = defineEmits<{
-  (e: 'submit', v: { trailId: string; title: string; start: Date; end: Date; rrule?: string }): void
+  (e: 'submit', v: { trailId: string; title: string; start: Date; end: Date; rrule?: string; songs: { ids: string[]; names: string[] } }): void
   (e: 'delete'): void
   (e: 'cancel'): void
 }>()
@@ -43,6 +44,23 @@ const opener = typeof document !== 'undefined' ? (document.activeElement as HTML
 // A regra original não vem no AgendaEvent: ao editar, a repetição fica como está (só "Nenhuma" cria nova).
 if (props.event) kind.value = 'none'
 
+// Músicas que o horário já leva: as marcadas da etapa Repertório e as novas digitadas aqui
+const stage = computed(() => {
+  const t = trails.trails.find((x) => x.id === trailId.value)
+  return t ? repertoireStage(t) : null
+})
+const songs = computed(() => stage.value?.exercises.filter((c) => !c.archived) ?? [])
+const picked = ref<string[]>([])
+const fresh = ref<string[]>([])
+const songName = ref('')
+const songInput = ref<HTMLInputElement | null>(null)
+watch(trailId, () => { picked.value = []; fresh.value = [] })
+function addName() {
+  const n = songName.value.trim()
+  if (n && !fresh.value.includes(n)) fresh.value.push(n)
+  songName.value = ''
+}
+
 function toggle(d: RruleDay) {
   days.value = days.value.includes(d) ? days.value.filter((x) => x !== d) : [...days.value, d]
 }
@@ -53,10 +71,13 @@ function submit() {
   const [hh, mm] = time.value.split(':').map(Number)
   const start = new Date(y!, m! - 1, d, hh, mm)
   const rrule = isEdit.value ? undefined : buildRrule({ kind: kind.value, days: days.value })
-  emit('submit', { trailId: trailId.value, title: t?.name ?? props.event?.title ?? 'Treino', start, end: addMinutes(start, duration.value), rrule })
+  addName() // o que ficou digitado também entra
+  emit('submit', { trailId: trailId.value, title: t?.name ?? props.event?.title ?? 'Treino', start, end: addMinutes(start, duration.value), rrule, songs: { ids: picked.value, names: fresh.value } })
 }
 function onKey(e: KeyboardEvent) {
   e.stopPropagation() // nenhuma tecla chega aos atalhos globais
+  // o stopPropagation acima impede @keydown no campo: o Enter da música é tratado aqui
+  if (e.key === 'Enter' && e.target === songInput.value) { e.preventDefault(); addName() }
   if (e.key === 'Escape' && !props.suspended) { e.preventDefault(); emit('cancel') }
   if (!props.suspended) trapTab(e, dialog.value) // com o diálogo de escopo aberto por cima, quem prende o foco é ele
 }
@@ -102,6 +123,18 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
           <p v-if="weeklyNeedsDay" class="sf-hint" role="status">Escolha ao menos um dia da semana.</p>
         </fieldset>
 
+        <fieldset v-if="!isEdit && stage" class="sf-f">
+          <legend>Músicas (opcional)</legend>
+          <ul v-if="songs.length || fresh.length" class="sf-songs">
+            <li v-for="c in songs" :key="c.id"><label><input v-model="picked" type="checkbox" :value="c.id" /><span>{{ c.name }}</span></label></li>
+            <li v-for="n in fresh" :key="n"><label><input type="checkbox" checked @change="fresh = fresh.filter((x) => x !== n)" /><span>{{ n }}</span></label></li>
+          </ul>
+          <div class="sf-add">
+            <input ref="songInput" v-model="songName" aria-label="Nova música" placeholder="Nova música" maxlength="120" enterkeyhint="done" />
+            <button type="button" class="sf-btn" :disabled="!songName.trim()" @click="addName">Adicionar</button>
+          </div>
+        </fieldset>
+
         <p v-if="shownError" class="sf-err" role="alert">{{ shownError }}</p>
 
         <div class="sf-actions">
@@ -119,11 +152,18 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 .sf-back { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; background: rgb(4 5 14 / 0.6); backdrop-filter: blur(4px); padding: 16px; }
 .sf { width: min(440px, 100%); max-height: 92dvh; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: sf-in .18s ease-out; }
 @keyframes sf-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.sf > * { flex-shrink: 0; }
 .sf h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title); font-weight: 600; }
 .sf-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .sf-f { display: flex; flex-direction: column; gap: 5px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .sf-f > span, .sf-f > legend { font-size: var(--fs-label); color: var(--text-muted); font-weight: 600; padding: 0; margin-bottom: 5px; }
-.sf select, .sf input[type='date'], .sf input[type='time'] { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; }
+.sf-songs { list-style: none; margin: 0 0 8px; padding: 0; max-height: 160px; overflow-y: auto; }
+.sf-songs label { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.sf-songs input { width: 18px; height: 18px; flex: none; accent-color: var(--text-muted); }
+.sf-songs span { min-width: 0; overflow-wrap: anywhere; }
+.sf-add { display: flex; gap: 8px; }
+.sf-add input { flex: 1; min-width: 0; }
+.sf select, .sf .sf-add input, .sf input[type='date'], .sf input[type='time'] { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; }
 .sf select:focus-visible, .sf input:focus-visible, .sf-day:focus-visible, .sf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sf-seg { display: flex; gap: 6px; flex-wrap: wrap; }
 .sf-seg label { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-muted); font-size: var(--fs-label); font-weight: 600; cursor: pointer; }

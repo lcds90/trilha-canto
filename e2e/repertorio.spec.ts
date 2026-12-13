@@ -4,7 +4,7 @@ const start = new Date(); start.setHours(13, 0, 0, 0)
 const end = new Date(); end.setHours(15, 0, 0, 0)
 const seed: CalendarSeed = {
   trailCalendarId: 'trail',
-  calendars: [{ id: 'primary', summary: 'Pessoal', color: '#99e2e6', primary: true, isTrail: false }],
+  calendars: [{ id: 'primary', summary: 'Pessoal', color: '#99e2e6', primary: true, isTrail: false }, { id: 'trail', summary: 'Trilha Musical', color: '#8b5cf6', primary: false, isTrail: true }],
   events: [{
     id: 'aula', calendarId: 'primary', title: 'Curso de Violão', start, end, color: '#99e2e6',
     trailId: null, extra: false, recurringEventId: 'serie', editable: false,
@@ -78,5 +78,60 @@ test.describe('músicas do evento', () => {
     await dialog.getByRole('button', { name: 'Abrir repertório' }).click()
     await expect(page).toHaveURL(/\/foco/)
     await expect(page.getByText('Wave').first()).toBeVisible()
+  })
+
+  test('Repetir toca a música de novo ao terminar e fica salvo no card', async ({ page }) => {
+    // player do YouTube falso: registra os comandos e deixa o teste disparar o fim
+    await page.addInitScript(() => {
+      const w = window as any
+      w.__yt = []
+      w.YT = {
+        PlayerState: { ENDED: 0, PLAYING: 1, PAUSED: 2 },
+        Player: class {
+          constructor(_el: unknown, o: any) {
+            w.__end = () => o.events.onStateChange({ data: 0 })
+            setTimeout(() => o.events.onReady({}))
+          }
+          playVideo() { w.__yt.push('play') }
+          pauseVideo() {}
+          seekTo(t: number) { w.__yt.push('seek:' + t) }
+          setVolume() {}
+          getDuration() { return 120 }
+          getCurrentTime() { return 0 }
+          destroy() {}
+        },
+      }
+    })
+    await page.goto('/agenda')
+    await page.getByRole('button', { name: 'Curso de Violão' }).last().click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Buscar ou adicionar música').fill('Wave')
+    await dialog.getByLabel('Link da música').fill('https://youtu.be/dQw4w9WgXcQ')
+    await dialog.getByRole('button', { name: 'Adicionar “Wave”' }).click()
+    await dialog.getByRole('listitem').filter({ hasText: 'Wave' }).getByRole('button', { name: 'Abrir' }).click()
+
+    const loop = page.getByRole('button', { name: 'Repetir música' })
+    await loop.click()
+    await expect(loop).toHaveAttribute('aria-pressed', 'true')
+    await page.evaluate(() => { (window as any).__yt.length = 0; (window as any).__end() })
+    await expect.poll(() => page.evaluate(() => (window as any).__yt.join())).toContain('seek:0,play')
+    await page.waitForTimeout(2000) // o auto-avanço esperaria 1,5 s
+    await expect(page.getByRole('button', { name: 'Repetir música' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('Novo horário já leva as músicas marcadas e uma nova', async ({ page }) => {
+    await page.goto('/agenda')
+    await page.getByRole('button', { name: 'Novo horário' }).click()
+    const form = page.getByRole('dialog')
+    await form.getByLabel('Início').fill('16:00')
+    await form.getByLabel('Nova música').fill('Wave')
+    await form.getByLabel('Nova música').press('Enter')
+    await expect(form.getByRole('checkbox', { name: 'Wave' })).toBeChecked()
+    const trail = await form.getByLabel('Trilha').locator('option:checked').innerText()
+    await form.getByRole('button', { name: 'Criar' }).click()
+
+    await expect(form).toBeHidden()
+    await page.getByRole('button', { name: trail }).last().click()
+    await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Wave' })).toBeChecked()
   })
 })

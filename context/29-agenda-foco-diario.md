@@ -47,7 +47,7 @@ Atalhos globais (mesmas guardas do `goToModeByKey`: inputs, edição, modificado
 - **Celular (≤768px):** cabeçalho fixo e só o corpo rola (`.ag-view` ocupa a altura, `App.vue`); "Novo horário" é um "+". Semana e Mês usam `AgendaList` (lista por dia; mês com pontos e lista do dia), sem arrastar; a vue-cal segue montada e oculta para emitir `@range`.
 - **Desktop:** o relógio preenche a área livre. A grade rola para as 07:00 também ao voltar a aparecer.
 - **Detalhe (`EventDetail`):** qualquer evento, inclusive pessoal ou offline. Horário de treino: "Editar horário" e, em andamento, "Começar/Continuar treino" (`enterSlot`). Tamanho fixo quando há músicas; no desktop, informações à esquerda e músicas à direita.
-- **Músicas (`EventSongs`, `lib/repertoire.ts`):** cards da etapa "Repertório" de Canto/Violão, marcados em `Exercise.events` (id da série ou do evento), no próprio documento da trilha; sem coleção nova. Campo único busca ou cria; "Abrir repertório" leva à etapa no Foco. Próximo passo (presença): `docs/superpowers/specs/2026-12-12-vinculo-eventos-agenda-design.md`.
+- **Músicas (`EventSongs`, `lib/repertoire.ts`):** cards da etapa "Repertório" de Canto/Violão, marcados em `Exercise.events` (id da série ou do evento), no próprio documento da trilha; sem coleção nova. Campo único busca ou cria; "Abrir repertório" leva à etapa no Foco. "Novo horário" também marca/cria músicas. `Exercise.loop` repete o vídeo no Foco. Próximo passo (presença): `docs/superpowers/specs/2026-12-12-vinculo-eventos-agenda-design.md`.
 
 ## Sessões, Diário e totais
 
