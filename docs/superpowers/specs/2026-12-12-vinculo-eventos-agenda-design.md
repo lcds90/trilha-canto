@@ -35,5 +35,5 @@ Preparar cada aula (inclusive evento pessoal, como "Curso de Violão") com músi
 3. Marcar presença, com ofensiva e Diário.
 4. Cards da trilha no vínculo, selo na Agenda e "Começar treino".
 
-## A decidir
-- Presença marcada em dia passado deve recuperar a ofensiva perdida? Proposta: só conta se marcada até o fim do dia seguinte.
+## Decidido
+- Presença atrasada só conta para a ofensiva se marcada até o fim do dia seguinte à aula. Depois disso, ainda entra no Diário, sem contar.
