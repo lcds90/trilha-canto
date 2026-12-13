@@ -40,23 +40,31 @@ const summary = computed(() => {
 })
 const label = computed(() => INSTRUMENTS.find((i) => i.id === instrument.value)?.label ?? '')
 
-const name = ref('')
+// Um campo só: filtra a lista e, se a música não existe, adiciona
+const query = ref('')
 const link = ref('')
-function add() {
-  if (!trail.value || !stage.value || !name.value.trim()) return
-  trails.updateNodes(trail.value.id, addSong(trail.value.nodes, stage.value.id, { name: name.value, link: link.value }, props.event))
-  name.value = link.value = ''
+const plain = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
+const shown = computed(() => songs.value.filter((c) => plain(c.name).includes(plain(query.value))))
+const exact = computed(() => songs.value.find((c) => plain(c.name) === plain(query.value)) ?? null)
+const isNew = computed(() => !!query.value.trim() && !exact.value)
+function submit() {
+  if (!trail.value || !stage.value || !query.value.trim()) return
+  if (exact.value) {
+    if (!isLinked(exact.value, props.event)) toggle(exact.value.id)
+  } else trails.updateNodes(trail.value.id, addSong(trail.value.nodes, stage.value.id, { name: query.value, link: link.value }, props.event))
+  query.value = link.value = ''
 }
 function toggle(cardId: string) {
   if (trail.value && stage.value) trails.updateNodes(trail.value.id, toggleSong(trail.value.nodes, stage.value.id, cardId, props.event))
 }
-async function openSong(cardId: string) {
-  const t = trail.value, s = stage.value
-  if (!t || !s) return
+/** Vai ao Foco na etapa Repertório: no card pedido ou no começo da lista. */
+async function openSong(cardId?: string) {
+  const t = trail.value, st = stage.value
+  if (!t || !st) return
   trails.activate(t.id)
   useStartScreen().markStarted() // vai direto ao card, sem a escolha de trilha
-  const node = t.nodes.findIndex((n) => n.id === s.id)
-  const card = s.exercises.findIndex((c) => c.id === cardId)
+  const node = t.nodes.findIndex((n) => n.id === st.id)
+  const card = st.exercises.findIndex((c) => (cardId ? c.id === cardId : !c.archived))
   emit('leave')
   await router.push('/foco')
   player.goTo(node, card)
@@ -65,7 +73,10 @@ async function openSong(cardId: string) {
 
 <template>
   <section class="es" aria-labelledby="es-t">
-    <h4 id="es-t">Músicas</h4>
+    <header>
+      <h4 id="es-t">Músicas</h4>
+      <button v-if="instrument" type="button" class="es-all" @click="openSong()">Abrir repertório</button>
+    </header>
     <!-- sem trilha com a etapa Repertório não há onde guardar -->
     <p v-if="!instrument" class="es-none">Para escolher músicas, adicione uma trilha de Canto ou Violão em <RouterLink to="/planos" @click="emit('leave')">Planos</RouterLink>.</p>
     <template v-else>
@@ -73,27 +84,30 @@ async function openSong(cardId: string) {
     <div v-if="options.length > 1" class="es-inst" role="group" aria-label="Instrumento">
       <button v-for="i in options" :key="i.id" type="button" :class="{ on: instrument === i.id }" :aria-pressed="instrument === i.id" @click="picked = i.id">{{ i.label }}</button>
     </div>
+    <form class="es-find" @submit.prevent="submit">
+      <input v-model="query" aria-label="Buscar ou adicionar música" placeholder="Buscar ou adicionar música" maxlength="120" enterkeyhint="done" />
+      <template v-if="isNew">
+        <input v-model="link" aria-label="Link da música" placeholder="Link (opcional)" type="url" />
+        <button type="submit" class="es-add">Adicionar “{{ query.trim() }}”</button>
+      </template>
+    </form>
     <!-- área de altura fixa: trocar de instrumento faz um fade, sem o diálogo mudar de tamanho -->
     <div class="es-list">
     <Transition name="es-fade" mode="out-in">
     <ul :key="instrument">
-      <li v-for="c in songs" :key="c.id">
+      <li v-for="c in shown" :key="c.id">
         <label><input type="checkbox" :checked="isLinked(c, event)" @change="toggle(c.id)" />{{ c.name }}<small v-if="c.archived">arquivada</small></label>
         <button v-if="!c.archived" type="button" class="es-open" :aria-label="`Abrir ${c.name}`" @click="openSong(c.id)">Abrir</button>
       </li>
       <li v-if="!songs.length" class="es-empty">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
         <strong>Nenhuma música de {{ label }} ainda</strong>
-        <span>Escreva o nome abaixo e toque em Adicionar.</span>
+        <span>Escreva o nome no campo acima e toque em Adicionar.</span>
       </li>
+      <li v-else-if="!shown.length" class="es-miss">Nenhuma música com esse nome.</li>
     </ul>
     </Transition>
     </div>
-    <form @submit.prevent="add">
-      <input v-model="name" aria-label="Nova música" placeholder="Nova música" maxlength="120" />
-      <input v-model="link" aria-label="Link da música" placeholder="Link (opcional)" type="url" />
-      <button type="submit" :disabled="!name.trim()">Adicionar</button>
-    </form>
     <p class="es-hint">Elas ficam na etapa Repertório, onde dá para arquivar.</p>
     </template>
   </section>
@@ -119,8 +133,11 @@ li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(
 label { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; cursor: pointer; }
 label input { flex: none; width: 18px; height: 18px; accent-color: var(--text-strong); }
 small { color: var(--text-muted); }
-form { display: flex; flex-wrap: wrap; gap: 8px; }
-form input { flex: 1 1 160px; min-width: 0; min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.es-find { display: flex; flex-wrap: wrap; gap: 8px; }
+.es-find input { flex: 1 1 160px; min-width: 0; min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; }
+.es-add { flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface-2); border-color: var(--text-muted); }
+.es-miss { min-height: 44px; color: var(--text-muted); font-size: var(--fs-label); border: 0; }
 .es-hint { margin: 0; color: var(--text-muted); font-size: var(--fs-caption); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

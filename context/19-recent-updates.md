@@ -2,6 +2,9 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.11.0 — Busca e inclusão rápida de músicas (2026-12-12)
+- `EventSongs`: campo único no topo (busca sem acento; Enter marca a existente ou cria) e "Abrir repertório" (Foco na etapa).
+
 ## v5.10.1 — Detalhe do evento com tamanho fixo (2026-12-12)
 - `.ed:has(.es)` com altura fixa; a lista de músicas ocupa o resto e troca com fade.
 

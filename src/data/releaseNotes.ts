@@ -38,6 +38,13 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.11.0',
+    date: '2026-12-12',
+    items: [
+      { kind: 'feat', text: 'No detalhe do horário, um campo só busca ou adiciona músicas (é digitar e apertar Enter), e "Abrir repertório" leva à lista completa.' },
+    ],
+  },
+  {
     version: '5.10.1',
     date: '2026-12-12',
     items: [

@@ -21,8 +21,8 @@ test.describe('músicas do evento', () => {
     await open()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('button', { name: 'Violão', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await dialog.getByLabel('Nova música').fill('Asa Branca')
-    await dialog.getByRole('button', { name: 'Adicionar' }).click()
+    await dialog.getByLabel('Buscar ou adicionar música').fill('Asa Branca')
+    await dialog.getByRole('button', { name: 'Adicionar “Asa Branca”' }).click()
     await expect(dialog.getByRole('checkbox', { name: 'Asa Branca' })).toBeChecked()
 
     await dialog.getByRole('button', { name: 'Fechar' }).click()
@@ -56,5 +56,27 @@ test.describe('músicas do evento', () => {
     await expect(dialog.getByRole('status')).toHaveText('Nenhuma música marcada para esta aula.')
     await dialog.getByRole('checkbox', { name: 'Música do dia' }).check()
     await expect(dialog.getByRole('status')).toHaveText('1 música nesta aula.')
+  })
+
+  test('busca filtra sem acento, Enter não duplica e há atalho para o repertório todo', async ({ page }) => {
+    await page.goto('/agenda')
+    await page.getByRole('button', { name: 'Curso de Violão' }).last().click()
+    const dialog = page.getByRole('dialog')
+    const field = dialog.getByLabel('Buscar ou adicionar música')
+    await field.fill('musica do')
+    await expect(dialog.getByRole('checkbox')).toHaveCount(1)
+    await field.fill('musica do dia')
+    await expect(dialog.getByRole('button', { name: /^Adicionar/ })).toHaveCount(0)
+    await field.press('Enter')
+    await expect(dialog.getByRole('checkbox', { name: 'Música do dia' })).toBeChecked()
+
+    await field.fill('Wave')
+    await field.press('Enter')
+    await expect(field).toHaveValue('')
+    await expect(dialog.getByRole('checkbox', { name: 'Wave' })).toBeChecked()
+
+    await dialog.getByRole('button', { name: 'Abrir repertório' }).click()
+    await expect(page).toHaveURL(/\/foco/)
+    await expect(page.getByText('Wave').first()).toBeVisible()
   })
 })
