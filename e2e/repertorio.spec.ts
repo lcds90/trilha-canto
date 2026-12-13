@@ -33,4 +33,28 @@ test.describe('músicas do evento', () => {
     await expect(page).toHaveURL(/\/foco/)
     await expect(page.getByText('Asa Branca').first()).toBeVisible()
   })
+
+  for (const [name, width, height] of [['desktop', 1280, 800], ['celular', 390, 844]] as const) {
+    test(`o detalhe não muda de tamanho ao trocar de instrumento (${name})`, async ({ page }) => {
+      await page.setViewportSize({ width, height })
+      await page.goto('/agenda')
+      await page.getByRole('button', { name: 'Curso de Violão' }).last().click()
+      const dialog = page.getByRole('dialog')
+      // offsetHeight ignora a animação de entrada (transform)
+      const size = () => dialog.evaluate((el: HTMLElement) => el.offsetHeight)
+      const before = await size()
+      await dialog.getByRole('button', { name: 'Canto', exact: true }).click()
+      await expect(dialog.getByText('Interpretação e dinâmicas')).toBeVisible()
+      expect(await size()).toBe(before)
+    })
+  }
+
+  test('avisa quando nada está marcado e quando a lista está vazia', async ({ page }) => {
+    await page.goto('/agenda')
+    await page.getByRole('button', { name: 'Curso de Violão' }).last().click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('status')).toHaveText('Nenhuma música marcada para esta aula.')
+    await dialog.getByRole('checkbox', { name: 'Música do dia' }).check()
+    await expect(dialog.getByRole('status')).toHaveText('1 música nesta aula.')
+  })
 })

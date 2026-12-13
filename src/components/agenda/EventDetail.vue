@@ -90,8 +90,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 </template>
 
 <style scoped>
-.ed-back { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; background: rgb(4 5 14 / 0.6); }
+.ed-back { animation: ed-fade .22s ease-out; position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; background: rgb(4 5 14 / 0.6); }
 .ed { width: min(420px, 100%); max-height: 85dvh; overflow: auto; padding: 22px; border-radius: 18px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: ed-in .22s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes ed-fade { from { opacity: 0; } }
 @keyframes ed-in { from { opacity: 0; transform: translateY(16px); } }
 header { display: flex; align-items: baseline; gap: 10px; }
 .ed-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; }
@@ -111,16 +112,20 @@ dd.ok { color: var(--ok-ink); }
 .ed-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Desktop: informações à esquerda, músicas à direita */
 @media (min-width: 769px) {
-  .ed:has(.es) { width: min(860px, 100%); }
+  .ed:has(.es) { width: min(860px, 100%); height: min(620px, 90dvh); max-height: none; display: flex; flex-direction: column; }
+  .ed:has(.es) .ed-cols { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .ed-info { min-height: 0; overflow-y: auto; }
+  .ed-cols :deep(.es) { min-height: 0; overflow-y: auto; }
   .ed-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; }
   .ed:has(.es) .ed-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
   .ed-cols :deep(.es) { margin-top: 14px; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var(--line-2); }
-  .ed-cols :deep(.es ul) { max-height: min(360px, 45dvh); }
+  .ed-cols :deep(.es-list) { height: auto; flex: 1; min-height: 140px; }
 }
 @media (max-width: 768px) {
   .ed-back { place-items: end stretch; padding: 0; }
+  .ed:has(.es) { height: 85dvh; }
   .ed { width: 100%; border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
   .ed-btn { flex: 1 1 auto; }
 }
-@media (prefers-reduced-motion: reduce) { .ed { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ed-back, .ed { animation: none; } }
 </style>

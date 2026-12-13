@@ -32,6 +32,14 @@ const trail = computed(() => (instrument.value ? trailOf(instrument.value) : nul
 const stage = computed(() => (trail.value ? repertoireStage(trail.value) : null))
 const songs = computed(() => (stage.value ? songsFor(stage.value, props.event) : []))
 
+const marked = computed(() => songs.value.filter((c) => isLinked(c, props.event)).length)
+const summary = computed(() => {
+  if (!songs.value.length) return ''
+  const n = marked.value
+  return n ? `${n} ${n === 1 ? 'música' : 'músicas'} nesta aula.` : 'Nenhuma música marcada para esta aula.'
+})
+const label = computed(() => INSTRUMENTS.find((i) => i.id === instrument.value)?.label ?? '')
+
 const name = ref('')
 const link = ref('')
 function add() {
@@ -56,23 +64,38 @@ async function openSong(cardId: string) {
 </script>
 
 <template>
-  <section v-if="instrument" class="es" aria-labelledby="es-t">
+  <section class="es" aria-labelledby="es-t">
     <h4 id="es-t">Músicas</h4>
+    <!-- sem trilha com a etapa Repertório não há onde guardar -->
+    <p v-if="!instrument" class="es-none">Para escolher músicas, adicione uma trilha de Canto ou Violão em <RouterLink to="/planos" @click="emit('leave')">Planos</RouterLink>.</p>
+    <template v-else>
+    <p v-if="summary" class="es-sum" role="status">{{ summary }}</p>
     <div v-if="options.length > 1" class="es-inst" role="group" aria-label="Instrumento">
       <button v-for="i in options" :key="i.id" type="button" :class="{ on: instrument === i.id }" :aria-pressed="instrument === i.id" @click="picked = i.id">{{ i.label }}</button>
     </div>
-    <ul v-if="songs.length">
+    <!-- área de altura fixa: trocar de instrumento faz um fade, sem o diálogo mudar de tamanho -->
+    <div class="es-list">
+    <Transition name="es-fade" mode="out-in">
+    <ul :key="instrument">
       <li v-for="c in songs" :key="c.id">
         <label><input type="checkbox" :checked="isLinked(c, event)" @change="toggle(c.id)" />{{ c.name }}<small v-if="c.archived">arquivada</small></label>
         <button v-if="!c.archived" type="button" class="es-open" :aria-label="`Abrir ${c.name}`" @click="openSong(c.id)">Abrir</button>
       </li>
+      <li v-if="!songs.length" class="es-empty">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
+        <strong>Nenhuma música de {{ label }} ainda</strong>
+        <span>Escreva o nome abaixo e toque em Adicionar.</span>
+      </li>
     </ul>
+    </Transition>
+    </div>
     <form @submit.prevent="add">
       <input v-model="name" aria-label="Nova música" placeholder="Nova música" maxlength="120" />
       <input v-model="link" aria-label="Link da música" placeholder="Link (opcional)" type="url" />
       <button type="submit" :disabled="!name.trim()">Adicionar</button>
     </form>
     <p class="es-hint">Elas ficam na etapa Repertório, onde dá para arquivar.</p>
+    </template>
   </section>
 </template>
 
@@ -83,7 +106,15 @@ h4 { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); fon
 button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer; }
 .es-inst button.on { background: var(--surface-2); border-color: var(--text-muted); color: var(--text-strong); }
 button:disabled { opacity: .5; cursor: not-allowed; }
-ul { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow-y: auto; }
+.es-list { height: 220px; min-height: 0; }
+ul { list-style: none; margin: 0; padding: 0; height: 100%; overflow-y: auto; }
+.es-empty { height: 100%; flex-direction: column; justify-content: center; gap: 6px; text-align: center; border: 0; color: var(--text-muted); font-size: var(--fs-label); }
+.es-empty strong { color: var(--text); font-size: var(--fs-body); }
+.es-sum, .es-none { margin: 0; color: var(--text-muted); font-size: var(--fs-label); }
+.es-none a { color: var(--text-strong); }
+.es-fade-enter-active, .es-fade-leave-active { transition: opacity .16s ease-out; }
+.es-fade-enter-from, .es-fade-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .es-fade-enter-active, .es-fade-leave-active { transition: none; } }
 li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
 label { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; cursor: pointer; }
 label input { flex: none; width: 18px; height: 18px; accent-color: var(--text-strong); }

@@ -38,6 +38,14 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '5.10.1',
+    date: '2026-12-12',
+    items: [
+      { kind: 'fix', text: 'O detalhe do horário mantém o mesmo tamanho ao trocar de instrumento, com uma transição suave na lista.' },
+      { kind: 'fix', text: 'A seção Músicas avisa quando a lista está vazia ou quando nada foi marcado para a aula.' },
+    ],
+  },
+  {
     version: '5.10.0',
     date: '2026-12-12',
     items: [

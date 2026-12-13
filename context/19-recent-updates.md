@@ -2,6 +2,9 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## v5.10.1 — Detalhe do evento com tamanho fixo (2026-12-12)
+- `.ed:has(.es)` com altura fixa; a lista de músicas ocupa o resto e troca com fade.
+
 ## v5.10.0 — Músicas nos eventos da Agenda (2026-12-12)
 - Etapa `pratica` do canto renomeada para "Repertório" (templates e `normalizeNodes`).
 - `lib/repertoire.ts` + `components/agenda/EventSongs.vue`: cards da etapa vinculados ao evento por `Exercise.events` (sem coleção nova).
