@@ -83,12 +83,13 @@ test.describe('músicas do evento', () => {
   test('Repetir toca a música de novo ao terminar e fica salvo no card', async ({ page }) => {
     // player do YouTube falso: registra os comandos e deixa o teste disparar o fim
     await page.addInitScript(() => {
-      const w = window as any
+      type State = { events: { onStateChange(e: { data: number }): void; onReady(e: object): void } }
+      const w = window as unknown as { __yt: string[]; __end(): void; YT: object }
       w.__yt = []
       w.YT = {
         PlayerState: { ENDED: 0, PLAYING: 1, PAUSED: 2 },
         Player: class {
-          constructor(_el: unknown, o: any) {
+          constructor(_el: unknown, o: State) {
             w.__end = () => o.events.onStateChange({ data: 0 })
             setTimeout(() => o.events.onReady({}))
           }
@@ -113,8 +114,8 @@ test.describe('músicas do evento', () => {
     const loop = page.getByRole('button', { name: 'Repetir música' })
     await loop.click()
     await expect(loop).toHaveAttribute('aria-pressed', 'true')
-    await page.evaluate(() => { (window as any).__yt.length = 0; (window as any).__end() })
-    await expect.poll(() => page.evaluate(() => (window as any).__yt.join())).toContain('seek:0,play')
+    await page.evaluate(() => { const w = window as unknown as { __yt: string[]; __end(): void }; w.__yt.length = 0; w.__end() })
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __yt: string[] }).__yt.join())).toContain('seek:0,play')
     await page.waitForTimeout(2000) // o auto-avanço esperaria 1,5 s
     await expect(page.getByRole('button', { name: 'Repetir música' })).toHaveAttribute('aria-pressed', 'true')
   })
