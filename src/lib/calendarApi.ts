@@ -328,6 +328,7 @@ export function createCalendarApi(getToken: () => Promise<string>, fetchFn: type
         end,
         rrule: rrule ?? undefined,
         extra: ev.extra,
+        description: patch.description ?? ev.description,
       }),
     )
   }

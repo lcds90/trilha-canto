@@ -9,6 +9,7 @@ import { cloneTrail, createDefaultTrail, migrateLegacy, fromCloudItem, fromCloud
 import { normalizeNodes } from '@/lib/nodeMigrations'
 import { takePendingTrail } from '@/lib/pendingTrail'
 import { useDebouncedSave } from '@/composables/useDebouncedSave'
+import { takeLinkedTrail } from '@/lib/trailLink'
 
 export const TRAILS_KEY = 'trilha-musical-trails:v1'
 export const ITEMS_KEY = 'trilha-musical-items:v1'
@@ -306,6 +307,15 @@ export const useTrailsStore = defineStore('trails', () => {
     activate(t.id)
   }
 
+  /** Trilha do link da agenda: reexibe se oculta e ativa. `false` se ela não existe aqui. */
+  function applyLinkedTrail(id: string): boolean {
+    const t = trails.value.find(x => x.id === id)
+    if (!t) return false
+    if (t.hidden) hide(t.id, false)
+    activate(t.id)
+    return true
+  }
+
   /**
    * Lê a subcoleção `users/{uid}/trails`. Vazia → migra `users/{uid}.routine` (ou a trilha
    * de canto local) com ids determinísticos, então é idempotente entre aparelhos.
@@ -377,6 +387,9 @@ export const useTrailsStore = defineStore('trails', () => {
       if (data.activeInstrument) activeInstrument.value = data.activeInstrument
       if (data.lastTrailByInstrument) lastTrailByInstrument.value = data.lastTrailByInstrument
       applyPendingTrail()
+      // Depois das preferências da nuvem, senão elas trocariam o instrumento do link
+      const linked = takeLinkedTrail()
+      if (linked) applyLinkedTrail(linked)
       localStorage.setItem(ACTIVE_KEY, JSON.stringify({
         activeInstrument: activeInstrument.value, lastTrailByInstrument: lastTrailByInstrument.value,
       }))
@@ -397,7 +410,7 @@ export const useTrailsStore = defineStore('trails', () => {
   } else migrateLocal()
 
   return {
-    trails, activeInstrument, lastTrailByInstrument,
+    trails, activeInstrument, lastTrailByInstrument, applyLinkedTrail,
     activeTrail, visibleByInstrument, trailsPageRequest, openTrailsPage,
     setInstrument, activate, add, rename, duplicate, hide, remove, restore, updateNodes,
     resetAllCompletion, syncFromCloud, migrateLocal,

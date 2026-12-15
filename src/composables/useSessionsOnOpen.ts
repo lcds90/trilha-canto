@@ -37,7 +37,11 @@ export function useSessionsOnOpen(): void {
       // A fila vai antes: um treino ainda não enviado não pode virar "Perdido"
       sessionsStore.flush()
         .then(() => sessionsStore.backfillMissed())
-        .then((n) => { if (n !== null) backfilledUid = uid })
+        .then(async (n) => {
+          if (n === null) return
+          backfilledUid = uid
+          if (await sessionsStore.queueMissingLinks()) await sessionsStore.flush()
+        })
         .catch((e) => console.error('Falha ao registrar sessões perdidas', e))
         .finally(() => { running = false })
     },

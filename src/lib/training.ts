@@ -61,6 +61,8 @@ export function appBlock(input: { trailName: string; link: string; training?: Tr
   return [...lines, CLOSE].join('\n')
 }
 
+export const hasAppBlock = (description?: string): boolean => BLOCK.test(description ?? '')
+
 /** Troca (ou acrescenta, ou remove com `null`) só o trecho do app; o resto é do usuário. */
 export function withAppBlock(description: string | undefined, block: string | null): string {
   const current = description ?? ''

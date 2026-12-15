@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { resolveInitialRoute } from '@/lib/initialRoute'
 import { useCalendarStore } from '@/stores/calendar'
 import { useAppPrefs } from '@/composables/useAppPrefs'
+import { useStartScreen } from '@/composables/useStartScreen'
+import { setLinkedTrail } from '@/lib/trailLink'
 
 // App.vue escolhe a tela por route.name; estas rotas só precisam existir
 const Screen = { render: () => null }
@@ -13,11 +15,20 @@ const router = createRouter({
     // Pinia já está instalado quando a navegação inicial roda (ver main.ts).
     {
       path: '/',
-      redirect: () => resolveInitialRoute({
-        now: new Date(),
-        trailEvents: useCalendarStore().trailEvents,
-        focusOnOpen: useAppPrefs().focusOnOpen.value,
-      }),
+      redirect: (to) => {
+        // Link do evento da agenda: abre o Foco direto na trilha, sem a tela de escolha
+        const trail = to.query.trilha
+        if (typeof trail === 'string' && trail) {
+          setLinkedTrail(trail)
+          useStartScreen().markStarted()
+          return { path: '/foco', query: {} }
+        }
+        return resolveInitialRoute({
+          now: new Date(),
+          trailEvents: useCalendarStore().trailEvents,
+          focusOnOpen: useAppPrefs().focusOnOpen.value,
+        })
+      },
     },
     { path: '/agenda', name: 'agenda', component: Screen },
     { path: '/foco', name: 'foco', component: Screen },

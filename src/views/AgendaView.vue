@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { linkBlock } from '@/lib/trailLink'
 import { eventIdOf } from '@/lib/training'
 import { computed, onBeforeUnmount, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -223,19 +224,23 @@ function linkSongs(trailId: string, ev: AgendaEvent, { ids, names }: Picks) {
   trails.updateNodes(trail.id, names.reduce((nodes, name) => addSong(nodes, stage.id, { name }, ev), marked))
 }
 
+/** Descrição com o link que abre o app na trilha do horário. */
+const linkFor = (trailId: string, current?: string) =>
+  linkBlock(trails.trails.find((t) => t.id === trailId)?.name ?? 'Treino', trailId, current)
+
 async function onSubmit(v: { trailId: string; title: string; start: Date; end: Date; rrule?: string; songs: Picks }) {
   const ev = form.value?.event
   if (!ev) {
-    if (await guarded(async () => { const ev = await calendar.createSlot({ trailId: v.trailId, title: v.title, start: v.start, end: v.end, rrule: v.rrule }); linkSongs(v.trailId, ev, v.songs) })) form.value = null
+    if (await guarded(async () => { const ev = await calendar.createSlot({ trailId: v.trailId, title: v.title, start: v.start, end: v.end, rrule: v.rrule, description: linkFor(v.trailId) }); linkSongs(v.trailId, ev, v.songs) })) form.value = null
     return
   }
   const timeChanged = v.start.getTime() !== ev.start.getTime() || v.end.getTime() !== ev.end.getTime()
   const trailChanged = v.trailId !== ev.trailId
   if (!timeChanged && !trailChanged) { form.value = null; return }
   withScope(ev, async (scope) => {
-    const patch: { start?: Date; end?: Date; trailId?: string; title?: string } = {}
+    const patch: { start?: Date; end?: Date; trailId?: string; title?: string; description?: string } = {}
     if (timeChanged) { patch.start = v.start; patch.end = v.end }
-    if (trailChanged) { patch.trailId = v.trailId; patch.title = v.title }
+    if (trailChanged) { patch.trailId = v.trailId; patch.title = v.title; patch.description = linkFor(v.trailId, ev.description) }
     const ok = await guarded(() => calendar.editSlot(ev, patch, scope))
     if (ok) form.value = null
   })

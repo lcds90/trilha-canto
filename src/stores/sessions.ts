@@ -12,12 +12,14 @@ import { useStreakStore } from './streak'
 import { dropOutbox, pushOutbox, readOutbox } from '@/lib/outbox'
 import { appUrl, trailLink } from '@/lib/trailLink'
 import { flushOutbox, type TrainingCalendar } from '@/lib/trainingSync'
-import { addCard, eventIdOf, MIN_TRAINING_MS, removeCard, undoCard, validateTimes } from '@/lib/training'
+import { addCard, eventIdOf, hasAppBlock, MIN_TRAINING_MS, removeCard, undoCard, validateTimes } from '@/lib/training'
 
 export const ACTIVE_KEY = 'trilha-musical-active-session:v2'
 const LEGACY_ACTIVE_KEY = 'trilha-musical-active-session:v1'
 /** Marcados fora de um treino e trilhas em que a pessoa disse "Agora não", só do dia. */
 export const MARKS_KEY = 'trilha-musical-marks:v1'
+const LINKS_KEY = 'trilha-musical-links:v1'
+const LINK_DAYS = 90
 export const LAST_OPEN_KEY = 'trilha-musical-last-open:v1'
 const JOURNAL_PAGE = 50
 const BACKFILL_DAYS = 90
@@ -528,6 +530,25 @@ export const useSessionsStore = defineStore('sessions', () => {
     return written
   }
 
+  /** Uma vez por conta: os horários futuros ganham o link da trilha. `null` = não deu para ler. */
+  async function queueMissingLinks(): Promise<number | null> {
+    const f = await getFs()
+    if (!f) return null
+    const key = `${LINKS_KEY}:${f.uid}`
+    if (localStorage.getItem(key)) return 0
+    const now = new Date()
+    const events = await useCalendarStore().listTrailEventsBetween(now, new Date(now.getTime() + LINK_DAYS * DAY_MS))
+    if (events === null) return null
+    // Série: um pedido só, no evento-mestre
+    const missing = new Map<string, string>()
+    for (const e of events) {
+      if (e.editable && !e.extra && e.trailId && !hasAppBlock(e.description)) missing.set(e.recurringEventId ?? e.id, e.trailId)
+    }
+    for (const [eventId, trailId] of missing) pushOutbox(f.uid, { op: 'link', eventId, trailId })
+    localStorage.setItem(key, '1')
+    return missing.size
+  }
+
   function entryFrom(id: string, input: { sessionId: string | null; text: string; mood: number | null }, s: SessionRecord | null, prev: JournalEntry | null, nowMs: number): JournalEntry {
     return {
       id,
@@ -639,5 +660,5 @@ export const useSessionsStore = defineStore('sessions', () => {
     return [...stored, ...queued]
   }
 
-  return { active, pendingJournal, prompt, revision, pendingCards, logCard, undoLog, unlog, declinePrompt, start, switchTo, finish, todaySeconds, refreshDay, registerTraining, editTraining, deleteTraining, flush, resetForLogout, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
+  return { active, pendingJournal, prompt, revision, pendingCards, logCard, undoLog, unlog, declinePrompt, start, switchTo, finish, queueMissingLinks, todaySeconds, refreshDay, registerTraining, editTraining, deleteTraining, flush, resetForLogout, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
 })

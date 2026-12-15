@@ -1,6 +1,6 @@
 import { CalendarApiError, type SlotInput } from '@/lib/calendarApi'
 import { dropOutbox, pushOutbox, readOutbox, type OutboxItem } from '@/lib/outbox'
-import { appBlock, eventIdOf, pickSlot, withAppBlock } from '@/lib/training'
+import { appBlock, eventIdOf, hasAppBlock, pickSlot, withAppBlock } from '@/lib/training'
 import type { AgendaEvent, SessionRecord } from '@/types'
 
 /** Esvazia a fila: primeiro grava no Firestore, depois leva para o Google Agenda. */
@@ -72,6 +72,11 @@ async function handle(deps: SyncDeps, item: OutboxItem): Promise<void> {
   } else if (item.op === 'remove') {
     const ev = await cal.get(item.eventId)
     if (ev) await cal.remove(ev)
+  } else {
+    const ev = await cal.get(item.eventId)
+    if (!ev || hasAppBlock(ev.description)) return
+    const block = appBlock({ trailName: deps.trailName(item.trailId), link: deps.linkFor(item.trailId) })
+    await cal.patch(ev, { description: withAppBlock(ev.description, block) })
   }
 }
 

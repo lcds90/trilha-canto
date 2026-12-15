@@ -178,4 +178,25 @@ describe('envio do treino', () => {
     expect(await googleEvents()).toHaveLength(0)
     expect(stored(r.id)).toBeUndefined()
   })
+
+  it('coloca o link uma vez nos horários futuros: série no mestre, evento com bloco intacto', async () => {
+    const day = (d: number, h: number) => new Date(2026, 11, d, h, 0)
+    const serie = (d: number): AgendaEvent => ({ ...slot(`m_${d}`, 19, 0), start: day(d, 19), end: day(d, 20), recurringEventId: 'm' })
+    const master: AgendaEvent = { ...slot('m', 19, 0), start: day(7, 19), end: day(7, 20), description: 'Série' }
+    const linked = { ...slot('s2', 20, 0, '— Trilha Musical —\nAbrir Piano Essencial: https://antigo/\n— fim —'), start: day(15, 20), end: day(15, 21) }
+    const { sessions } = setup([master, serie(15), serie(17), linked])
+    const patch = vi.spyOn(deps.api, 'updateSlot')
+    expect(await sessions.queueMissingLinks()).toBe(1)
+    await sessions.flush()
+    expect(patch).toHaveBeenCalledTimes(1)
+    expect(patch.mock.calls[0]![1].id).toBe('m')
+    expect(patch.mock.calls[0]![2].description).toContain('Série\n\n— Trilha Musical —\nAbrir Piano Essencial: ')
+    expect(await sessions.queueMissingLinks()).toBe(0)
+  })
+
+  it('sem acesso ao Google não marca os links como colocados', async () => {
+    const { sessions } = setup([], 'needsReconnect')
+    expect(await sessions.queueMissingLinks()).toBeNull()
+    expect(localStorage.getItem('trilha-musical-links:v1:u1')).toBeNull()
+  })
 })

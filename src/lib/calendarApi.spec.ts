@@ -130,6 +130,16 @@ describe('calendarApi', () => {
     expect(writes[1]!.body.start.dateTime).toBe('2026-12-16T12:00:00.000Z')
   })
 
+  it('updateSlot following leva a descrição para a série nova', async () => {
+    const f = fake([{ id: 'm', recurrence: ['RRULE:FREQ=WEEKLY;BYDAY=MO,WE'] }, {}, { id: 'n' }])
+    const ev: AgendaEvent = {
+      id: 'm_20261216T100000Z', calendarId: 'c', title: 'Canto', start: new Date('2026-12-16T10:00:00Z'), description: 'Levar metrônomo',
+      end: new Date('2026-12-16T11:00:00Z'), color: '#fff', trailId: 't', extra: false, recurringEventId: 'm', editable: true,
+    }
+    await api(f.fn).updateSlot('c', ev, { title: 'Novo' }, 'following')
+    expect(f.calls.filter((c) => c.method === 'POST')[0]!.body.description).toBe('Levar metrônomo')
+  })
+
   it('401 vira CalendarAuthError; rede vira CalendarOfflineError; 500 vira CalendarApiError', async () => {
     await expect(
       api(fake([new Response('', { status: 401 })]).fn).listCalendars(),

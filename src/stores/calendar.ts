@@ -384,14 +384,6 @@ export const useCalendarStore = defineStore('calendar', () => {
     )
   }
 
-  async function retrailSlot(ev: AgendaEvent, trailId: string | null, scope: SlotScope): Promise<void> {
-    await mutate(
-      (l) => l.map((e) => (e.id === ev.id && e.calendarId === ev.calendarId ? { ...e, trailId } : e)),
-      () => getDeps().api.updateSlot(ev.calendarId, ev, { trailId }, scope),
-      ev.calendarId,
-    )
-  }
-
   /** Edição única (trilha e/ou horário e/ou título): um só `updateSlot`, sem duplicar a série. */
   async function editSlot(
     ev: AgendaEvent,
@@ -475,7 +467,7 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   return {
     tokenState, calendars, visibleIds, trailCalendarId, events, offline, loading, window,
-    connect, reconnect, loadWindow, loadRange, setVisible, editSlot, createSlot, moveSlot, retrailSlot, deleteSlot,
+    connect, reconnect, loadWindow, loadRange, setVisible, editSlot, createSlot, moveSlot, deleteSlot,
     trailEvents, listTrailEventsBetween, getTrailEvent, patchTrailEvent, createTrailEvent, removeTrailEvent, syncPrefsFromCloud, disconnect, resetForLogout,
   }
 })

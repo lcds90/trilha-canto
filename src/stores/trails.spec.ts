@@ -69,6 +69,32 @@ describe('trails store', () => {
     expect(trailWrites()).toHaveLength(0)
   })
 
+  it('applyLinkedTrail seleciona instrumento e trilha, reexibe a oculta; id desconhecido não muda nada', async () => {
+    const store = await setup()
+    store.hide('violao-essencial', true)
+    expect(store.applyLinkedTrail('violao-essencial')).toBe(true)
+    expect(store.activeTrail!.id).toBe('violao-essencial')
+    expect(store.activeInstrument).toBe('violao')
+    expect(store.activeTrail!.hidden).toBe(false)
+    expect(store.applyLinkedTrail('nao-existe')).toBe(false)
+    expect(store.activeTrail!.id).toBe('violao-essencial')
+  })
+
+  it('a trilha do link vence o instrumento que veio da nuvem, uma vez só', async () => {
+    vi.useFakeTimers()
+    const firebase = await import('@/lib/firebase')
+    const fs = await import('firebase/firestore')
+    const { setLinkedTrail, peekLinkedTrail } = await import('@/lib/trailLink')
+    ;(firebase.auth as { currentUser: unknown }).currentUser = { uid: 'u' }
+    vi.mocked(fs.getDoc).mockResolvedValue({ exists: () => true, data: () => ({ activeInstrument: 'canto', lastTrailByInstrument: { canto: 'canto-essencial' } }) } as never)
+    vi.mocked(fs.getDocs).mockResolvedValue({ empty: true, docs: [] } as never)
+    const store = await setup()
+    setLinkedTrail('violao-essencial')
+    await store.syncFromCloud()
+    expect(store.activeTrail!.id).toBe('violao-essencial')
+    expect(peekLinkedTrail()).toBeNull()
+  })
+
   it('syncFromCloud preserva e sobe trilhas manuais locais ausentes da nuvem', async () => {
     const firebase = await import('@/lib/firebase')
     const fs = await import('firebase/firestore')

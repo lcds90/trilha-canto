@@ -7,7 +7,7 @@ const h = await vi.hoisted(async () => {
   return {
     auth: reactive({ user: null as null | { uid: string }, ready: false }),
     cal: reactive({ tokenState: 'needsReconnect' as string, trailCalendarId: 'trail' as string | null }),
-    ses: { backfillMissed: vi.fn(async (): Promise<number | null> => 0), flush: vi.fn(async () => {}), refreshDay: vi.fn(async (..._a: unknown[]) => {}) },
+    ses: { backfillMissed: vi.fn(async (): Promise<number | null> => 0), flush: vi.fn(async () => {}), refreshDay: vi.fn(async (..._a: unknown[]) => {}), queueMissingLinks: vi.fn(async (): Promise<number | null> => 0) },
   }
 })
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => h.auth }))
@@ -30,6 +30,7 @@ beforeEach(() => {
   h.ses.backfillMissed.mockReset().mockResolvedValue(0)
   h.ses.flush.mockReset().mockResolvedValue(undefined)
   h.ses.refreshDay.mockClear()
+  h.ses.queueMissingLinks.mockClear()
 })
 
 describe('useSessionsOnOpen', () => {
@@ -45,6 +46,15 @@ describe('useSessionsOnOpen', () => {
     h.cal.tokenState = 'connected'
     await flush()
     expect(h.ses.flush.mock.calls.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('com a agenda conectada coloca os links que faltam', async () => {
+    h.auth.user = { uid: 'u1' }
+    h.auth.ready = true
+    h.cal.tokenState = 'connected'
+    start()
+    await flush()
+    expect(h.ses.queueMissingLinks).toHaveBeenCalled()
   })
 
   it('backfill sem leitura (null) tenta de novo ao reconectar; com sucesso, não repete', async () => {
