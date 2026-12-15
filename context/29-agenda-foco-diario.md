@@ -62,6 +62,8 @@ Spec: `docs/superpowers/specs/2026-12-14-treino-iniciado-pelo-usuario-design.md`
 - **Google Agenda:** o evento passa ao horário real e a descrição ganha o trecho `— Trilha Musical — … — fim —` (link, horas, minutos, o que foi feito). Só esse trecho é reescrito; o texto da pessoa fica. Em série, só a instância.
 - **Link da trilha** (`lib/trailLink.ts`): `/?trilha=<id>` abre o Foco na trilha, com o instrumento. O router guarda a trilha em memória, `App.vue` e `trails.syncFromCloud` aplicam (`applyLinkedTrail`). O link entra em horário novo, troca de trilha, envio de treino e, uma vez por conta, nos horários futuros de 90 dias (`trilha-musical-links:v1:<uid>`; série no evento-mestre). Usa a origem atual (em dev, `localhost`).
 
+- **6.2.1:** encerrar com menos de 1 min devolve os cards aos pendentes e avisa; encerrar um treino esquecido pergunta a hora do fim; o cartão de perguntas fica no topo.
+
 ## Sessões, Diário e totais
 
 - `src/lib/schedule.ts`: `currentSlot`, `nextSlot`, `todayTimeline` (`done | missed | now | upcoming`), `weekWindow`.

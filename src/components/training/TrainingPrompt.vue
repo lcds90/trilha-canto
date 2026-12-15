@@ -20,6 +20,12 @@ const trailId = computed(() => sessions.prompt?.trailId)
 const marked = computed(() => (trailId.value ? sessions.pendingCards(trailId.value) : []))
 const showMarked = ref(false)
 
+const announce = computed(() => {
+  if (mode.value === 'forgotten') return `O treino de ${nameOf(sessions.active?.trailId)} ainda está aberto.`
+  if (mode.value === 'switch') return `Encerrar ${nameOf(sessions.active?.trailId)} e iniciar ${nameOf(trailId.value)}?`
+  return mode.value ? `Iniciar o treino de ${nameOf(trailId.value)}?` : ''
+})
+
 const error = ref('')
 const end = ref('')
 // Sugere a hora do último card marcado; sem nenhum, a pessoa informa
@@ -60,6 +66,8 @@ const onFinish = () => run(async () => {
 </script>
 
 <template>
+  <!-- A região viva fica sempre montada: é o que faz o leitor de tela anunciar a pergunta -->
+  <p class="sr-only" aria-live="polite">{{ announce }}</p>
   <Transition name="prompt">
     <section v-if="mode" class="tp" role="region" aria-label="Treino">
       <template v-if="mode === 'forgotten'">
@@ -95,7 +103,7 @@ const onFinish = () => run(async () => {
 
 <style scoped>
 .tp {
-  position: fixed; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 310;
+  position: fixed; right: 16px; top: calc(72px + env(safe-area-inset-top)); z-index: 310;
   width: min(400px, calc(100vw - 32px)); padding: 16px; border-radius: 16px; display: flex; flex-direction: column; gap: 12px;
   background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text);
 }
@@ -109,7 +117,9 @@ const onFinish = () => run(async () => {
 .btn:focus-visible, .time:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .err { margin: 0; color: var(--danger); font-size: var(--fs-label); }
 .prompt-enter-active, .prompt-leave-active { transition: opacity .2s ease-out, transform .25s cubic-bezier(.16, 1, .3, 1); }
-.prompt-enter-from, .prompt-leave-to { opacity: 0; transform: translateY(12px); }
-@media (max-width: 900px) { .tp { right: 12px; width: calc(100vw - 24px); bottom: calc(176px + env(safe-area-inset-bottom)); } }
+.prompt-enter-from, .prompt-leave-to { opacity: 0; transform: translateY(-12px); }
+/* No topo: embaixo ficam os botões de marcar, o Praticar e o metrônomo */
+@media (max-width: 900px) { .tp { right: 12px; width: calc(100vw - 24px); top: calc(8px + env(safe-area-inset-top)); } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .prompt-enter-active, .prompt-leave-active { transition: opacity .15s; } }
 </style>

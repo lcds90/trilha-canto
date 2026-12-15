@@ -43,8 +43,8 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked
         </div>
         <div class="sl-row sl-actions">
           <label class="sl-rep"><input type="checkbox" :checked="d.repertoire" @change="setRepertoire(i, checked($event))" />Repertório</label>
-          <button type="button" class="sl-btn" :disabled="i === 0" :aria-label="`Mover etapa ${i + 1} para cima`" @click="move(i, -1)">↑</button>
-          <button type="button" class="sl-btn" :disabled="i === modelValue.length - 1" :aria-label="`Mover etapa ${i + 1} para baixo`" @click="move(i, 1)">↓</button>
+          <button type="button" class="sl-btn" :disabled="i === 0" :aria-label="`Mover etapa ${i + 1} para cima`" @click="move(i, -1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg></button>
+          <button type="button" class="sl-btn" :disabled="i === modelValue.length - 1" :aria-label="`Mover etapa ${i + 1} para baixo`" @click="move(i, 1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg></button>
           <button type="button" class="sl-btn del" :disabled="modelValue.length === 1" :aria-label="`Excluir etapa ${i + 1}`" @click="remove(i)">Excluir</button>
         </div>
         <details v-if="library.length" class="sl-lib">
@@ -68,13 +68,14 @@ const checked = (e: Event) => (e.target as HTMLInputElement).checked
 .sl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .sl-n { width: 24px; text-align: center; color: var(--text-dim); font-weight: 700; }
 .sl-in { min-height: 40px; min-width: 0; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-0); color: var(--text-strong); font: inherit; }
-.sl-title { flex: 3 1 180px; }
-.sl-time { flex: 1 1 90px; }
-.sl-rep { display: inline-flex; align-items: center; gap: 6px; margin-right: auto; color: var(--text-soft); font-size: var(--fs-label); }
-.sl-btn { min-height: 36px; min-width: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); font: inherit; font-weight: 600; cursor: pointer; }
+.sl-title { flex: 3 1 220px; }
+.sl-time { flex: 1 1 130px; }
+.sl-rep { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; margin-right: auto; color: var(--text-soft); font-size: var(--fs-label); }
+.sl-btn svg { width: 18px; height: 18px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sl-btn { min-height: 40px; min-width: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); font: inherit; font-weight: 600; cursor: pointer; }
 .sl-btn:disabled { opacity: .4; cursor: not-allowed; }
 .sl-btn.del { border-color: var(--danger-line); color: var(--danger); }
-.sl-lib summary { cursor: pointer; color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
+.sl-lib summary { padding: 10px 0; cursor: pointer; color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .sl-lib ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; max-height: 180px; overflow: auto; color: var(--text-strong); font-size: var(--fs-body); }
 .sl-lib label { display: flex; align-items: center; gap: 8px; }
 .sl-lib small { color: var(--text-dim); }

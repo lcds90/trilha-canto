@@ -188,7 +188,7 @@ function saveCadence() {
 .practice { flex: 1; min-width: 160px; height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: var(--fs-lead); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .practice:hover { filter: brightness(1.06); }
 /* Card já concluído: verde em vez de amarelo, mesmo peso visual */
-.practice.again { background: var(--ok); color: var(--on-accent); }
+.practice.again { background: var(--ok-tint); color: var(--ok-ink); box-shadow: 0 0 0 1px var(--ok) inset; }
 .settings { flex-basis: 100%; }
 /* No mobile, Praticar vive na barra fixa inferior do StageView */
 @media (max-width: 900px) { .practice { display: none; } }

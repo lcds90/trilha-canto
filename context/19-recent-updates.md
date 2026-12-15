@@ -1,5 +1,12 @@
 # Histórico de Atualizações Recentes
 
+## 6.2.1 — Ajustes da revisão de design (2026-12-14)
+
+- Treino com menos de 1 min: os cards voltam aos pendentes e um aviso oferece "Continuar treinando". "Encerrar treino" com o treino esquecido (>= `FORGOTTEN_MS`) reabre a pergunta da hora (`useSessionTracker.askEnd`).
+- `TrainingPrompt` no topo, com região `aria-live`; um só CTA amarelo de iniciar. "Desfazer" do aviso passou a ser neutro e a mensagem aceita 2 linhas.
+- `FullPage` prende o foco, devolve-o ao fechar e aceita `beforeClose` (rascunho de etapas pede confirmação). `TrainingForm` não fecha no toque fora com mudanças e marca a etapa inteira.
+- Repetir exercício é "+1" (`RepeatGlyph.vue` removido); alvos de toque de 40px; seleção neutra em "Criar com IA".
+
 ## 6.2.0 — Treino iniciado pelo usuário (2026-12-14)
 
 - `minAppVersion` 6.2.0: versões antigas gravariam "Perdido" sobre um horário já treinado (não conhecem `eventId`).

@@ -195,17 +195,18 @@ const cardCount = computed(() => preview.value?.nodes.reduce((a, n) => a + n.exe
 .ta-n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--surface-0); border: 1px solid var(--line-strong); font-size: .8rem; }
 .ta-focus { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
 .ta-card { min-height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface-0); color: var(--text-soft); font: inherit; font-weight: 600; cursor: pointer; }
-.ta-card.on { border-color: var(--accent); color: var(--text-strong); box-shadow: 0 0 0 1px var(--accent) inset; }
+.ta-card.on { border-color: var(--text-muted); background: var(--surface-2); color: var(--text-strong); box-shadow: 0 0 0 1px var(--text-muted) inset; }
 .ta-text { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-0); color: var(--text-strong); font: inherit; resize: vertical; }
 .ta-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .ta-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ta-count { color: var(--text-muted); font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.chip { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); font: inherit; cursor: pointer; }
-.chip.on { background: var(--accent); border-color: var(--accent); color: #1a1500; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); font: inherit; cursor: pointer; }
+/* Escolha marcada é neutra: o amarelo fica para a ação */
+.chip.on { background: var(--surface-2); border-color: var(--text-muted); color: var(--text-strong); font-weight: 700; }
 .ta-seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 999px; overflow: hidden; width: fit-content; }
 .ta-seg button { min-height: 40px; padding: 0 16px; border: 0; background: transparent; color: var(--text-soft); font: inherit; font-weight: 600; cursor: pointer; }
-.ta-seg button.on { background: var(--accent); color: #1a1500; }
-.ta-gen { min-height: 48px; width: 100%; border-radius: 999px; border: 0; background: #8b5cf6; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.ta-seg button.on { background: var(--surface-2); color: var(--text-strong); font-weight: 700; }
+.ta-gen { min-height: 48px; width: 100%; border-radius: 999px; border: 0; background: #7c3aed; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .ta-gen:disabled, .btn-ghost:disabled { opacity: .5; cursor: not-allowed; }
 .ta-err { margin: 0; color: #f87171; }
 .ta-prev { display: grid; gap: 10px; padding: 18px; border-radius: 16px; border: 1px solid rgba(139, 92, 246, .45); background: rgba(139, 92, 246, .08); }

@@ -131,9 +131,9 @@ h4 { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); fon
 button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-size: var(--fs-label); font-weight: 600; cursor: pointer; }
 .es-inst button.on { background: var(--surface-2); border-color: var(--text-muted); color: var(--text-strong); }
 button:disabled { opacity: .5; cursor: not-allowed; }
-.es-list { height: 220px; min-height: 0; }
+.es-list { max-height: 220px; min-height: 0; overflow-y: auto; }
 ul { list-style: none; margin: 0; padding: 0; height: 100%; overflow-y: auto; }
-.es-empty { height: 100%; flex-direction: column; justify-content: center; gap: 6px; text-align: center; border: 0; color: var(--text-muted); font-size: var(--fs-label); }
+.es-empty { min-height: 140px; flex-direction: column; justify-content: center; gap: 6px; text-align: center; border: 0; color: var(--text-muted); font-size: var(--fs-label); }
 .es-empty strong { color: var(--text); font-size: var(--fs-body); }
 .es-sum, .es-none { margin: 0; color: var(--text-muted); font-size: var(--fs-label); }
 .es-none a { color: var(--text-strong); }

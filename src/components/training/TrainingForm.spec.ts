@@ -82,7 +82,12 @@ describe('TrainingForm', () => {
     button('Excluir treino').click()
     await settle()
     expect(h0.remove).not.toHaveBeenCalled()
+    button('Confirmar exclusão').click() // duplo toque: não exclui
+    await settle()
+    expect(h0.remove).not.toHaveBeenCalled()
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000)
     button('Confirmar exclusão').click()
+    later.mockRestore()
     await settle()
     expect(h0.remove).toHaveBeenCalledWith('r1')
     expect(closed).toHaveBeenCalled()

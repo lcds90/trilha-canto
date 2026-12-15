@@ -38,6 +38,19 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '6.2.1',
+    date: '2026-12-14',
+    items: [
+      { kind: 'fix', text: 'Encerrar um treino com menos de 1 minuto agora avisa, guarda o que você marcou e deixa continuar.' },
+      { kind: 'fix', text: 'Encerrar um treino esquecido aberto pergunta a que horas ele terminou.' },
+      { kind: 'fix', text: 'A pergunta "Iniciar o treino?" aparece no topo, sem cobrir os exercícios.' },
+      { kind: 'fix', text: 'Sair sem salvar as etapas ou o treino não descarta mais as mudanças sem querer.' },
+      { kind: 'fix', text: 'No registro de treino, dá para marcar uma etapa inteira de uma vez.' },
+      { kind: 'fix', text: 'Na Agenda, "Editar horário" continua disponível depois de registrar o treino.' },
+      { kind: 'fix', text: 'Botões maiores, avisos sem corte, "+1" para repetir um exercício e navegação por teclado corrigida nas telas cheias.' },
+    ],
+  },
+  {
     version: '6.2.0',
     date: '2026-12-14',
     items: [

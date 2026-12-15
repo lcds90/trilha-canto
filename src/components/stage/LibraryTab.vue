@@ -199,7 +199,7 @@ function add(v: { videoId: string; title: string; duration?: number }) {
 h2 svg { vertical-align: -3px; margin-right: 2px; color: var(--text-dim); }
 h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
 /* Chip de filtro como os da Rotina; tooltip ancorado à direita */
-.chip { position: relative; margin-left: auto; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
+.chip { position: relative; margin-left: auto; height: 40px; padding: 0 12px; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .chip.on { background: var(--accent-tint); border-color: var(--accent); color: var(--text-strong); }
 @media (hover: hover) and (pointer: fine) {
   .chip::after {
@@ -216,7 +216,7 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 .mine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); }
 .mine-txt { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-body); color: var(--text-strong); }
 .mine-txt small { font-size: var(--fs-caption); color: var(--text-dim); }
-.chip-btn { min-height: 36px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
+.chip-btn { min-height: 40px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .chip-btn.del { margin-left: auto; border-color: var(--danger-line); color: var(--danger); }
 .more { text-align: center; font-size: var(--fs-caption); color: var(--text-muted); }
 .toast { font-size: var(--fs-label); color: var(--ok); }

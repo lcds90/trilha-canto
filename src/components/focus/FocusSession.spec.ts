@@ -9,10 +9,11 @@ const h0 = await vi.hoisted(async () => {
     id: 'n1', calendarId: 'trail', title: 'Violão', start: at, end: new Date(at.getTime() + 3600_000),
     color: '#000', trailId: 'violao', extra: false, recurringEventId: null, editable: true,
   }
+  const askEnd = vi.fn()
   const state: { slot: unknown; active: unknown } = { slot: null, active: null }
   const trails = [{ id: 'piano', name: 'Piano Essencial' }, { id: 'violao', name: 'Violão Essencial' }]
   return {
-    next, state, trails, h, ref, defineComponent, start: vi.fn(), finish: vi.fn(async () => null), activate: vi.fn(),
+    next, state, trails, h, ref, askEnd, defineComponent, start: vi.fn(), finish: vi.fn(async () => null), activate: vi.fn(),
     stub: (name: string) => ({ default: defineComponent({ name, render: () => null }) }),
   }
 })
@@ -23,7 +24,7 @@ vi.mock('@/stores/calendar', () => ({ useCalendarStore: () => ({ loadWindow: asy
 vi.mock('@/stores/sessions', () => ({ useSessionsStore: () => ({ active: h0.state.active, start: h0.start, finish: h0.finish }) }))
 vi.mock('@/stores/trails', () => ({ useTrailsStore: () => ({ trails: h0.trails, activeTrail: h0.trails[0], activate: h0.activate }) }))
 vi.mock('@/composables/useSessionTracker', () => ({
-  useSessionTracker: () => ({ now: h0.ref(new Date(2026, 0, 1, 19, 52)), slot: h0.ref(h0.state.slot), next: h0.ref(h0.next) }),
+  useSessionTracker: () => ({ now: h0.ref(new Date(2026, 0, 1, 19, 52)), slot: h0.ref(h0.state.slot), next: h0.ref(h0.next), askEnd: h0.askEnd }),
 }))
 
 import FocusSession from './FocusSession.vue'
@@ -73,5 +74,14 @@ describe('FocusSession', () => {
     button(el, 'Encerrar treino')!.click()
     await settle()
     expect(el.querySelector('[role=alert]')?.textContent).toContain('Entre na sua conta para salvar o treino')
+  })
+
+  it('treino esquecido: "Encerrar treino" pergunta a hora em vez de gravar até agora', async () => {
+    state.active = { trailId: 'piano', realStart: new Date(2026, 0, 1, 15, 0).getTime() }
+    const el = mount()
+    button(el, 'Encerrar treino')!.click()
+    await settle()
+    expect(h0.askEnd).toHaveBeenCalled()
+    expect(h0.finish).not.toHaveBeenCalled()
   })
 })

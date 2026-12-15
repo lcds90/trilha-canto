@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useCardDone } from '@/composables/useCardDone'
-import RepeatGlyph from './RepeatGlyph.vue'
 import { computed, ref, toRef, watch } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
@@ -283,7 +282,7 @@ function onDrop(i: number) {
             :aria-label="c.completed ? `Repetir exercício ${c.name}` : `Marcar ${c.name} como feito`"
             :data-tip="c.completed ? 'Repetir exercício' : undefined"
             @click="toggleDone(c, $event)"
-          ><RepeatGlyph v-if="c.completed" /><template v-else>✓</template></button>
+          >{{ c.completed ? '+1' : '✓' }}</button>
         </div>
         <div v-if="editing" class="tools">
           <button type="button" class="tb" data-tip="Mover para cima" aria-label="Mover para cima" :disabled="i === 0" @click="move(i, i - 1)">
@@ -410,7 +409,7 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 .txt { min-width: 0; }
 .title { display: block; font-size: var(--fs-body); font-weight: 600; line-height: 1.3; }
 .broken { display: block; margin-top: 2px; font-size: var(--fs-caption); font-weight: 600; color: var(--danger); }
-.meta { display: block; font-size: var(--fs-caption); color: var(--text-dim); margin-top: 2px; }
+.meta { display: block; font-size: var(--fs-caption); color: var(--text-muted); margin-top: 2px; }
 .check {
   width: 44px; height: 44px; flex: none; border-radius: 999px; font-weight: 700; font-size: var(--fs-title); background: transparent; border: 2px solid var(--text-dim); color: var(--text-dim);
   transition: transform .15s;
@@ -420,7 +419,7 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--accent-line); }
 .tb {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  height: 36px; min-width: 40px; padding: 0 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600;
+  height: 40px; min-width: 40px; padding: 0 10px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600;
   transition: background .15s, border-color .15s, color .15s;
 }
 .tb svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -435,7 +434,7 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 }
 /* Desktop com mouse: só ícones, rótulo vira tooltip */
 @media (hover: hover) and (pointer: fine) and (min-width: 641px) {
-  .tb { width: 36px; min-width: 0; padding: 0; }
+  .tb { width: 40px; min-width: 0; padding: 0; }
   .tb.lbl { flex: none; }
   .tb.lbl span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .tb.del { margin-left: auto; }

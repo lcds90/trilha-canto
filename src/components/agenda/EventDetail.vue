@@ -96,8 +96,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
         </div>
         <div class="ed-actions">
           <button ref="closeBtn" type="button" class="ed-btn" @click="emit('close')">Fechar</button>
-          <button v-if="record" type="button" class="ed-btn" :class="{ primary: !live }" @click="emit('correct')">Corrigir treino</button>
-          <button v-else-if="editable" type="button" class="ed-btn" :class="{ primary: !live && !canRegister }" @click="emit('edit')">Editar horário</button>
+          <button v-if="record" type="button" class="ed-btn" @click="emit('correct')">Corrigir treino</button>
+          <button v-if="editable" type="button" class="ed-btn" :class="{ primary: !live && !canRegister && !record }" @click="emit('edit')">Editar horário</button>
           <button v-if="canRegister" type="button" class="ed-btn" :class="{ primary: !live }" @click="emit('register')">Registrar treino</button>
           <button v-if="live" type="button" class="ed-btn primary" @click="emit('start')">Iniciar treino</button>
         </div>
@@ -107,8 +107,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 </template>
 
 <style scoped>
-.ed-back { animation: ed-fade .22s ease-out; position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; background: rgb(4 5 14 / 0.6); }
-.ed { width: min(420px, 100%); max-height: 85dvh; overflow: auto; padding: 22px; border-radius: 18px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: ed-in .22s cubic-bezier(0.16, 1, 0.3, 1); }
+.ed-back { animation: ed-fade .22s ease-out; position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 16px; background: var(--scrim); }
+.ed { width: min(420px, 100%); max-height: 85dvh; overflow: auto; padding: 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: ed-in .22s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes ed-fade { from { opacity: 0; } }
 @keyframes ed-in { from { opacity: 0; transform: translateY(16px); } }
 header { display: flex; align-items: baseline; gap: 10px; }
@@ -129,7 +129,7 @@ dd.ok { color: var(--ok-ink); }
 .ed-done ul { list-style: none; margin: 0; padding: 0; font-size: var(--fs-body); }
 .ed-done li { display: flex; gap: 8px; padding: 3px 0; overflow-wrap: anywhere; }
 .ed-done li::before { content: '✓'; color: var(--ok-ink); }
-.ed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.ed-actions { position: sticky; bottom: -22px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 8px; padding: 12px 0; margin-bottom: -12px; background: var(--surface-1); }
 .ed-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .ed-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .ed-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -147,8 +147,9 @@ dd.ok { color: var(--ok-ink); }
 @media (max-width: 768px) {
   .ed-back { place-items: end stretch; padding: 0; }
   .ed:has(.es.open) { height: 85dvh; }
-  .ed { width: 100%; border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .ed { width: 100%; border-radius: 16px 16px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
   .ed-btn { flex: 1 1 auto; }
+  .ed-actions { bottom: calc(-18px - env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .ed-back, .ed { animation: none; } }
 </style>

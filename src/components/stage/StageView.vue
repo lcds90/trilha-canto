@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useCardDone } from '@/composables/useCardDone'
-import RepeatGlyph from './RepeatGlyph.vue'
 import AnimatedNumber from '@/components/AnimatedNumber.vue'
 import { reducedMotion } from '@/composables/useCardStagger'
 import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
@@ -473,7 +472,7 @@ const TUNER_STAGES = ['vocalizes', 'pratica']
           <small>{{ cardPos }} de {{ total }}</small>
         </span>
       </button>
-      <button type="button" class="mb-check" :class="{ done: playerStore.activeExercise?.completed }" :aria-label="playerStore.activeExercise?.completed ? 'Repetir exercício' : 'Marcar exercício como concluído'" @click="toggleActiveDone"><RepeatGlyph v-if="playerStore.activeExercise?.completed" /><template v-else>✓</template></button>
+      <button type="button" class="mb-check" :class="{ done: playerStore.activeExercise?.completed }" :aria-label="playerStore.activeExercise?.completed ? 'Repetir exercício' : 'Marcar exercício como concluído'" @click="toggleActiveDone">{{ playerStore.activeExercise?.completed ? '+1' : '✓' }}</button>
       <button type="button" class="mb-arrow" aria-label="Próximo exercício" @click="selectRelative(1)">›</button>
     </div>
   </main>
@@ -643,7 +642,7 @@ h1 { margin-top: 2px; font-family: var(--font-display); font-size: var(--fs-disp
   }
   .mb-check { width: 52px; height: 64px; flex: none; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-muted); font-size: 24px; font-weight: 700; }
   .mb-check.done { background: var(--ok); border-color: var(--ok); color: var(--on-accent); }
-  .mb-play.again { background: var(--ok); }
+  .mb-play.again { background: var(--ok-tint); color: var(--ok-ink); box-shadow: 0 0 0 1px var(--ok) inset; }
   .mb-play.on { background: var(--surface-2); color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--accent); }
   .mb-time { font-family: var(--font-display); font-weight: 700; font-size: 26px; font-variant-numeric: tabular-nums; flex: none; }
   .mb-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }

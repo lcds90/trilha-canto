@@ -34,5 +34,10 @@ export function useSessionTracker() {
     snoozedUntil.value = Date.now() + SNOOZE_MS
   }
 
-  return { now, slot, next, forgotten, snooze }
+  /** Encerrar um treino aberto há horas: volta a perguntar a que horas terminou. */
+  function askEnd(): void {
+    snoozedUntil.value = 0
+  }
+
+  return { now, slot, next, forgotten, snooze, askEnd }
 }

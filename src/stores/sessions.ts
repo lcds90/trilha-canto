@@ -7,6 +7,7 @@ import type { JournalEntry, LoggedCard, SessionRecord } from '@/types'
 import { missedToBackfill, moodDelta, statsDelta, statsKeys, statsChange, missedRecord } from '@/lib/sessions'
 import { getLocalDayISO } from '@/lib/date'
 import { useCalendarStore } from './calendar'
+import { useUndo } from '@/composables/useUndo'
 import { useTrailsStore } from './trails'
 import { useStreakStore } from './streak'
 import { dropOutbox, pushOutbox, readOutbox } from '@/lib/outbox'
@@ -277,6 +278,16 @@ export const useSessionsStore = defineStore('sessions', () => {
     if (active.value?.id !== a.id) return null
     if (end - a.realStart < MIN_TRAINING_MS) {
       setActive(null)
+      // Curto demais para contar: o que foi marcado volta a esperar o próximo treino
+      setPending(a.trailId, a.cards)
+      useUndo().notify('Menos de 1 min: o treino não foi salvo', {
+        label: 'Continuar treinando',
+        run: () => {
+          if (active.value) return
+          setActive(a)
+          setPending(a.trailId, [])
+        },
+      })
       return null
     }
     if (!f) {

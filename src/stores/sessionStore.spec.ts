@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { useUndo } from '@/composables/useUndo'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { AgendaEvent, SessionRecord, StatsDoc, Trail } from '@/types'
@@ -172,6 +173,21 @@ describe('encerrar', () => {
     expect(await s.finish()).toBeNull()
     expect(s.active).toBeNull()
     expect(fakeDb.list('users/u1/sessions')).toHaveLength(0)
+  })
+
+  it('menos de 1 min: o marcado volta aos pendentes e dá para continuar', async () => {
+    const s = useSessionsStore()
+    s.start('t1')
+    const a = s.active!
+    a.cards.push({ nodeId: 'n', cardId: 'c1', name: 'Escala', stage: 'E', times: 1 })
+    vi.setSystemTime(new Date(NOW.getTime() + 30_000))
+    await s.finish()
+    expect(s.pendingCards('t1').map((c) => c.cardId)).toEqual(['c1'])
+    const notice = useUndo()
+    expect(notice.current.value?.label).toBe('Continuar treinando')
+    notice.runUndo()
+    expect(s.active?.id).toBe(a.id)
+    expect(s.pendingCards('t1')).toHaveLength(0)
   })
 
   it('sem treino aberto é no-op; dois toques gravam um só', async () => {

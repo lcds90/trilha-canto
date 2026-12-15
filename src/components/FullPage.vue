@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { trapTab } from '@/composables/useFocusTrap'
 
 /**
  * Casca das páginas em tela cheia abertas por cima do app (Ofensiva, Importar playlist,
@@ -22,6 +23,8 @@ const props = withDefaults(defineProps<{
   titleId?: string
   /** Seletor do elemento que recebe o foco ao abrir */
   autofocus?: string
+  /** Devolve false para continuar aberta (ex.: rascunho que a pessoa não quer descartar) */
+  beforeClose?: () => boolean
 }>(), { width: 'wide', backLabel: 'Voltar às lições', titleId: 'fp-title' })
 const emit = defineEmits<{ (e: 'close'): void }>()
 
@@ -30,6 +33,7 @@ const closing = ref(false)
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 function close() {
   if (closing.value) return
+  if (props.beforeClose && !props.beforeClose()) return
   if (reduceMotion) return emit('close')
   closing.value = true
   setTimeout(() => emit('close'), 180)
@@ -40,7 +44,9 @@ let prevOverflow = ''
 function onKeydown(e: KeyboardEvent) {
   e.stopPropagation()
   if (e.key === 'Escape') { e.preventDefault(); close() }
+  trapTab(e, root.value)
 }
+const opener = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown, true)
   prevOverflow = document.body.style.overflow
@@ -52,6 +58,7 @@ onMounted(async () => {
 onUnmounted(() => {
   window.removeEventListener('keydown', onKeydown, true)
   document.body.style.overflow = prevOverflow
+  opener?.focus?.()
 })
 </script>
 
