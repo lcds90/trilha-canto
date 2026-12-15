@@ -14,9 +14,10 @@ const instrument = computed<Instrument | null>(() => {
 </script>
 
 <template>
-  <!-- Raiz fixa: TrailsPage troca de elemento ao criar trilha, e a <Transition> de rota
-       deixaria o novo preso em opacity: 0 -->
   <div class="plans">
+    <!-- Raiz fixa: TrailsPage troca de elemento ao criar trilha, e a <Transition> de rota
+         deixaria o novo preso em opacity: 0. O comentário fica aqui dentro: ao lado da raiz,
+         em dev ele vira uma segunda raiz e a tela seguinte não monta -->
     <TrailsPage embedded :initial-instrument="instrument" />
   </div>
 </template>

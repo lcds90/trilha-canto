@@ -76,3 +76,14 @@ test('voltar de "Criar com IA" e "Criar do zero" mostra Planos de novo', async (
     await expect(page.locator('.ep')).toHaveCSS('opacity', '1')
   }
 })
+
+test('ir a Planos e voltar mostra o Foco de novo', async ({ page }) => {
+  await page.goto('/foco')
+  await expect(page.locator('.app-body')).toBeVisible()
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('link', { name: 'Planos' }).first().click()
+    await expect(page.locator('.plans')).toBeVisible()
+    await page.getByRole('link', { name: 'Foco' }).first().click()
+    await expect(page.locator('.app-body')).toBeVisible()
+  }
+})

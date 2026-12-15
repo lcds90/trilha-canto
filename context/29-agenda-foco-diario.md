@@ -9,7 +9,7 @@ Spec: `docs/superpowers/specs/2026-12-11-v5-agenda-foco-diario-design.md`. A v5 
 | `/` | redirect | `resolveInitialRoute` (`src/lib/initialRoute.ts`): `/foco` se há horário agora e `focusOnOpen`, senão `/agenda`. Se os horários chegam depois (cache/primeira leitura), `useFocusOnOpen` confere uma vez e troca para `/foco`, nunca depois que a pessoa navegou |
 | `/agenda` | `views/AgendaView.vue` | relógio/grade do dia, semana e mês; detalhe do evento com músicas; criar/mover/editar horários |
 | `/foco` | `views/FocusView.vue` | lição (o horário atual, o próximo e a agenda de hoje ficam na `FocusBar`) |
-| `/planos` | `views/PlansView.vue` | Minhas trilhas (antes `TrailsPage`); aceita `?instrumento=`. Mantém um `div.plans` como raiz fixa: `TrailsPage` troca de elemento ao criar trilha e a `<Transition>` de rota deixaria o novo em `opacity: 0` |
+| `/planos` | `views/PlansView.vue` | Minhas trilhas (antes `TrailsPage`); aceita `?instrumento=`. Mantém um `div.plans` como raiz fixa: `TrailsPage` troca de elemento ao criar trilha e a `<Transition>` de rota deixaria o novo em `opacity: 0` Nada ao lado da raiz no `<template>`, nem comentário: em dev ele vira uma segunda raiz e a tela seguinte não monta. |
 | `/diario` | `views/DiaryView.vue` | sessões, humor, anotações, totais mensais/anuais |
 | `/perfil` | `views/ProfileView.vue` | tema, voz do coach, agenda, preferências, Novidades (substitui o menu do avatar) |
 | `/afinador`, `/metronomo` | telas cheias | inalteradas |
