@@ -19,14 +19,6 @@ test.describe('Perfil', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   })
 
-  test('ligar "Entrar sozinho" grava a preferência', async ({ page }) => {
-    await page.goto('/perfil')
-    const sw = page.getByRole('switch', { name: 'Entrar sozinho na trilha do horário' })
-    await sw.click()
-    await expect(sw).toHaveAttribute('aria-checked', 'true')
-    expect(await page.evaluate(() => localStorage.getItem('trilha-musical-auto-enter-slot:v1'))).toBe('true')
-  })
-
   test('âncora #foco rola até a seção', async ({ page }) => {
     await page.goto('/perfil#foco')
     await expect(page.getByRole('heading', { level: 2, name: 'Foco', exact: true })).toBeInViewport()

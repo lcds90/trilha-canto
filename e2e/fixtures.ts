@@ -32,3 +32,14 @@ export const test = base.extend<{ calendar: CalendarSeed; startedToday: boolean 
 })
 
 export { expect }
+
+/** Recua o início do treino aberto (o relógio do teste não anda sozinho) e recarrega. */
+export async function backdateTraining(page: import('@playwright/test').Page, minutes: number) {
+  await page.evaluate((m) => {
+    const key = 'trilha-musical-active-session:v2'
+    const a = JSON.parse(localStorage.getItem(key)!)
+    a.realStart -= m * 60000
+    localStorage.setItem(key, JSON.stringify(a))
+  }, minutes)
+  await page.reload()
+}

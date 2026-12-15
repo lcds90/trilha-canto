@@ -1,4 +1,4 @@
-import { test, expect, type CalendarSeed } from './fixtures'
+import { test, expect, backdateTraining, type CalendarSeed } from './fixtures'
 
 const MIN = 60000
 const seed: CalendarSeed = (() => {
@@ -17,7 +17,8 @@ test.use({ calendar: seed })
 
 test('anotação ao encerrar o treino aparece no Diário e o excluir pode ser desfeito', async ({ page }) => {
   await page.goto('/foco')
-  await page.getByRole('region', { name: 'Seu horário agora' }).getByRole('button', { name: 'Entrar' }).click()
+  await page.getByRole('button', { name: 'Iniciar Violão' }).click()
+  await backdateTraining(page, 10)
   await page.getByRole('button', { name: 'Encerrar treino' }).click()
 
   const modal = page.getByRole('dialog', { name: 'Como foi o treino?' })
@@ -39,7 +40,8 @@ test('anotação ao encerrar o treino aparece no Diário e o excluir pode ser de
 
 test('Esc no modal equivale a Pular', async ({ page }) => {
   await page.goto('/foco')
-  await page.getByRole('region', { name: 'Seu horário agora' }).getByRole('button', { name: 'Entrar' }).click()
+  await page.getByRole('button', { name: 'Iniciar Violão' }).click()
+  await backdateTraining(page, 10)
   await page.getByRole('button', { name: 'Encerrar treino' }).click()
   const modal = page.getByRole('dialog', { name: 'Como foi o treino?' })
   await expect(modal).toBeVisible()

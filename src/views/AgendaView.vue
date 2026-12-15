@@ -16,7 +16,6 @@ import SlotForm from '@/components/agenda/SlotForm.vue'
 import LogoFigure from '@/components/LogoFigure.vue'
 import RecurrenceScopeDialog from '@/components/agenda/RecurrenceScopeDialog.vue'
 import AgendaList from '@/components/agenda/AgendaList.vue'
-import { enterSlot } from '@/composables/useSessionTracker'
 import { useTrailsStore } from '@/stores/trails'
 import { addSong, repertoireStage, toggleSong } from '@/lib/repertoire'
 import { useAppPrefs } from '@/composables/useAppPrefs'
@@ -168,12 +167,17 @@ function onCreate(start: Date, end: Date) {
 function onOpen(ev: AgendaEvent) {
   detail.value = ev
 }
-/** Começa (ou retoma) o treino do horário e vai para o Foco; sem trilha, o Foco pede para escolher. */
+/** Começa o treino da trilha do horário e vai para o Foco; sem trilha, a escolha é lá. */
 async function onStart(ev: AgendaEvent) {
   detail.value = null
-  if (ev.trailId && sessions.active?.eventId !== ev.id) {
-    if (!(await guarded(() => enterSlot(ev)))) return
-  } else if (ev.trailId) trails.activate(ev.trailId)
+  const trailId = ev.trailId
+  if (trailId) {
+    const ok = await guarded(async () => {
+      trails.activate(trailId)
+      await sessions.switchTo(trailId)
+    })
+    if (!ok) return
+  }
   void router.push('/foco')
 }
 function onEdit(ev: AgendaEvent) {

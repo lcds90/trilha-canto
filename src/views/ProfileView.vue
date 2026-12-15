@@ -14,7 +14,7 @@ const appVersion = __APP_VERSION__
 const authStore = useAuthStore()
 const { preference: themePref, setTheme } = useTheme()
 const { isVoiceEnabled, toggleVoice } = useVoiceCoach()
-const { agendaView, setAgendaView, autoEnterSlot, focusOnOpen, setAutoEnterSlot, setFocusOnOpen } = useAppPrefs()
+const { agendaView, setAgendaView, focusOnOpen, setFocusOnOpen } = useAppPrefs()
 const { canInstall, isInstalled, promptInstall } = usePwa()
 const { notesUnseen, openImport, openCurator, openNotes } = useAppModals()
 
@@ -106,10 +106,6 @@ watch(() => route.hash, () => nextTick(scrollToHash))
 
     <section id="foco" class="card" aria-labelledby="h-foco">
       <h2 id="h-foco">Foco</h2>
-      <div class="toggle-row">
-        <span class="grow" id="auto-label">Entrar sozinho na trilha do horário</span>
-        <button type="button" role="switch" class="switch" :class="{ on: autoEnterSlot }" :aria-checked="autoEnterSlot" aria-labelledby="auto-label" @click="setAutoEnterSlot(!autoEnterSlot)"><span /></button>
-      </div>
       <div class="toggle-row">
         <span class="grow" id="foco-label">Abrir no Foco durante um horário</span>
         <button type="button" role="switch" class="switch" :class="{ on: focusOnOpen }" :aria-checked="focusOnOpen" aria-labelledby="foco-label" @click="setFocusOnOpen(!focusOnOpen)"><span /></button>

@@ -1,5 +1,5 @@
 import { addDays, endOfDay, startOfWeek } from 'date-fns'
-import type { AgendaEvent, SessionRecord, Trail } from '@/types'
+import type { AgendaEvent, SessionRecord } from '@/types'
 
 /** Evento da agenda Trilha Musical em andamento agora (ignora eventos pessoais). */
 export function currentSlot(events: AgendaEvent[], now: Date): AgendaEvent | null {
@@ -33,23 +33,6 @@ export function todayTimeline(
       else state = 'upcoming'
       return { event, state }
     })
-}
-
-/** Duração dos vídeos de um card em segundos (mesma regra de `exerciseDuration` na store). */
-function cardSeconds(e: Trail['nodes'][number]['exercises'][number]): number {
-  if (e.media && e.media.length > 0) return e.media.reduce((a, m) => a + (m.duration || 0), 0)
-  if (e.videos && e.videos.length > 0) return e.videos.reduce((a, v) => a + (v.duration || 0), 0)
-  return e.videoDuration || 0
-}
-
-/** Estimativa da sessão em minutos, arredondada para cima a múltiplos de 5 (30 sem vídeos). */
-export function estimateMinutes(trail: Trail): number {
-  let seconds = 0
-  for (const n of trail.nodes) {
-    for (const e of n.exercises) if (!e.archived) seconds += cardSeconds(e)
-  }
-  if (seconds <= 0) return 30
-  return Math.ceil(seconds / 60 / 5) * 5
 }
 
 /** Janela de busca: semana do âncora ±7 dias (de 7 dias antes da segunda até o fim da segunda de duas semanas depois). */

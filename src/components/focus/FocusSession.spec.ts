@@ -7,73 +7,71 @@ const h0 = await vi.hoisted(async () => {
   const at = new Date(2026, 0, 1, 19, 0)
   const next = {
     id: 'n1', calendarId: 'trail', title: 'Violão', start: at, end: new Date(at.getTime() + 3600_000),
-    color: '#000', trailId: 't1', extra: false, recurringEventId: null, editable: true,
+    color: '#000', trailId: 'violao', extra: false, recurringEventId: null, editable: true,
   }
-  const state: { slot: unknown; active: unknown; events: unknown[] } = { slot: null, active: null, events: [] }
+  const state: { slot: unknown; active: unknown } = { slot: null, active: null }
+  const trails = [{ id: 'piano', name: 'Piano Essencial' }, { id: 'violao', name: 'Violão Essencial' }]
   return {
-    next, state, h, ref, defineComponent, enter: vi.fn(), endNow: vi.fn(),
+    next, state, trails, h, ref, defineComponent, start: vi.fn(), finish: vi.fn(async () => null), activate: vi.fn(),
     stub: (name: string) => ({ default: defineComponent({ name, render: () => null }) }),
   }
 })
 const { next, state } = h0
-vi.mock('@/components/focus/SlotSuggestion.vue', () => h0.stub('SlotSuggestion'))
 vi.mock('@/components/focus/TodayTimeline.vue', () => h0.stub('TodayTimeline'))
-vi.mock('@/components/focus/NextSlotCountdown.vue', () => ({
-  default: h0.defineComponent({ emits: ['early'], setup: (_p, { emit }) => () => h0.h('button', { class: 'early', onClick: () => emit('early', h0.next) }) }),
-}))
-vi.mock('@/stores/calendar', () => ({ useCalendarStore: () => ({ loadWindow: async () => {}, events: h0.state.events }) }))
-vi.mock('@/stores/sessions', () => ({ useSessionsStore: () => ({ active: h0.state.active }) }))
+vi.mock('@/components/focus/NextSlotCountdown.vue', () => h0.stub('NextSlotCountdown'))
+vi.mock('@/stores/calendar', () => ({ useCalendarStore: () => ({ loadWindow: async () => {}, tokenState: 'connected' }) }))
+vi.mock('@/stores/sessions', () => ({ useSessionsStore: () => ({ active: h0.state.active, start: h0.start, finish: h0.finish }) }))
+vi.mock('@/stores/trails', () => ({ useTrailsStore: () => ({ trails: h0.trails, activeTrail: h0.trails[0], activate: h0.activate }) }))
 vi.mock('@/composables/useSessionTracker', () => ({
-  useSessionTracker: () => ({
-    now: h0.ref(new Date()), slot: h0.ref(h0.state.slot), next: h0.ref(h0.next), conflict: h0.ref(false), suggestion: h0.ref(null),
-    enter: h0.enter, enterWithTrail: vi.fn(), swapSlotTrail: vi.fn(), endNow: h0.endNow,
-  }),
+  useSessionTracker: () => ({ now: h0.ref(new Date(2026, 0, 1, 19, 52)), slot: h0.ref(h0.state.slot), next: h0.ref(h0.next) }),
 }))
 
 import FocusSession from './FocusSession.vue'
 
 function mount() {
   const el = document.createElement('div')
-  const app = createApp(FocusSession)
-  app.mount(el)
-  return { el, app }
+  createApp(FocusSession).mount(el)
+  return el
 }
 const text = (el: Element) => el.textContent!.replace(/\s+/g, ' ')
+const button = (el: Element, label: string) => [...el.querySelectorAll('button')].find((b) => b.textContent!.trim() === label)
+const settle = async () => { for (let i = 0; i < 3; i++) { await nextTick(); await Promise.resolve() } }
 
-beforeEach(() => { state.slot = null; state.active = null; state.events.length = 0 })
+beforeEach(() => {
+  state.slot = null
+  state.active = null
+  h0.start.mockReset()
+  h0.finish.mockReset().mockResolvedValue(null)
+  h0.activate.mockClear()
+})
 
 describe('FocusSession', () => {
-  it('"Começar antes" que falha mostra o erro', async () => {
-    h0.enter.mockRejectedValueOnce(new Error('Entre na sua conta para salvar o treino'))
-    const { el, app } = mount()
-    el.querySelector<HTMLButtonElement>('.early')!.click()
-    for (let i = 0; i < 3; i++) { await nextTick(); await Promise.resolve() }
-    expect(h0.enter).toHaveBeenCalledWith(next, 'replace')
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('Entre na sua conta para salvar o treino')
-    app.unmount()
+  it('sem treino, oferece iniciar o da trilha aberta', async () => {
+    const el = mount()
+    button(el, 'Iniciar treino de Piano Essencial')!.click()
+    await settle()
+    expect(h0.start).toHaveBeenCalledWith('piano')
+    expect(el.querySelectorAll('button')).toHaveLength(1)
   })
-  it('horário em andamento: "Agora 19:00 · Violão", sem "Outra trilha" nem contagem', () => {
+
+  it('horário de outra trilha em andamento oferece iniciar o dele também', async () => {
     state.slot = next
-    const { el, app } = mount()
+    const el = mount()
     expect(text(el)).toContain('Agora 19:00 · Violão')
-    expect(text(el)).not.toContain('Outra trilha')
-    expect(el.querySelector('.early')).toBeNull()
-    app.unmount()
+    button(el, 'Iniciar Violão')!.click()
+    await settle()
+    expect(h0.activate).toHaveBeenCalledWith('violao')
+    expect(h0.start).toHaveBeenCalledWith('violao')
   })
-  it('sessão ativa sem horário: "Treino em andamento" e "Encerrar treino"', () => {
-    state.active = { eventId: 'x' }
-    const { el, app } = mount()
-    expect(text(el)).toContain('Treino em andamento')
-    expect(text(el)).toContain('Encerrar treino')
-    expect(text(el)).not.toContain('Outra trilha')
-    expect(el.querySelector('.early')).toBeNull()
-    app.unmount()
-  })
-  it('sessão começada antes usa o título e a hora do evento', () => {
-    state.active = { eventId: 'x' }
-    state.events.push({ ...next, id: 'x', title: 'Canto' })
-    const { el, app } = mount()
-    expect(text(el)).toContain('Agora 19:00 · Canto')
-    app.unmount()
+
+  it('com treino aberto, mostra o tempo e "Encerrar treino"; falha aparece', async () => {
+    state.active = { trailId: 'piano', realStart: new Date(2026, 0, 1, 19, 0).getTime() }
+    h0.finish.mockRejectedValueOnce(new Error('Entre na sua conta para salvar o treino'))
+    const el = mount()
+    expect(text(el)).toContain('Treinando Piano Essencial · 52 min')
+    expect(button(el, 'Iniciar treino de Piano Essencial')).toBeUndefined()
+    button(el, 'Encerrar treino')!.click()
+    await settle()
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('Entre na sua conta para salvar o treino')
   })
 })

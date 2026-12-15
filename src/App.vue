@@ -56,10 +56,8 @@ const authStore = useAuthStore() // inicia o listener de autenticação (sync co
 
 const router = useRouter()
 function onCelebrationClose() {
-  const trailId = routineStore.celebratedTrailId
+  // O treino segue: só a pessoa encerra
   routineStore.dismissCelebration()
-  // Só encerra a sessão se ela for da trilha que acabou de ser concluída
-  sessionsStore.finishCompleted(trailId).catch((e) => console.error('Falha ao encerrar o treino', e))
 }
 const showShortcuts = ref(false)
 

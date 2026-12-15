@@ -180,7 +180,7 @@ test.describe('horário em andamento', () => {
     await page.goto('/agenda')
     await expect(page.getByRole('button', { name: 'Relógio' })).toHaveAttribute('aria-pressed', 'true')
     await page.locator('.clock .arc').first().click()
-    await page.getByRole('button', { name: 'Começar treino' }).click()
+    await page.getByRole('button', { name: 'Iniciar treino' }).click()
     await expect(page).toHaveURL(/\/foco/)
   })
 })

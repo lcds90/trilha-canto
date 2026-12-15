@@ -2,66 +2,76 @@
 import { computed, onMounted, ref } from 'vue'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import SlotSuggestion from '@/components/focus/SlotSuggestion.vue'
 import NextSlotCountdown from '@/components/focus/NextSlotCountdown.vue'
 import TodayTimeline from '@/components/focus/TodayTimeline.vue'
 import { useSessionTracker } from '@/composables/useSessionTracker'
 import { useCalendarStore } from '@/stores/calendar'
 import { useSessionsStore } from '@/stores/sessions'
+import { useTrailsStore } from '@/stores/trails'
 
-/** O que fazer agora: horário atual ou próximo, agenda de hoje e a sugestão de horário. */
+/** O que fazer agora: iniciar ou encerrar o treino, horário atual ou próximo e a agenda de hoje. */
 const calendar = useCalendarStore()
 const sessions = useSessionsStore()
-const { now, slot, next, conflict, suggestion, enter, enterWithTrail, swapSlotTrail, endNow } = useSessionTracker()
+const trails = useTrailsStore()
+const { now, slot, next } = useSessionTracker()
 
 // Garante os horários frescos (usa cache e validade, então é barato)
 onMounted(() => { void calendar.loadWindow(new Date()).catch(() => {}) })
 
-// Erro das ações do Foco (encerrar, começar antes): fica visível mesmo depois que a sessão some
+// Erro das ações do Foco (iniciar, encerrar): fica visível mesmo depois que o treino some
 const actionError = ref('')
-async function run(fn: () => Promise<void>, fallback: string) {
+async function run(fn: () => unknown, fallback: string) {
   actionError.value = ''
   try { await fn() } catch (e) { actionError.value = e instanceof Error ? e.message : fallback }
 }
-const onEnd = () => run(endNow, 'Não foi possível encerrar o treino.')
+const onEnd = () => run(() => sessions.finish(), 'Não foi possível encerrar o treino.')
+const onStart = (trailId: string) => run(() => {
+  trails.activate(trailId)
+  sessions.start(trailId)
+}, 'Não foi possível começar o treino.')
 
-const running = computed(() => !!(slot.value || sessions.active))
-// Sessão começada antes do horário (ou treino extra) não tem "slot": procura o evento dela
-const current = computed(() => slot.value ?? calendar.events.find((e) => e.id === sessions.active?.eventId) ?? null)
-const currentText = computed(() =>
-  current.value ? `Agora ${format(current.value.start, 'HH:mm', { locale: ptBR })} · ${current.value.title}` : 'Treino em andamento')
+const running = computed(() => {
+  const a = sessions.active
+  if (!a) return null
+  return {
+    name: trails.trails.find((t) => t.id === a.trailId)?.name ?? 'treino',
+    minutes: Math.max(0, Math.floor((now.value.getTime() - a.realStart) / 60000)),
+  }
+})
+const open = computed(() => trails.activeTrail)
+// Horário em andamento de outra trilha: dá para começar o dele sem trocar a trilha antes
+const slotTrail = computed(() => {
+  const id = slot.value?.trailId
+  return id && id !== open.value?.id && trails.trails.some((t) => t.id === id) ? id : null
+})
 </script>
 
 <template>
   <div class="focus-session">
     <TodayTimeline :now="now" />
     <div v-if="running" class="session">
-      <p class="now">{{ currentText }}</p>
-      <span v-if="sessions.active" class="sep" aria-hidden="true"></span>
-      <div v-if="sessions.active" class="actions">
+      <p class="now">Treinando {{ running.name }} · {{ running.minutes }} min</p>
+      <span class="sep" aria-hidden="true"></span>
+      <div class="actions">
         <button type="button" class="pill" @click="onEnd">Encerrar treino</button>
       </div>
     </div>
-    <NextSlotCountdown
-      v-else-if="next || calendar.tokenState === 'connected'"
-      class="session"
-      :next="next"
-      :connected="calendar.tokenState === 'connected'"
-      :now="now"
-      @early="run(() => enter($event, 'replace'), 'Não foi possível começar o treino.')"
-    />
-    <div v-if="suggestion || actionError" class="extra">
-      <SlotSuggestion
-        v-if="suggestion"
-        :key="suggestion.id"
-        :event="suggestion"
-        :conflict="conflict"
-        :on-enter="(ev) => enter(ev, 'replace')"
-        :on-enter-with-trail="enterWithTrail"
-        :on-swap="swapSlotTrail"
-        :on-extra="(ev) => enter(ev, 'extra')"
+    <template v-else>
+      <p v-if="slot" class="now">Agora {{ format(slot.start, 'HH:mm', { locale: ptBR }) }} · {{ slot.title }}</p>
+      <NextSlotCountdown
+        v-else-if="next || calendar.tokenState === 'connected'"
+        class="session"
+        :next="next"
+        :connected="calendar.tokenState === 'connected'"
+        :now="now"
       />
-      <p v-if="actionError" class="err" role="alert">{{ actionError }}</p>
+      <div v-if="open" class="actions">
+        <button type="button" class="pill primary" @click="onStart(open.id)">Iniciar treino de {{ open.name }}</button>
+        <button v-if="slotTrail" type="button" class="pill" @click="onStart(slotTrail)">Iniciar {{ slot!.title }}</button>
+      </div>
+    </template>
+    <div v-if="actionError" class="extra">
+      <p class="err" role="alert">{{ actionError }}</p>
     </div>
   </div>
 </template>
@@ -74,5 +84,7 @@ const currentText = computed(() =>
 .extra { flex-basis: 100%; min-width: 0; max-height: 40vh; overflow-y: auto; }
 .err { margin: 4px 0 0; font-size: var(--fs-label); color: var(--danger); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 640px) { .session { display: contents; } .now { flex: 1 1 200px; margin: 0; } .actions { flex-basis: 100%; } }
 </style>

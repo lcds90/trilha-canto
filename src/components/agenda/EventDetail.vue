@@ -6,7 +6,6 @@ import type { AgendaEvent } from '@/types'
 import { useTrailsStore } from '@/stores/trails'
 import { useCalendarStore } from '@/stores/calendar'
 import { trapTab } from '@/composables/useFocusTrap'
-import { useSessionsStore } from '@/stores/sessions'
 import { useClock } from '@/composables/useClock'
 import EventSongs from './EventSongs.vue'
 
@@ -14,11 +13,9 @@ import EventSongs from './EventSongs.vue'
 const props = defineProps<{ event: AgendaEvent; status?: 'done' | 'missed' | null; editable: boolean }>()
 const emit = defineEmits<{ (e: 'edit'): void; (e: 'close'): void; (e: 'start'): void }>()
 
-const sessions = useSessionsStore()
 const now = useClock()
-// Começar/continuar só no horário de treino em andamento (eventos pessoais não são treino)
+// Iniciar só no horário de treino em andamento (eventos pessoais não são treino)
 const live = computed(() => props.editable && props.event.start <= now.value && now.value < props.event.end)
-const resumes = computed(() => sessions.active?.eventId === props.event.id || props.status === 'done')
 
 const trails = useTrailsStore()
 const calendar = useCalendarStore()
@@ -82,7 +79,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
         <div class="ed-actions">
           <button ref="closeBtn" type="button" class="ed-btn" @click="emit('close')">Fechar</button>
           <button v-if="editable" type="button" class="ed-btn" :class="{ primary: !live }" @click="emit('edit')">Editar horário</button>
-          <button v-if="live" type="button" class="ed-btn primary" @click="emit('start')">{{ resumes ? 'Continuar treino' : 'Começar treino' }}</button>
+          <button v-if="live" type="button" class="ed-btn primary" @click="emit('start')">Iniciar treino</button>
         </div>
       </div>
     </div>

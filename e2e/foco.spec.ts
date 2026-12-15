@@ -17,15 +17,13 @@ function seedWith(startMin: number, endMin: number, trailId: string | null): Cal
 test.describe('horário em andamento', () => {
   test.use({ calendar: seedWith(-10, 20, 'violao-essencial') })
 
-  test('abre o Foco, sugere o horário e Entrar ativa a trilha', async ({ page }) => {
+  test('abre o Foco, e iniciar o treino do horário ativa a trilha', async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveURL(/\/foco$/)
-    const card = page.getByRole('region', { name: 'Seu horário agora' })
-    await expect(card).toBeVisible()
-    await expect(card).toContainText('Violão Essencial')
-    await card.getByRole('button', { name: 'Entrar' }).click()
-    await expect(card).toBeHidden()
+    await expect(page.locator('.focus-bar')).toContainText('· Violão')
+    await page.getByRole('button', { name: 'Iniciar Violão' }).click()
     await expect(page.getByRole('button', { name: 'Encerrar treino' })).toBeVisible()
+    await expect(page.locator('.focus-bar')).toContainText('Treinando Violão Essencial')
     await expect.poll(() => page.evaluate(() => {
       const st = JSON.parse(localStorage.getItem('trilha-musical-active:v1') ?? '{}')
       return Object.values(st.lastTrailByInstrument ?? {})
@@ -40,7 +38,7 @@ test.describe('horário em andamento, horários chegam depois da abertura', () =
   test('"/" cai na Agenda e vai para o Foco quando os horários chegam', async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveURL(/\/foco$/)
-    await expect(page.getByRole('region', { name: 'Seu horário agora' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Iniciar Violão' })).toBeVisible()
   })
 })
 
@@ -51,7 +49,7 @@ test.describe('sem horário agora', () => {
     await page.goto('/foco')
     const idle = page.getByRole('region', { name: 'Próximo horário' })
     await expect(idle).toContainText(/em (1 hora|\d+ minutos)/)
-    await expect(idle.getByRole('button', { name: 'Começar antes' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Iniciar treino de / })).toBeVisible()
     await expect(idle.getByRole('button', { name: 'Outra trilha' })).toHaveCount(0)
   })
 })
