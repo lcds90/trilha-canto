@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendaEvent, SessionRecord } from '@/types'
-import { addCard, appBlock, eventIdOf, pickSlot, removeCard, undoCard, validateTimes, withAppBlock } from './training'
+import { addCard, appBlock, eventIdOf, pickSlot, removeCard, timeAfter, undoCard, validateTimes, withAppBlock } from './training'
 
 const at = (h: number, m: number) => new Date(2026, 11, 14, h, m)
 const card = { nodeId: 'n1', cardId: 'c1', name: 'Escala de Dó', stage: 'Aquecimento e rotina' }
@@ -65,5 +65,14 @@ describe('validateTimes', () => {
     expect(validateTimes(at(18, 0), new Date(+at(18, 0) + 30_000), at(20, 0))).toBe('O treino precisa ter pelo menos 1 minuto.')
     expect(validateTimes(at(19, 0), at(21, 0), at(20, 0))).toBe('Não dá para registrar um treino no futuro.')
     expect(validateTimes(new Date(2026, 11, 13, 23, 40), new Date(2026, 11, 14, 0, 20), at(9, 0))).toBeNull()
+  })
+})
+
+describe('timeAfter', () => {
+  it('hora menor que a do início é do dia seguinte', () => {
+    const start = new Date(2026, 11, 13, 23, 40, 30)
+    expect(timeAfter(start, '00:20')).toEqual(new Date(2026, 11, 14, 0, 20))
+    expect(timeAfter(start, '23:50')).toEqual(new Date(2026, 11, 13, 23, 50))
+    expect(timeAfter(start, '23:40')).toEqual(new Date(2026, 11, 13, 23, 40))
   })
 })

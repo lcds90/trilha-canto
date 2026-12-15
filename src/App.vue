@@ -29,6 +29,7 @@ import PlansView from '@/views/PlansView.vue'
 import DiaryView from '@/views/DiaryView.vue'
 import ProfileView from '@/views/ProfileView.vue'
 import JournalPromptModal from '@/components/diary/JournalPromptModal.vue'
+import TrainingPrompt from '@/components/training/TrainingPrompt.vue'
 import WorkoutCelebrationModal from '@/components/WorkoutCelebrationModal.vue'
 import { useSessionsStore } from '@/stores/sessions'
 import { useAppPrefs } from '@/composables/useAppPrefs'
@@ -152,6 +153,8 @@ watch(
     <AppTabs mode="bottom" />
     <!-- Desfazer vale em todas as telas (ex.: excluir trilha em Planos) -->
     <UndoToast />
+    <!-- Iniciar, trocar de trilha ou treino esquecido aberto -->
+    <TrainingPrompt />
 
     <PlaylistImportModal v-if="showImport" @close="closeImport" @done="onImported" />
     <CuratorPanel v-if="showCurator" @close="closeCurator" />

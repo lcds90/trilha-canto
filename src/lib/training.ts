@@ -80,3 +80,12 @@ export function validateTimes(start: Date, end: Date, now: Date): string | null 
   if (end.getTime() > now.getTime()) return 'Não dá para registrar um treino no futuro.'
   return null
 }
+
+/** `HH:mm` no dia do início; antes dele (no minuto), é do dia seguinte. */
+export function timeAfter(start: Date, hhmm: string): Date {
+  const [h, m] = hhmm.split(':').map(Number)
+  const end = new Date(start)
+  end.setHours(h!, m!, 0, 0)
+  if (end.getTime() < new Date(start).setSeconds(0, 0)) end.setDate(end.getDate() + 1)
+  return end
+}
