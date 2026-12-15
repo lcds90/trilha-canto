@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import FullPage from '@/components/FullPage.vue'
 import AiQuotaHint from '@/components/AiQuotaHint.vue'
 import { useTrailsStore } from '@/stores/trails'
 import { usePlayerStore } from '@/stores/player'
 import { useAIUsageStore } from '@/stores/aiUsage'
 import { createTrail } from '@/lib/trails'
+import StageListEditor from '@/components/StageListEditor.vue'
+import { applyDrafts, newDraft, type StageDraft } from '@/lib/stages'
 import { fillVideos, generateTrail, MAX_NEED_CHARS, normalizeGeneratedTrail, type TrailLevel } from '@/lib/trailAi'
 import { searchLibrary } from '@/lib/librarySearch'
 import { useVideoLibrary } from '@/composables/useVideoLibrary'
@@ -56,16 +58,43 @@ async function searchVideo(q: string): Promise<MediaItem | null> {
   return v ? { id: `media-${v.videoId}-${Date.now().toString(36)}`, type: 'video', url: `https://www.youtube.com/watch?v=${v.videoId}`, title: v.title, duration: v.duration } : null
 }
 
+// Quem define as etapas: a IA, a pessoa, ou a IA sugere e a pessoa ajusta antes dos cards
+type Mode = 'auto' | 'mine' | 'suggest'
+const MODES: { id: Mode; label: string }[] = [
+  { id: 'auto', label: 'IA decide' }, { id: 'mine', label: 'Eu defino' }, { id: 'suggest', label: 'IA sugere, eu ajusto' },
+]
+const mode = ref<Mode>('auto')
+const stages = ref<StageDraft[]>([newDraft()])
+const suggested = ref(false)
+watch(mode, () => { stages.value = [newDraft()]; suggested.value = false; preview.value = null })
+watch(focus, () => { stages.value = stages.value.map(d => ({ ...d, items: [] })); preview.value = null })
+/** Pedindo só a sugestão de etapas (primeira chamada do modo "sugere") */
+const suggesting = computed(() => mode.value === 'suggest' && !suggested.value)
+const showEditor = computed(() => mode.value === 'mine' || (mode.value === 'suggest' && suggested.value))
+const actionLabel = computed(() => (suggesting.value ? 'Sugerir etapas' : showEditor.value ? 'Gerar cards' : 'Gerar trilha'))
+
 async function generate() {
   if (loading.value || usage.isNearLimit || !usage.canCall) return
   loading.value = true
   error.value = ''
   usage.recordCall()
   try {
-    const raw = await generateTrail({ focus: focus.value, need: need.value, level: level.value, minutesPerDay: minutes.value })
-    const t = normalizeGeneratedTrail(raw)
+    const drafts = showEditor.value ? stages.value : null
+    const titles = drafts?.map((d, i) => d.title.trim() || `Etapa ${i + 1}`)
+    const raw = await generateTrail({ focus: focus.value, need: need.value, level: level.value, minutesPerDay: minutes.value, ...(titles ? { stages: titles } : {}) })
+    const t = normalizeGeneratedTrail(raw, !!drafts)
     if (!t) { error.value = 'A IA não devolveu uma trilha válida. Tente de novo.'; return }
+    if (suggesting.value) {
+      stages.value = t.nodes.map(n => ({ ...newDraft(n.title), time: n.time }))
+      suggested.value = true
+      return
+    }
     t.nodes = await fillVideos(t.nodes, searchVideo)
+    if (drafts) {
+      // Valem as etapas da pessoa; os cards gerados entram pela posição, depois os vinculados
+      const { nodes } = applyDrafts([], drafts.map((d, i) => ({ ...d, time: d.time || (t.nodes[i]?.time ?? '') })), trails.items)
+      t.nodes = nodes.map((n, i) => ({ ...n, exercises: [...(t.nodes[i]?.exercises ?? []), ...n.exercises] }))
+    }
     preview.value = t
   } catch (e) {
     console.error(e)
@@ -125,9 +154,17 @@ const cardCount = computed(() => preview.value?.nodes.reduce((a, n) => a + n.exe
         </div>
       </section>
 
+      <section class="ta-sec">
+        <h2 class="ta-h"><span class="ta-n">4</span> Etapas</h2>
+        <div class="ta-chips" role="radiogroup" aria-label="Quem define as etapas">
+          <button v-for="m in MODES" :key="m.id" type="button" role="radio" :aria-checked="mode === m.id" class="chip" :class="{ on: mode === m.id }" @click="mode = m.id">{{ m.label }}</button>
+        </div>
+        <StageListEditor v-if="showEditor" v-model="stages" :instrument="focus" />
+      </section>
+
       <AiQuotaHint v-slot="{ disabled, title }">
         <button type="button" class="ta-gen" data-testid="ta-generate" :disabled="disabled || loading" :title="title" @click="generate">
-          {{ loading ? 'Gerando…' : 'Gerar trilha' }}
+          {{ loading ? 'Gerando…' : actionLabel }}
         </button>
       </AiQuotaHint>
       <p v-if="error" class="ta-err" role="alert">{{ error }}</p>

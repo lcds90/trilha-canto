@@ -1,0 +1,57 @@
+import { test, expect } from './fixtures'
+
+test('etapas: excluir manda os cards para a biblioteca e dá para desfazer', async ({ page }) => {
+  await page.goto('/foco')
+  await page.locator('.stage-map').getByRole('button', { name: 'Editar etapas' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Etapas da trilha' })
+  await dialog.getByRole('textbox', { name: 'Nome da etapa 2' }).fill('Alongar')
+  await dialog.getByRole('button', { name: 'Excluir etapa 1' }).click()
+  await dialog.getByRole('button', { name: '+ Adicionar etapa' }).click()
+  await page.screenshot({ path: 'test-results/etapas-dialogo.png' })
+  await dialog.getByRole('button', { name: 'Salvar etapas' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.locator('.stage-map')).toContainText('Alongar')
+  await expect(page.locator('.stage-map')).not.toContainText('Respiração e Suporte')
+  await page.getByRole('button', { name: 'Desfazer' }).click()
+  await expect(page.locator('.stage-map')).toContainText('Respiração e Suporte')
+})
+
+test('criar do zero com etapas e item vinculado da biblioteca', async ({ page }) => {
+  await page.goto('/foco')
+  await page.getByRole('button', { name: 'Editar rotina' }).click()
+  await page.locator('.card-list .card').first().getByRole('button', { name: 'Guardar na biblioteca' }).click()
+  await page.getByRole('button', { name: 'Concluir edição' }).click()
+
+  await page.goto('/planos')
+  await page.getByRole('button', { name: 'Criar do zero' }).click()
+  await page.locator('#tc-name').fill('Minha trilha')
+  await page.getByRole('textbox', { name: 'Nome da etapa 1' }).fill('Abertura')
+  await page.getByRole('button', { name: '+ Adicionar etapa' }).click()
+  await page.getByText('Vincular da biblioteca').first().click()
+  await page.getByRole('checkbox', { name: /Inspiração e expiração livres/ }).check()
+  await page.screenshot({ path: 'test-results/etapas-criar.png', fullPage: true })
+  await page.getByRole('button', { name: 'Criar trilha' }).click()
+  await expect(page.locator('.card-list .card')).toContainText('Inspiração e expiração livres')
+  await expect(page.locator('.stage-map')).toContainText('Abertura')
+})
+
+test('planos: "..." edita as etapas de uma trilha padrão que não está ativa', async ({ page }) => {
+  await page.goto('/planos')
+  await page.getByRole('button', { name: 'Mais ações de Violão Essencial' }).click()
+  await page.getByRole('menuitem', { name: 'Editar etapas' }).click()
+  const tela = page.getByRole('dialog', { name: 'Editar etapas' })
+  await tela.getByRole('button', { name: '+ Adicionar etapa' }).click()
+  await page.screenshot({ path: 'test-results/etapas-planos.png' })
+  await tela.getByRole('button', { name: 'Salvar etapas' }).click()
+  await expect(tela).toBeHidden()
+  await page.goto('/foco')
+  await expect(page.locator('.instrument-btn')).toContainText('Canto')
+})
+
+test('foco: a trilha tem "Editar etapas", fora da edição da rotina', async ({ page }) => {
+  await page.goto('/foco')
+  await page.locator('.stage-map').getByRole('button', { name: 'Editar etapas' }).click()
+  await expect(page.getByRole('dialog', { name: 'Etapas da trilha' })).toBeVisible()
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await page.screenshot({ path: 'test-results/etapas-mapa.png' })
+})

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import FullPage from '@/components/FullPage.vue'
 import { useTrailsStore } from '@/stores/trails'
 import { usePlayerStore } from '@/stores/player'
 import { createTrail } from '@/lib/trails'
 import { INSTRUMENTS } from '@/types'
-import type { Instrument, RoadmapNode } from '@/types'
+import type { Instrument } from '@/types'
+import StageListEditor from '@/components/StageListEditor.vue'
+import { applyDrafts, newDraft, type StageDraft } from '@/lib/stages'
 import { INSTRUMENT_ICONS } from '@/lib/instrumentIcons'
 
-/** "Criar do zero": nome + instrumento → trilha manual com 1 etapa vazia, ativa e em modo de edição. */
+/** "Criar do zero": nome + instrumento → trilha manual com as etapas definidas aqui, ativa e em modo de edição. */
 const props = defineProps<{ initialInstrument?: Instrument }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'created'): void }>()
 
@@ -17,21 +19,25 @@ const player = usePlayerStore()
 const name = ref('')
 const instrument = ref<Instrument>(props.initialInstrument ?? trails.activeInstrument)
 
+const stages = ref<StageDraft[]>([newDraft()])
+// Itens vinculados são do instrumento: trocar de instrumento os desmarca
+watch(instrument, () => { stages.value = stages.value.map(d => ({ ...d, items: [] })) })
+
 function submit() {
   const n = name.value.trim()
   if (!n) return
-  const node: RoadmapNode = { id: `etapa-${Date.now().toString(36)}`, title: 'Nova etapa', time: '', color: '#ffe500', exercises: [], completed: false }
-  const t = createTrail({ name: n, instrument: instrument.value, origin: 'manual', nodes: [node] })
+  const { nodes } = applyDrafts([], stages.value, trails.items)
+  const t = createTrail({ name: n, instrument: instrument.value, origin: 'manual', nodes })
   trails.add(t)
   trails.activate(t.id)
   player.activeNodeIndex = 0
-  player.editModeNodeId = node.id
+  player.editModeNodeId = nodes[0]!.id
   emit('created')
 }
 </script>
 
 <template>
-  <FullPage title="Criar do zero" subtitle="Dê um nome e escolha o instrumento. Você monta as etapas em seguida." back-label="Voltar" title-id="tc-title" width="read" autofocus="#tc-name" @close="emit('close')">
+  <FullPage title="Criar do zero" subtitle="Dê um nome e escolha o instrumento. Defina as etapas; os cards você monta em seguida." back-label="Voltar" title-id="tc-title" width="read" autofocus="#tc-name" @close="emit('close')">
     <form class="tc-form" @submit.prevent="submit">
       <label class="tc-label" for="tc-name">Nome da trilha</label>
       <input id="tc-name" v-model="name" class="tc-input" type="text" maxlength="60" placeholder="Ex.: Repertório MPB" autocomplete="off" />
@@ -42,6 +48,8 @@ function submit() {
           {{ i.label }}
         </button>
       </div>
+      <span class="tc-label">Etapas</span>
+      <StageListEditor v-model="stages" :instrument="instrument" />
       <button type="submit" class="tc-submit" :disabled="!name.trim()">Criar trilha</button>
     </form>
   </FullPage>

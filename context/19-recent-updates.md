@@ -2,6 +2,9 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Etapas editáveis (v6.1.0, 2026-12-14)
+- Editor único de etapas na rotina e na criação de trilhas; ver `context/26-trilhas-e-instrumentos.md`.
+
 ## Biblioteca de itens (v6.0.0, 2026-12-12)
 - Fim do `archived`: cards viram itens referenciados pelas etapas; ver `context/26-trilhas-e-instrumentos.md`.
 - `minAppVersion` 6.0.0: versões antigas não leem referências.

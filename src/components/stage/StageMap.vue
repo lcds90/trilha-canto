@@ -4,6 +4,7 @@ import { usePlayerStore } from '@/stores/player'
 import { useMapCollapsed } from '@/composables/useMapCollapsed'
 import { useStages } from './useStages'
 import StageMapPath from './StageMapPath.vue'
+import StagesDialog from './StagesDialog.vue'
 
 /**
  * Trilha: no desktop, mapa vertical animado que pode ser recolhido para um trilho fino;
@@ -34,6 +35,12 @@ const vMore: Directive<MoreEl> = {
 
 // ============ BOTTOM SHEET (MOBILE) ============
 const sheetOpen = ref(false)
+
+const editingStages = ref(false)
+function editStages() {
+  sheetOpen.value = false
+  editingStages.value = true
+}
 
 // Tooltip do trilho recolhido: fixed para escapar do overflow do painel
 const railTip = ref<{ text: string; done: boolean; top: number; left: number } | null>(null)
@@ -162,6 +169,12 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
       </li>
     </ol>
     </div>
+    <!-- Editar as etapas direto na trilha: espelha o recolher, sem tirar altura do mapa; no celular fica no sheet -->
+    <button type="button" class="stages-btn" aria-label="Editar etapas" v-tooltip="'Editar etapas'" @click="editStages">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
+    </button>
+    <StagesDialog v-if="editingStages" @close="editingStages = false" />
+
     <Teleport to="body">
       <div v-if="collapsed && railTip" class="rail-tip" role="tooltip" aria-hidden="true" :style="{ top: `${railTip.top}px`, left: `${railTip.left}px` }">
         <span class="rail-tip-status" :class="{ done: railTip.done }">{{ railTip.done ? 'Concluída' : 'Etapa' }}</span>
@@ -199,6 +212,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
           <div class="sheet" role="dialog" aria-modal="true" ref="sheetEl" aria-label="Trilha completa">
             <div class="sheet-head">
               <span class="sheet-grip" aria-hidden="true"></span>
+              <button type="button" class="sheet-close sheet-edit" @click="editStages">Editar etapas</button>
               <button ref="closeBtn" type="button" class="sheet-close" @click="closeSheet">Fechar</button>
             </div>
             <div v-more class="sheet-body">
@@ -222,6 +236,15 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 .stage-map.collapsed { flex-basis: 64px; }
 .map-scroll { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 .map-scroll::-webkit-scrollbar { display: none; }
+
+.stages-btn {
+  position: absolute; top: 10px; left: 0; z-index: 2; width: 40px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center;
+  border-radius: 0 10px 10px 0; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text);
+}
+.stages-btn:hover { border-color: var(--text-muted); }
+/* Trilho recolhido: abaixo do botão de expandir */
+.collapsed .stages-btn { left: 12px; top: 56px; height: 40px; border-radius: 999px; }
+.collapsed .map-rail { padding-top: 108px; }
 
 .collapse-btn {
   position: absolute; top: 10px; right: 0; z-index: 2;
@@ -267,7 +290,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
 
 @media (max-width: 900px) {
   .stage-map, .stage-map.collapsed { flex: none; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; background: radial-gradient(circle at 20% 50%, var(--map-glow) 0, var(--bg) 75%); }
-  .collapse-btn, .map-scroll { display: none; }
+  .collapse-btn, .map-scroll, .stages-btn { display: none; }
   .map-strip { display: flex; align-items: center; gap: 6px; padding: 12px 10px; }
   .strip-arrow {
     width: 44px; height: 44px; flex: none; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-title-lg);
@@ -296,6 +319,7 @@ onUnmounted(() => document.body.classList.remove('sheet-lock'))
   background: var(--map-bg); border: 1px solid var(--line-2); border-bottom: 0; border-radius: 20px 20px 0 0;
 }
 .sheet-head { position: relative; display: flex; justify-content: flex-end; align-items: center; padding: 10px 12px 0; }
+.sheet-edit { margin-right: auto; }
 .sheet-grip { position: absolute; left: 50%; top: 8px; width: 40px; height: 4px; margin-left: -20px; border-radius: 4px; background: var(--line-2); }
 .sheet-close {
   min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text); font-size: var(--fs-body);

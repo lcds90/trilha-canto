@@ -4,6 +4,7 @@ import type { Exercise, RoadmapNode } from '@/types'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
 import { isNodeDone } from '@/lib/nodeMigrations'
 import { toCard } from '@/lib/items'
+import { applyDrafts, type StageDraft } from '@/lib/stages'
 import { useTrailsStore } from './trails'
 
 // Helpers de migração/conclusão vivem em `@/lib/nodeMigrations` (compartilhados com as trilhas)
@@ -195,7 +196,7 @@ export const useRoutineStore = defineStore('routine', () => {
   function stashExercise(nodeId: string, exerciseId: string): void {
     const card = nodes.value.find(n => n.id === nodeId)?.exercises.find(e => e.id === exerciseId)
     if (!card) return
-    trails.remember(card)
+    trails.remember(card, nodes.value.find(n => n.id === nodeId)?.title)
     removeExercise(nodeId, exerciseId)
   }
 
@@ -209,6 +210,17 @@ export const useRoutineStore = defineStore('routine', () => {
     node.completed = isNodeDone(node)
     saveToStorage()
     return id
+  }
+
+  /** Aplica a lista de etapas editada e devolve as anteriores (para o "Desfazer"). */
+  function applyStages(drafts: StageDraft[], trailId = trails.activeTrail?.id): RoadmapNode[] | null {
+    const t = trails.trails.find(x => x.id === trailId)
+    if (!t) return null
+    const previous = JSON.parse(JSON.stringify(t.nodes)) as RoadmapNode[]
+    const { nodes: next, removed } = applyDrafts(t.nodes, drafts, trails.items)
+    for (const r of removed) trails.remember(r.card, r.stage)
+    trails.updateNodes(t.id, next)
+    return previous
   }
 
   /** Recoloca um card excluído na posição original (usado pelo "Desfazer"). */
@@ -260,6 +272,7 @@ export const useRoutineStore = defineStore('routine', () => {
     duplicateExercise,
     stashExercise,
     addFromLibrary,
+    applyStages,
     completeNode,
     restoreExercise,
     restoreCompletion,

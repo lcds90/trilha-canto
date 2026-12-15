@@ -38,6 +38,15 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '6.1.0',
+    date: '2026-12-14',
+    items: [
+      { kind: 'feat', text: 'Pelo botão "Editar etapas" na trilha (aba Foco), ou em Planos, no menu "..." da trilha, dá para criar, renomear, reordenar e excluir etapas, inclusive das trilhas padrão. Os cards de uma etapa excluída vão para a biblioteca.' },
+      { kind: 'feat', text: 'Ao criar uma trilha você define as etapas e pode puxar itens da sua biblioteca. Com IA, escolha entre deixar ela decidir, definir as etapas ou ajustar a sugestão.' },
+      { kind: 'feat', text: 'Você pode escolher qual etapa é a de repertório, usada pelas músicas da agenda.' },
+    ],
+  },
+  {
     version: '6.0.0',
     date: '2026-12-14',
     items: [

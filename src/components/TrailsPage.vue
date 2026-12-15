@@ -5,6 +5,7 @@ import EmbeddedPage from '@/components/EmbeddedPage.vue'
 import FullPage from '@/components/FullPage.vue'
 import TrailCreatePage from '@/components/TrailCreatePage.vue'
 import TrailAiPage from '@/components/TrailAiPage.vue'
+import StagesDialog from '@/components/stage/StagesDialog.vue'
 import { useTrailsStore } from '@/stores/trails'
 import { useUndo } from '@/composables/useUndo'
 import { INSTRUMENTS } from '@/types'
@@ -32,6 +33,7 @@ const showHidden = ref(false)
 const creating = ref(false)
 const creatingAi = ref(false)
 const menuFor = ref<string | null>(null)
+const editingStages = ref<string | null>(null)
 const renaming = ref<string | null>(null)
 const renameValue = ref('')
 const confirmRestore = ref<string | null>(null)
@@ -54,6 +56,7 @@ function commitRename() {
   if (renaming.value) trails.rename(renaming.value, renameValue.value)
   renaming.value = null
 }
+function editStages(t: Trail) { menuFor.value = null; editingStages.value = t.id }
 function duplicate(t: Trail) { menuFor.value = null; trails.duplicate(t.id) }
 function toggleHidden(t: Trail) { menuFor.value = null; trails.hide(t.id, !t.hidden) }
 function askRestore(t: Trail) { menuFor.value = null; confirmRestore.value = t.id }
@@ -88,6 +91,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
     v-bind="embedded ? {} : { backLabel: 'Voltar', width: 'read' }"
     @close="emit('close')"
   >
+    <StagesDialog v-if="editingStages" full :trail-id="editingStages" @close="editingStages = null" />
     <div class="tp-filters" role="group" aria-label="Filtrar por instrumento">
       <button type="button" class="chip" :class="{ on: filter === 'all' }" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todas · {{ countAll }}</button>
       <button v-for="i in INSTRUMENTS" :key="i.id" type="button" class="chip" :class="{ on: filter === i.id }" :aria-pressed="filter === i.id" @click="filter = i.id">{{ i.label }}</button>
@@ -113,6 +117,7 @@ onUnmounted(() => document.removeEventListener('click', onDocClick))
         <div class="tp-menu-wrap">
           <button type="button" class="tp-more" :aria-label="`Mais ações de ${t.name}`" aria-haspopup="menu" :aria-expanded="menuFor === t.id" @click.stop="menuFor = menuFor === t.id ? null : t.id"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg></button>
           <div v-if="menuFor === t.id" class="tp-menu" role="menu">
+            <button type="button" role="menuitem" @click="editStages(t)">Editar etapas</button>
             <button type="button" role="menuitem" @click="startRename(t)">Renomear</button>
             <button type="button" role="menuitem" @click="duplicate(t)">Duplicar</button>
             <button v-if="t.origin === 'default'" type="button" role="menuitem" @click="toggleHidden(t)">{{ t.hidden ? 'Mostrar' : 'Ocultar' }}</button>

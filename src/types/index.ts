@@ -90,6 +90,7 @@ export interface RoadmapNode {
   color: string           // Cor hex (sempre '#ffe500')
   exercises: Exercise[]   // Lista de exercícios da seção
   completed: boolean      // true quando TODOS exercises.completed === true
+  repertoire?: boolean    // etapa das músicas da agenda; ausente = descobre por id/nome
 }
 
 export interface DayRecord {

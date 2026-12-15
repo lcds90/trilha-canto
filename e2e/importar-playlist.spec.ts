@@ -99,7 +99,10 @@ test('classifica com IA, permite revisar e adiciona nas etapas', async ({ page }
       id: string
       nodes: { id: string; exercises: { name: string; media?: { type: string; url: string }[] }[] }[]
     }[]
+    // A etapa guarda só referências: o conteúdo vem dos itens
+    const items = JSON.parse(localStorage.getItem('trilha-musical-items:v1')!)
     return trails.find(t => t.id === 'canto-essencial')!.nodes
+      .map(n => ({ ...n, exercises: n.exercises.map(e => ({ ...e, ...items[(e as unknown as { itemId: string }).itemId] })) }))
   })
   const names = (id: string) => routine.find(n => n.id === id)!.exercises.map(e => e.name)
   expect(names('vocalizes')).toContain('Respiração guiada')

@@ -7,7 +7,10 @@ import type { AgendaEvent, Exercise, Instrument, RoadmapNode, Trail } from '@/ty
 type Ev = Pick<AgendaEvent, 'id' | 'recurringEventId'>
 
 export function repertoireStage(trail: Pick<Trail, 'nodes'>): RoadmapNode | null {
-  return trail.nodes.find((n) => n.id === 'pratica' || n.id === 'vio-repertorio' || /repert[óo]rio/i.test(n.title)) ?? null
+  return trail.nodes.find((n) => n.repertoire)
+    // Trilhas sem o marcador: pelo id das padrão ou pelo nome
+    ?? trail.nodes.find((n) => n.repertoire === undefined && (n.id === 'pratica' || n.id === 'vio-repertorio' || /repert[óo]rio/i.test(n.title)))
+    ?? null
 }
 
 /** Série recorrente compartilha as músicas; evento avulso usa o próprio id. */

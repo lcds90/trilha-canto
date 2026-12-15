@@ -191,9 +191,10 @@ export const useTrailsStore = defineStore('trails', () => {
   }
 
   /** Guarda no item o que só a posição sabia (eventos da agenda), antes de sair da etapa. */
-  function remember(card: Exercise): void {
+  function remember(card: Exercise, stage?: string): void {
     const it = card.itemId ? items.value[card.itemId] : undefined
     if (it && card.events) it.events = [...card.events]
+    if (it && stage) it.stage = stage
     if (card.itemId) saved.delete(card.itemId)
     const u = auth.currentUser
     if (u && card.itemId) writeItem(u.uid, card.itemId).catch(err => console.error('Failed to save item', err))

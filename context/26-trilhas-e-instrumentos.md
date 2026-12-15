@@ -45,3 +45,12 @@ O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrument
   duplicar a trilha mantém as referências.
 - Segurança: cópia em `trilha-musical-trails:pre-items`; itens sobem antes das trilhas; falhando a gravação de um
   item, a trilha sobe completa. Exige as regras de `items` publicadas.
+
+## Etapas editáveis (v6.1)
+
+- `src/lib/stages.ts`: `toDrafts`/`applyDrafts` (mínimo 1 etapa; devolve os cards das excluídas).
+- `StageListEditor.vue` (usado em `StagesDialog.vue` (diálogo no Foco; tela cheia pelo "..." em Planos), "Criar do zero" e "Criar com IA"); `routine.applyStages` aplica e
+  permite "Desfazer".
+- `RoadmapNode.repertoire`: marcador (no máximo um); ausente = descoberta por id/nome.
+- IA: modos "IA decide", "Eu defino" e "IA sugere, eu ajusto" (este usa duas chamadas da cota).
+- Etapas novas não têm canais curados, logo não recebem sugestões do dia.
