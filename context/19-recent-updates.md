@@ -1,5 +1,10 @@
 # Histórico de Atualizações Recentes
 
+## 6.1.1 — Tela cheia na troca de vídeo
+
+- `CardDetail.vue` não usa mais `:key` no `YouTubePlayer`: destruir o iframe em tela cheia travava o botão do YouTube.
+- `YouTubePlayer.vue` troca o vídeo no mesmo iframe (`loadVideoById` com `autoplay`, senão `cueVideoById`) e reemite `ready` para o card novo. Não reintroduzir a `:key`.
+
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
 ## Etapas editáveis (v6.1.0, 2026-12-14)

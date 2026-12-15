@@ -378,8 +378,8 @@ function collapse(el: Element, done: () => void) {
         <div class="video-box" data-practice-video>
           <YouTubePlayer
             v-if="videoId"
-            :key="videoId"
             :video-id="videoId"
+            :autoplay="playerStore.isPlaying"
             @ready="onReady"
             @state-change="onState"
             @ended="onEnded"

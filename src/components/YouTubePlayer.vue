@@ -21,6 +21,10 @@ const loading = ref(true)
 const failed = ref(false)
 const thumb = computed(() => `https://i.ytimg.com/vi/${props.videoId}/hqdefault.jpg`)
 let timeCheckInterval: any = null
+// O iframe é reaproveitado entre vídeos: destruí-lo em tela cheia trava o botão do YouTube
+let ready = false
+let loadedId = ''
+let pendingMeta = false
 
 function loadYouTubeAPI() {
   return new Promise<void>((resolve) => {
@@ -46,6 +50,7 @@ function initPlayer() {
     player.destroy()
   }
 
+  loadedId = props.videoId
   player = new (window as any).YT.Player(playerContainer.value, {
     videoId: props.videoId,
     playerVars: {
@@ -67,12 +72,27 @@ function initPlayer() {
   })
 }
 
-function onPlayerReady(event: any) {
-  loading.value = false
+function announce() {
   emit('ready', player)
   // Duração real sem gastar cota da API
   const d = player?.getDuration?.()
   if (d > 0) reportPlayerMeta(props.videoId, { duration: d }).catch(() => {})
+}
+
+function swapVideo() {
+  if (!ready || loadedId === props.videoId) return
+  loadedId = props.videoId
+  pendingMeta = true
+  stopTimeCheck()
+  if (props.autoplay) player.loadVideoById(props.videoId)
+  else player.cueVideoById(props.videoId)
+}
+
+function onPlayerReady() {
+  ready = true
+  loading.value = false
+  if (loadedId !== props.videoId) return swapVideo()
+  announce()
   if (props.autoplay) {
     player.playVideo()
   }
@@ -80,7 +100,12 @@ function onPlayerReady(event: any) {
 
 function onPlayerStateChange(event: any) {
   emit('stateChange', event.data)
-  
+  const { PLAYING, CUED } = (window as any).YT.PlayerState
+  if (pendingMeta && (event.data === PLAYING || event.data === CUED)) {
+    pendingMeta = false
+    announce()
+  }
+
   if (event.data === (window as any).YT.PlayerState.PLAYING) {
     startTimeCheck()
   } else {
@@ -114,11 +139,7 @@ function stopTimeCheck() {
 
 watch(() => props.videoId, () => {
   failed.value = false
-  if (player && player.loadVideoById) {
-    player.loadVideoById(props.videoId)
-  } else {
-    initPlayer()
-  }
+  swapVideo()
 })
 
 onMounted(async () => {

@@ -38,6 +38,11 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '6.1.1',
+    date: '2026-12-14',
+    items: [{ kind: 'fix', text: 'A tela cheia continua funcionando quando o próximo vídeo começa.' }],
+  },
+  {
     version: '6.1.0',
     date: '2026-12-14',
     items: [
