@@ -1,6 +1,6 @@
 import { CalendarApiError, type SlotInput } from '@/lib/calendarApi'
 import { dropOutbox, pushOutbox, readOutbox, type OutboxItem } from '@/lib/outbox'
-import { appBlock, pickSlot, withAppBlock } from '@/lib/training'
+import { appBlock, eventIdOf, pickSlot, withAppBlock } from '@/lib/training'
 import type { AgendaEvent, SessionRecord } from '@/types'
 
 /** Esvazia a fila: primeiro grava no Firestore, depois leva para o Google Agenda. */
@@ -56,18 +56,29 @@ async function run(deps: SyncDeps): Promise<void> {
 async function handle(deps: SyncDeps, item: OutboxItem): Promise<void> {
   if (item.op === 'write') {
     const { rec, written } = await deps.write(item.record)
-    if (!rec.eventId) pushOutbox(deps.uid, { op: 'event', recordId: rec.id, date: rec.date })
+    // Registrado sobre um horário: o "Perdido" dele sai
+    if (rec.eventId && rec.eventId !== rec.id) await deps.dropMissed(rec.eventId)
+    pushOutbox(deps.uid, { op: 'event', recordId: rec.id, date: rec.date })
     if (written) deps.written(rec)
     return
   }
   const cal = deps.calendar!
-  if (item.op === 'event') await sendEvent(deps, cal, item.recordId)
+  if (item.op === 'event') return sendEvent(deps, cal, item.recordId)
+  if (item.op === 'restore') {
+    const ev = await cal.get(item.eventId)
+    if (!ev) return
+    const block = appBlock({ trailName: deps.trailName(item.trailId), link: deps.linkFor(item.trailId) })
+    await cal.patch(ev, { start: new Date(item.start), end: new Date(item.end), description: withAppBlock(ev.description, block) })
+  } else if (item.op === 'remove') {
+    const ev = await cal.get(item.eventId)
+    if (ev) await cal.remove(ev)
+  }
 }
 
 async function sendEvent(deps: SyncDeps, cal: TrainingCalendar, recordId: string): Promise<void> {
   const rec = await deps.record(recordId)
   if (!rec?.trailId || rec.realStart === null || rec.realEnd === null) return
-  let eventId = rec.eventId ?? (await claimSlot(deps, cal, rec))
+  let eventId = eventIdOf(rec) ?? (await claimSlot(deps, cal, rec))
   let existing = await cal.get(eventId)
   if (!existing && eventId !== rec.id) {
     eventId = rec.id

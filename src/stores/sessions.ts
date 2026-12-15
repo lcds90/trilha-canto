@@ -4,14 +4,14 @@ import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import { defineStore } from 'pinia'
 import type { Firestore, Query, QuerySnapshot, Transaction } from 'firebase/firestore'
 import type { JournalEntry, LoggedCard, SessionRecord } from '@/types'
-import { missedToBackfill, moodDelta, statsDelta, statsKeys } from '@/lib/sessions'
+import { missedToBackfill, moodDelta, statsDelta, statsKeys, statsChange, missedRecord } from '@/lib/sessions'
 import { getLocalDayISO } from '@/lib/date'
 import { useCalendarStore } from './calendar'
 import { useTrailsStore } from './trails'
-import { pushOutbox, readOutbox } from '@/lib/outbox'
+import { dropOutbox, pushOutbox, readOutbox } from '@/lib/outbox'
 import { appUrl, trailLink } from '@/lib/trailLink'
 import { flushOutbox, type TrainingCalendar } from '@/lib/trainingSync'
-import { addCard, eventIdOf, MIN_TRAINING_MS, removeCard, undoCard } from '@/lib/training'
+import { addCard, eventIdOf, MIN_TRAINING_MS, removeCard, undoCard, validateTimes } from '@/lib/training'
 
 export const ACTIVE_KEY = 'trilha-musical-active-session:v2'
 const LEGACY_ACTIVE_KEY = 'trilha-musical-active-session:v1'
@@ -270,6 +270,123 @@ export const useSessionsStore = defineStore('sessions', () => {
     return rec
   }
 
+  // ===== Registrar, corrigir e excluir =====
+  async function fsForTraining(start?: Date, end?: Date): Promise<Fs> {
+    const invalid = start && end ? validateTimes(start, end, new Date()) : null
+    if (invalid) throw new Error(invalid)
+    const f = await getFs()
+    if (!f) throw new Error('Entre na sua conta para salvar o treino')
+    return f
+  }
+
+  /** Treino que já aconteceu. `eventId` nulo: a fila escolhe o horário do dia, se houver. */
+  async function registerTraining(input: {
+    trailId: string
+    eventId: string | null
+    start: Date
+    end: Date
+    cards: LoggedCard[]
+    planned?: { start: Date; end: Date }
+  }): Promise<SessionRecord> {
+    const f = await fsForTraining(input.start, input.end)
+    const end = input.end.getTime()
+    const rec: SessionRecord = {
+      ...buildRecord({ id: newTrainingId(), trailId: input.trailId, realStart: input.start.getTime(), cards: input.cards, lastActivity: end }, end),
+      eventId: input.eventId,
+      ...(input.planned && { plannedStart: input.planned.start.getTime(), plannedEnd: input.planned.end.getTime() }),
+    }
+    pushOutbox(f.uid, { op: 'write', record: rec })
+    if (rec.date === getLocalDayISO(new Date())) setPending(input.trailId, [])
+    await flush()
+    return rec
+  }
+
+  async function editTraining(id: string, patch: { start: Date; end: Date; cards: LoggedCard[] }): Promise<SessionRecord> {
+    const f = await fsForTraining(patch.start, patch.end)
+    const realStart = patch.start.getTime()
+    const realEnd = patch.end.getTime()
+    const change = (r: SessionRecord): SessionRecord => ({
+      ...r,
+      realStart,
+      realEnd,
+      minutes: Math.round((realEnd - realStart) / 60000),
+      cards: patch.cards,
+      cardIds: patch.cards.map((c) => c.cardId),
+      cardCount: patch.cards.length,
+    })
+    // Sai da fila o que der; o que sobrar (sem rede) é corrigido ali mesmo
+    await flush()
+    for (const item of readOutbox(f.uid)) {
+      if (item.op !== 'write' || item.record.id !== id) continue
+      const next = change(item.record)
+      dropOutbox(item)
+      pushOutbox(f.uid, { op: 'write', record: next })
+      revision.value++
+      await flush()
+      return next
+    }
+    const { doc, runTransaction, increment } = f.fs
+    const ref = doc(f.db, 'users', f.uid, 'sessions', id)
+    const next = await runTransaction(f.db, async (tx: Transaction) => {
+      const snap = await tx.get(ref)
+      if (!snap.exists()) throw new Error('Treino não encontrado')
+      const prev = snap.data() as SessionRecord
+      const rec = change(prev)
+      tx.set(ref, rec)
+      const delta = nestStatsDelta(statsChange(prev, rec), increment)
+      for (const k of statsKeys(prev)) tx.set(doc(f.db, 'users', f.uid, 'stats', k), delta, { merge: true })
+      return rec
+    })
+    pushOutbox(f.uid, { op: 'event', recordId: id, date: next.date })
+    revision.value++
+    await flush()
+    return next
+  }
+
+  async function deleteTraining(id: string): Promise<void> {
+    const f = await fsForTraining()
+    await flush()
+    let queued = false
+    for (const item of readOutbox(f.uid)) {
+      if (item.op === 'write' && item.record.id === id) queued = true
+      else if (!(item.op === 'event' && item.recordId === id)) continue
+      dropOutbox(item)
+    }
+    if (pendingJournal.value?.id === id) pendingJournal.value = null
+    // Nunca chegou a ser gravado: sair da fila basta
+    if (queued) {
+      revision.value++
+      return
+    }
+    const { doc, runTransaction, increment } = f.fs
+    const ref = doc(f.db, 'users', f.uid, 'sessions', id)
+    const rec = await runTransaction(f.db, async (tx: Transaction) => {
+      const snap = await tx.get(ref)
+      if (!snap.exists()) return null
+      const prev = snap.data() as SessionRecord
+      const noteRef = prev.journalId ? doc(f.db, 'users', f.uid, 'journal', prev.journalId) : null
+      const note = noteRef ? await tx.get(noteRef) : null
+      tx.delete(ref)
+      const delta = nestStatsDelta(statsChange(prev, null), increment)
+      for (const k of statsKeys(prev)) tx.set(doc(f.db, 'users', f.uid, 'stats', k), delta, { merge: true })
+      applyMood(f, tx, prev, null)
+      // A anotação fica no diário, sem vínculo
+      if (noteRef && note?.exists()) tx.set(noteRef, { sessionId: null }, { merge: true })
+      return prev
+    })
+    if (!rec) return
+    const eventId = eventIdOf(rec)
+    if (eventId && rec.trailId) {
+      if (rec.eventId === rec.id) pushOutbox(f.uid, { op: 'remove', eventId })
+      else {
+        pushOutbox(f.uid, { op: 'restore', eventId, trailId: rec.trailId, start: rec.plannedStart, end: rec.plannedEnd })
+        if (rec.plannedEnd < Date.now()) await writeSession(f, missedRecord(eventId, rec.trailId, rec.plannedStart, rec.plannedEnd))
+      }
+    }
+    revision.value++
+    await flush()
+  }
+
   // ===== Fila de envio =====
   async function getRecord(f: Fs, id: string): Promise<SessionRecord | null> {
     const snap = await f.fs.getDoc(f.fs.doc(f.db, 'users', f.uid, 'sessions', id))
@@ -496,5 +613,5 @@ export const useSessionsStore = defineStore('sessions', () => {
     return [...stored, ...queued]
   }
 
-  return { active, pendingJournal, prompt, revision, pendingCards, logCard, undoLog, unlog, declinePrompt, start, switchTo, finish, flush, resetForLogout, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
+  return { active, pendingJournal, prompt, revision, pendingCards, logCard, undoLog, unlog, declinePrompt, start, switchTo, finish, registerTraining, editTraining, deleteTraining, flush, resetForLogout, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
 })

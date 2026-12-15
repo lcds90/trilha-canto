@@ -147,4 +147,35 @@ describe('envio do treino', () => {
     expect(stored(b.id)).toMatchObject({ eventId: b.id })
     expect(await googleEvents()).toHaveLength(2)
   })
+
+  it('corrigir atualiza os horários e o resumo do mesmo evento', async () => {
+    const { sessions } = setup([slot('s1', 17, 24, 'Levar metrônomo')])
+    const r = await train(sessions)
+    await sessions.editTraining(r.id, { start: NOW, end: new Date(2026, 11, 14, 17, 58), cards: [] })
+    const events = await googleEvents()
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({ id: 's1', end: new Date(2026, 11, 14, 17, 58) })
+    expect(events[0]!.description).toContain('17:28 – 17:58 · 30 min treinados\n— fim —')
+    expect(events[0]!.description).not.toContain('Escala')
+  })
+
+  it('excluir devolve o horário original, só com o link', async () => {
+    const { sessions } = setup([slot('s1', 17, 24, 'Levar metrônomo')])
+    const r = await train(sessions)
+    await sessions.deleteTraining(r.id)
+    const [ev] = await googleEvents()
+    expect(ev).toMatchObject({ id: 's1', start: new Date(2026, 11, 14, 17, 24), end: new Date(2026, 11, 14, 18, 49) })
+    expect(ev!.description).toContain('Levar metrônomo')
+    expect(ev!.description).toContain('Abrir Piano Essencial: ')
+    expect(ev!.description).not.toContain('treinados')
+    expect(readOutbox('u1')).toEqual([])
+  })
+
+  it('excluir apaga o evento criado pelo treino', async () => {
+    const { sessions } = setup([])
+    const r = await train(sessions)
+    await sessions.deleteTraining(r.id)
+    expect(await googleEvents()).toHaveLength(0)
+    expect(stored(r.id)).toBeUndefined()
+  })
 })

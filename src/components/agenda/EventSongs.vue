@@ -22,6 +22,8 @@ function trailOf(i: Instrument): Trail | null {
 }
 const options = computed(() => INSTRUMENTS.filter((i) => trailOf(i.id)))
 const linkedIn = (i: Instrument) => trailOf(i) && repertoireStage(trailOf(i)!)!.exercises.some((c) => isLinked(c, props.event))
+// Recolhida: o detalhe mostra primeiro o treino
+const open = ref(false)
 const picked = ref<Instrument | null>(null)
 const instrument = computed<Instrument | null>(() => {
   const own = trails.trails.find((t) => t.id === props.event.trailId)?.instrument
@@ -77,11 +79,13 @@ async function openSong(cardId?: string) {
 </script>
 
 <template>
-  <section class="es" aria-labelledby="es-t">
+  <section class="es" :class="{ open }" aria-labelledby="es-t">
     <header>
-      <h4 id="es-t">Músicas</h4>
-      <button v-if="instrument" type="button" class="es-all" @click="openSong()">Abrir repertório</button>
+      <h4 id="es-t"><button type="button" class="es-toggle" :aria-expanded="open" @click="open = !open">Músicas <span aria-hidden="true">{{ open ? '▾' : '▸' }}</span></button></h4>
+      <button v-if="open && instrument" type="button" class="es-all" @click="openSong()">Abrir repertório</button>
     </header>
+    <p v-if="!open && summary" class="es-sum" role="status">{{ summary }}</p>
+    <template v-if="open">
     <!-- sem trilha com a etapa Repertório não há onde guardar -->
     <p v-if="!instrument" class="es-none">Para escolher músicas, adicione uma trilha de Canto ou Violão em <RouterLink to="/planos" @click="emit('leave')">Planos</RouterLink>.</p>
     <template v-else>
@@ -116,6 +120,7 @@ async function openSong(cardId?: string) {
     </div>
     <p class="es-hint">Elas ficam na etapa Repertório, onde dá para guardar na biblioteca.</p>
     </template>
+    </template>
   </section>
 </template>
 
@@ -140,6 +145,8 @@ label { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: cen
 label input { flex: none; width: 18px; height: 18px; accent-color: var(--text-strong); }
 small { color: var(--text-muted); }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.es-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 6px; font: inherit; color: inherit; }
+.es-toggle span { color: var(--text-muted); }
 .es-find { display: flex; flex-wrap: wrap; gap: 8px; }
 .es-find input { flex: 1 1 160px; min-width: 0; min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; }
 .es-add { flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface-2); border-color: var(--text-muted); }

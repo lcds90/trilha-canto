@@ -17,7 +17,7 @@ test.describe('músicas do evento', () => {
   test('adiciona uma música à aula, ela fica na etapa Repertório e abre no Foco', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/agenda')
-    const open = async () => { await page.getByRole('button', { name: 'Curso de Violão' }).last().click() }
+    const open = async () => { await page.getByRole('button', { name: 'Curso de Violão' }).last().click(); await page.getByRole('dialog').getByRole('button', { name: 'Músicas', exact: true }).click() }
     await open()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('button', { name: 'Violão', exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -39,6 +39,7 @@ test.describe('músicas do evento', () => {
       await page.setViewportSize({ width, height })
       await page.goto('/agenda')
       await page.getByRole('button', { name: 'Curso de Violão' }).last().click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Músicas', exact: true }).click()
       const dialog = page.getByRole('dialog')
       // offsetHeight ignora a animação de entrada (transform)
       const size = () => dialog.evaluate((el: HTMLElement) => el.offsetHeight)
@@ -52,6 +53,7 @@ test.describe('músicas do evento', () => {
   test('avisa quando nada está marcado e quando a lista está vazia', async ({ page }) => {
     await page.goto('/agenda')
     await page.getByRole('button', { name: 'Curso de Violão' }).last().click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Músicas', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('status')).toHaveText('Nenhuma música marcada para esta aula.')
     await dialog.getByRole('checkbox', { name: 'Música do dia' }).check()
@@ -61,6 +63,7 @@ test.describe('músicas do evento', () => {
   test('busca filtra sem acento, Enter não duplica e há atalho para o repertório todo', async ({ page }) => {
     await page.goto('/agenda')
     await page.getByRole('button', { name: 'Curso de Violão' }).last().click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Músicas', exact: true }).click()
     const dialog = page.getByRole('dialog')
     const field = dialog.getByLabel('Buscar ou adicionar música')
     await field.fill('musica do')
@@ -105,6 +108,7 @@ test.describe('músicas do evento', () => {
     })
     await page.goto('/agenda')
     await page.getByRole('button', { name: 'Curso de Violão' }).last().click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Músicas', exact: true }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('Buscar ou adicionar música').fill('Wave')
     await dialog.getByLabel('Link da música').fill('https://youtu.be/dQw4w9WgXcQ')
@@ -133,6 +137,7 @@ test.describe('músicas do evento', () => {
 
     await expect(form).toBeHidden()
     await page.getByRole('button', { name: trail }).last().click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Músicas', exact: true }).click()
     await expect(page.getByRole('dialog').getByRole('checkbox', { name: 'Wave' })).toBeChecked()
   })
 })

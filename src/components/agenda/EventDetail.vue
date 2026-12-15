@@ -2,28 +2,38 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { differenceInMinutes, format, isSameDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import type { AgendaEvent } from '@/types'
+import type { AgendaEvent, LoggedCard, SessionRecord } from '@/types'
 import { useTrailsStore } from '@/stores/trails'
 import { useCalendarStore } from '@/stores/calendar'
 import { trapTab } from '@/composables/useFocusTrap'
 import { useClock } from '@/composables/useClock'
 import EventSongs from './EventSongs.vue'
+import { withAppBlock } from '@/lib/training'
 
 /** Detalhes de um horário (de treino ou pessoal): folha no celular, diálogo no desktop. */
-const props = defineProps<{ event: AgendaEvent; status?: 'done' | 'missed' | null; editable: boolean }>()
-const emit = defineEmits<{ (e: 'edit'): void; (e: 'close'): void; (e: 'start'): void }>()
+const props = defineProps<{ event: AgendaEvent; status?: 'done' | 'missed' | null; editable: boolean; record?: SessionRecord }>()
+const emit = defineEmits<{ (e: 'edit'): void; (e: 'close'): void; (e: 'start'): void; (e: 'register'): void; (e: 'correct'): void }>()
 
 const now = useClock()
-// Iniciar só no horário de treino em andamento (eventos pessoais não são treino)
-const live = computed(() => props.editable && props.event.start <= now.value && now.value < props.event.end)
+// Iniciar só no horário de treino em andamento (eventos pessoais não são treino); vale mesmo sem o Google
+const live = computed(() => props.event.editable && props.event.start <= now.value && now.value < props.event.end)
 
 const trails = useTrailsStore()
 const calendar = useCalendarStore()
 const trail = computed(() => trails.trails.find((t) => t.id === props.event.trailId)?.name ?? null)
+const canRegister = computed(() => !props.record && props.event.editable && !!trail.value && props.event.start <= now.value)
+// O que foi feito, por etapa
+const done = computed(() => {
+  const out = new Map<string, LoggedCard[]>()
+  for (const c of props.record?.cards ?? []) out.set(c.stage, [...(out.get(c.stage) ?? []), c])
+  return [...out]
+})
 const agenda = computed(() => calendar.calendars.find((c) => c.id === props.event.calendarId)?.summary ?? null)
 
 const day = computed(() => format(props.event.start, "EEEE, d 'de' MMMM", { locale: ptBR }))
 const time = computed(() => {
+  const r = props.record
+  if (r?.realStart && r.realEnd) return `${format(r.realStart, 'HH:mm')} – ${format(r.realEnd, 'HH:mm')}`
   const { start, end } = props.event
   const to = isSameDay(start, end) ? format(end, 'HH:mm') : format(end, "d MMM, HH:mm", { locale: ptBR })
   return `${format(start, 'HH:mm')} – ${to}`
@@ -33,9 +43,9 @@ const duration = computed(() => {
   const h = Math.floor(m / 60), rest = m % 60
   return h ? `${h} h${rest ? ` ${rest} min` : ''}` : `${rest} min`
 })
-// A descrição do Google pode vir em HTML: mostramos só o texto
+// A descrição do Google pode vir em HTML: mostramos só o texto, sem o trecho que o app mantém
 const notes = computed(() => {
-  const raw = props.event.description
+  const raw = withAppBlock(props.event.description, null)
   if (!raw) return ''
   const html = raw.replace(/<br\s*\/?>|<\/(p|li|div)>/gi, '\n')
   return new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim() ?? ''
@@ -63,8 +73,16 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
         </header>
         <div class="ed-cols">
         <div class="ed-info">
-        <p class="ed-time">{{ time }}</p>
-        <p class="ed-day">{{ day }} · {{ duration }}</p>
+        <p class="ed-time">{{ time }}<small v-if="record"> · {{ record.minutes }} min treinados</small></p>
+        <p class="ed-day">{{ day }}<template v-if="!record"> · {{ duration }}</template></p>
+        <div v-if="done.length" class="ed-done">
+          <template v-for="[stage, cards] in done" :key="stage">
+            <h4>{{ stage }}</h4>
+            <ul>
+              <li v-for="c in cards" :key="c.cardId">{{ c.name }}<span v-if="c.times > 1"> ×{{ c.times }}</span></li>
+            </ul>
+          </template>
+        </div>
         <dl>
           <template v-if="status"><dt>Sessão</dt><dd :class="{ ok: status === 'done' }">{{ status === 'done' ? 'Feito' : 'Perdido' }}</dd></template>
           <template v-if="trail"><dt>Trilha</dt><dd>{{ trail }}</dd></template>
@@ -78,7 +96,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
         </div>
         <div class="ed-actions">
           <button ref="closeBtn" type="button" class="ed-btn" @click="emit('close')">Fechar</button>
-          <button v-if="editable" type="button" class="ed-btn" :class="{ primary: !live }" @click="emit('edit')">Editar horário</button>
+          <button v-if="record" type="button" class="ed-btn" :class="{ primary: !live }" @click="emit('correct')">Corrigir treino</button>
+          <button v-else-if="editable" type="button" class="ed-btn" :class="{ primary: !live && !canRegister }" @click="emit('edit')">Editar horário</button>
+          <button v-if="canRegister" type="button" class="ed-btn" :class="{ primary: !live }" @click="emit('register')">Registrar treino</button>
           <button v-if="live" type="button" class="ed-btn primary" @click="emit('start')">Iniciar treino</button>
         </div>
       </div>
@@ -103,24 +123,30 @@ dt { color: var(--text-muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
 dd.ok { color: var(--ok-ink); }
 .ed-notes { white-space: pre-line; }
+.ed-time small { font-size: var(--fs-body); font-weight: 600; color: var(--ok-ink); }
+.ed-done { margin-top: 14px; }
+.ed-done h4 { margin: 10px 0 4px; font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
+.ed-done ul { list-style: none; margin: 0; padding: 0; font-size: var(--fs-body); }
+.ed-done li { display: flex; gap: 8px; padding: 3px 0; overflow-wrap: anywhere; }
+.ed-done li::before { content: '✓'; color: var(--ok-ink); }
 .ed-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .ed-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .ed-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
 .ed-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Desktop: informações à esquerda, músicas à direita */
 @media (min-width: 769px) {
-  .ed:has(.es) { width: min(860px, 100%); height: min(620px, 90dvh); max-height: none; display: flex; flex-direction: column; }
-  .ed:has(.es) .ed-cols { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .ed:has(.es.open) { width: min(860px, 100%); height: min(620px, 90dvh); max-height: none; display: flex; flex-direction: column; }
+  .ed:has(.es.open) .ed-cols { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .ed-info { min-height: 0; overflow-y: auto; }
-  .ed-cols :deep(.es) { min-height: 0; overflow-y: auto; }
+  .ed-cols :deep(.es.open) { min-height: 0; overflow-y: auto; }
   .ed-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; }
-  .ed:has(.es) .ed-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
-  .ed-cols :deep(.es) { margin-top: 14px; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var(--line-2); }
+  .ed:has(.es.open) .ed-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .ed-cols :deep(.es.open) { margin-top: 14px; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var(--line-2); }
   .ed-cols :deep(.es-list) { height: auto; flex: 1; min-height: 140px; }
 }
 @media (max-width: 768px) {
   .ed-back { place-items: end stretch; padding: 0; }
-  .ed:has(.es) { height: 85dvh; }
+  .ed:has(.es.open) { height: 85dvh; }
   .ed { width: 100%; border-radius: 18px 18px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
   .ed-btn { flex: 1 1 auto; }
 }

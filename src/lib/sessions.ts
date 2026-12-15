@@ -16,6 +16,39 @@ export function statsDelta(session: SessionRecord): Record<string, number | true
   return d
 }
 
+/** Variação dos totais ao corrigir (`next`) ou excluir (`null`) um treino. Os dias marcados não são desfeitos. */
+export function statsChange(prev: SessionRecord, next: SessionRecord | null): Record<string, number | true> {
+  const before = statsDelta(prev)
+  const after = next ? statsDelta(next) : {}
+  const out: Record<string, number | true> = {}
+  for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    const a = after[k]
+    if (a === true) out[k] = true
+    else if (before[k] !== true) out[k] = (a ?? 0) - ((before[k] as number | undefined) ?? 0)
+  }
+  return out
+}
+
+/** Registro de um horário que passou sem treino. O id é o do evento. */
+export function missedRecord(eventId: string, trailId: string | null, start: number, end: number): SessionRecord {
+  return {
+    id: eventId,
+    date: getLocalDayISO(new Date(start)),
+    trailId,
+    instrument: null,
+    plannedStart: start,
+    plannedEnd: end,
+    realStart: null,
+    realEnd: null,
+    status: 'missed',
+    minutes: 0,
+    cardCount: 0,
+    cardIds: [],
+    mood: null,
+    journalId: null,
+  }
+}
+
 /** Variação de humor ao trocar de `prev` para `next`. */
 export function moodDelta(
   prev: number | null,
@@ -39,20 +72,5 @@ export function missedToBackfill(
   return events
     // sem trilha não há treino a cobrar
     .filter((e) => e.editable && !e.extra && !!e.trailId && !existingIds.has(e.id) && e.end <= now && e.start.getTime() >= limit)
-    .map((e) => ({
-      id: e.id,
-      date: getLocalDayISO(e.start),
-      trailId: e.trailId,
-      instrument: null,
-      plannedStart: e.start.getTime(),
-      plannedEnd: e.end.getTime(),
-      realStart: null,
-      realEnd: null,
-      status: 'missed' as const,
-      minutes: 0,
-      cardCount: 0,
-      cardIds: [],
-      mood: null,
-      journalId: null,
-    }))
+    .map((e) => missedRecord(e.id, e.trailId, e.start.getTime(), e.end.getTime()))
 }

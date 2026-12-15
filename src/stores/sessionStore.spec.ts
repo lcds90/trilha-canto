@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import type { AgendaEvent, StatsDoc, Trail } from '@/types'
+import type { AgendaEvent, SessionRecord, StatsDoc, Trail } from '@/types'
+import { readOutbox } from '@/lib/outbox'
 import { fakeDb } from './__fakes__/firestoreFake'
 
 const fbAuth = vi.hoisted(() => ({ currentUser: { uid: 'u1' } as { uid: string } | null }))
@@ -362,5 +363,85 @@ describe('perdidas', () => {
     const r = await train(s)
     expect(await s.sessionsForRange('2026-12-01', '2026-12-31')).toHaveLength(1)
     expect(await s.sessionsForRange('2026-11-01', '2026-11-30')).toHaveLength(0)
+  })
+})
+
+describe('registrar, corrigir e excluir', () => {
+  const at = (h: number, m: number, d = 11) => new Date(2026, 11, d, h, m)
+  const cards = [{ ...card, times: 2 }]
+  const planned = { start: pastStart, end: pastEnd }
+  const stored = (id: string) => fakeDb.get(`users/u1/sessions/${id}`) as unknown as SessionRecord | undefined
+  const register = (s: ReturnType<typeof useSessionsStore>) =>
+    s.registerTraining({ trailId: 't1', eventId: 'e1', start: at(10, 5), end: at(10, 57), cards, planned })
+
+  async function missed(s: ReturnType<typeof useSessionsStore>) {
+    localStorage.setItem(LAST_OPEN_KEY, String(at(8, 0).getTime()))
+    cal.listTrailEventsBetween.mockResolvedValue([ev('e1', pastStart, pastEnd)])
+    await s.backfillMissed()
+  }
+
+  it('registrar sobre um horário "Perdido" vira feito com missed -1', async () => {
+    const s = useSessionsStore()
+    await missed(s)
+    expect(stats('2026')).toMatchObject({ missed: 1 })
+    const r = await register(s)
+    expect(r).toMatchObject({ eventId: 'e1', status: 'done', minutes: 52, cardCount: 1, cardIds: ['c1'] })
+    expect(stored('e1')).toBeUndefined()
+    expect(stored(r.id)).toMatchObject({ plannedStart: pastStart.getTime(), plannedEnd: pastEnd.getTime() })
+    expect(stats('2026')).toMatchObject({ missed: 0, done: 1, minutes: 52 })
+  })
+
+  it('registrar hoje consome os marcados da trilha', async () => {
+    const s = useSessionsStore()
+    s.logCard('t1', card)
+    await register(s)
+    expect(s.pendingCards('t1')).toEqual([])
+    expect(s.prompt).toBeNull()
+  })
+
+  it('corrigir de 52 para 30 min ajusta os totais', async () => {
+    const s = useSessionsStore()
+    const r = await register(s)
+    const before = s.revision
+    await s.editTraining(r.id, { start: at(10, 5), end: at(10, 35), cards: [] })
+    expect(stored(r.id)).toMatchObject({ minutes: 30, cardCount: 0, cardIds: [], realEnd: at(10, 35).getTime() })
+    for (const k of ['2026-12', '2026']) expect(stats(k)).toMatchObject({ minutes: 30, done: 1, byTrail: { t1: 30 }, byInstrument: { canto: 30 } })
+    expect(s.revision).toBeGreaterThan(before)
+  })
+
+  it('excluir zera os minutos, recria o "Perdido" e solta a anotação', async () => {
+    const s = useSessionsStore()
+    const r = await register(s)
+    const note = await s.saveJournal({ sessionId: r.id, text: 'bom', mood: 4 })
+    await s.deleteTraining(r.id)
+    expect(stored(r.id)).toBeUndefined()
+    expect(stored('e1')).toMatchObject({ status: 'missed', minutes: 0, trailId: 't1' })
+    expect(stats('2026')).toMatchObject({ minutes: 0, done: 0, missed: 1, moodSum: 0, moodCount: 0 })
+    expect(fakeDb.get(`users/u1/journal/${note.id}`)).toMatchObject({ sessionId: null, text: 'bom' })
+    expect(s.pendingJournal).toBeNull()
+  })
+
+  it('excluir com envio pendente só sai da fila', async () => {
+    const s = useSessionsStore()
+    const fs = await import('firebase/firestore')
+    const spy = vi.spyOn(fs, 'runTransaction').mockRejectedValue(new Error('rede'))
+    const r = await train(s)
+    await s.deleteTraining(r.id)
+    spy.mockRestore()
+    expect(readOutbox('u1')).toEqual([])
+    expect(fakeDb.list('users/u1/sessions')).toHaveLength(0)
+    expect(stats('2026')).toBeUndefined()
+  })
+
+  it('23:40–00:20 fica no dia do início com 40 min', async () => {
+    vi.setSystemTime(at(1, 0, 14))
+    const r = await useSessionsStore().registerTraining({ trailId: 't1', eventId: null, start: at(23, 40, 13), end: at(0, 20, 14), cards: [] })
+    expect(r).toMatchObject({ date: '2026-12-13', minutes: 40 })
+  })
+
+  it('recusa registrar um treino no futuro', async () => {
+    await expect(useSessionsStore().registerTraining({ trailId: 't1', eventId: null, start: at(11, 0), end: at(13, 0), cards: [] }))
+      .rejects.toThrow('Não dá para registrar um treino no futuro.')
+    expect(fakeDb.list('users/u1/sessions')).toHaveLength(0)
   })
 })

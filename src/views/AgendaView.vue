@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { eventIdOf } from '@/lib/training'
+import { computed, onBeforeUnmount, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   addDays, addMonths, addWeeks, addMinutes, endOfWeek, format, isSameMonth, isSameYear, parseISO, startOfWeek, isValid,
@@ -20,6 +21,7 @@ import { useTrailsStore } from '@/stores/trails'
 import { addSong, repertoireStage, toggleSong } from '@/lib/repertoire'
 import { useAppPrefs } from '@/composables/useAppPrefs'
 import EventDetail from '@/components/agenda/EventDetail.vue'
+import TrainingForm from '@/components/training/TrainingForm.vue'
 
 /** Aba Agenda: calendário animado com os horários de treino sincronizados com o Google Agenda. */
 type ViewKind = 'day' | 'week' | 'month'
@@ -93,6 +95,8 @@ async function loadSessions() {
     console.error('Falha ao ler as sessões do período', err)
   }
 }
+// Treino enviado, corrigido ou excluído
+watch(() => sessions.revision, () => { void loadSessions() })
 /** Só a mudança do período visível lê sessões (cota do Spark), com debounce. */
 function onRange(from: Date, to: Date) {
   range.value = { from, to }
@@ -164,8 +168,25 @@ function onCreate(start: Date, end: Date) {
   actionError.value = null
   form.value = { start, end, event: null }
 }
+let detailOpener: HTMLElement | null = null
 function onOpen(ev: AgendaEvent) {
+  detailOpener = document.activeElement as HTMLElement | null
   detail.value = ev
+}
+/** Treino que cumpre o evento (o "Perdido" não conta). */
+const recordOf = (ev: AgendaEvent) =>
+  ev.calendarId === calendar.trailCalendarId
+    ? sessionList.value.find((s) => s.status !== 'missed' && eventIdOf(s) === ev.id)
+    : undefined
+const training = ref<{ event: AgendaEvent; record?: SessionRecord } | null>(null)
+function openTraining(ev: AgendaEvent, record?: SessionRecord) {
+  detail.value = null
+  training.value = { event: ev, record }
+}
+async function closeTraining() {
+  training.value = null
+  await nextTick()
+  detailOpener?.focus()
 }
 /** Começa o treino da trilha do horário e vai para o Foco; sem trilha, a escolha é lá. */
 async function onStart(ev: AgendaEvent) {
@@ -326,10 +347,14 @@ onBeforeUnmount(() => { rangeSeq++; if (rangeTimer) clearTimeout(rangeTimer) })
       :event="detail"
       :status="statusById[`${detail.calendarId}::${detail.id}`] ?? null"
       :editable="detail.editable && !readonly"
+      :record="recordOf(detail)"
       @edit="onEdit(detail)"
       @start="onStart(detail)"
+      @register="openTraining(detail)"
+      @correct="openTraining(detail, recordOf(detail))"
       @close="detail = null"
     />
+    <TrainingForm v-if="training" :event="training.event" :record="training.record" @close="closeTraining" />
     <SlotForm
       v-if="form"
       :start="form.start"
