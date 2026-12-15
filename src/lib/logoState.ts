@@ -1,6 +1,5 @@
 import { format, isSameDay } from 'date-fns'
 import { INSTRUMENTS, type AgendaEvent, type Trail } from '@/types'
-import type { ActiveSession } from '@/stores/sessions'
 import { currentSlot, nextSlot } from '@/lib/schedule'
 import type { LogoIconId } from '@/lib/logoArt'
 
@@ -14,6 +13,9 @@ export interface LogoState {
   progress: number
   label: string | null
 }
+
+/** Treino em andamento, visto pelo ícone. */
+export interface LogoSession { eventId: string; trailId: string; plannedStart: number; plannedEnd: number }
 
 export const BASE_LOGO_STATE: LogoState = { current: 'base', incoming: null, progress: 0, label: null }
 
@@ -29,7 +31,7 @@ const hour = (ms: number) => {
 }
 
 export function resolveLogoState(input: {
-  active: ActiveSession | null
+  active: LogoSession | null
   events: AgendaEvent[]
   trails: Trail[]
   now: Date

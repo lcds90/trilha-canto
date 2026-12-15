@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifySession, missedToBackfill, moodDelta, statsDelta, statsKeys } from './sessions'
+import { missedToBackfill, moodDelta, statsDelta, statsKeys } from './sessions'
 import type { AgendaEvent, SessionRecord } from '@/types'
 
 const base = { plannedStart: 1, plannedEnd: 2, realStart: 1, realEnd: 2, trailCompleted: true, extra: false }
@@ -12,12 +12,6 @@ function ev(id: string, start: Date): AgendaEvent {
 }
 
 describe('sessions', () => {
-  it('classifySession', () => {
-    expect(classifySession({ ...base, realStart: null, realEnd: null })).toBe('missed')
-    expect(classifySession({ ...base, trailCompleted: true })).toBe('done')
-    expect(classifySession({ ...base, trailCompleted: false })).toBe('partial')
-    expect(classifySession({ ...base, extra: true })).toBe('extra')
-  })
   it('sessão que cruza a meia-noite conta no dia e mês do início', () => {
     const s = session({ plannedStart: +new Date('2026-12-31T23:30:00'), date: '2026-12-31' })
     expect(statsKeys(s)).toEqual(['2026-12', '2026'])
@@ -61,5 +55,10 @@ describe('sessions', () => {
     expect(moodDelta(null, 4)).toEqual({ moodSum: 4, moodCount: 1 })
     expect(moodDelta(4, 2)).toEqual({ moodSum: -2, moodCount: 0 })
     expect(moodDelta(4, null)).toEqual({ moodSum: -4, moodCount: -1 })
+  })
+
+  it('missedToBackfill ignora os eventos criados por treinos', () => {
+    const past = { id: 'x', calendarId: 'trail', title: 'x', start: new Date(2026, 11, 1, 9), end: new Date(2026, 11, 1, 10), color: '#000', trailId: 't1', extra: true, recurringEventId: null, editable: true }
+    expect(missedToBackfill([past], new Set(), new Date(2026, 11, 2))).toEqual([])
   })
 })

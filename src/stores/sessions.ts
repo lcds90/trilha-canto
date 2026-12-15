@@ -1,34 +1,51 @@
 import { useStartScreen } from '@/composables/useStartScreen'
 import { ref } from 'vue'
+import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import { defineStore } from 'pinia'
 import type { Firestore, Query, QuerySnapshot, Transaction } from 'firebase/firestore'
-import type { AgendaEvent, JournalEntry, SessionRecord, Trail } from '@/types'
-import { classifySession, missedToBackfill, moodDelta, statsDelta, statsKeys } from '@/lib/sessions'
-import { estimateMinutes } from '@/lib/schedule'
+import type { JournalEntry, LoggedCard, SessionRecord } from '@/types'
+import { missedToBackfill, moodDelta, statsDelta, statsKeys } from '@/lib/sessions'
 import { getLocalDayISO } from '@/lib/date'
 import { useCalendarStore } from './calendar'
 import { useTrailsStore } from './trails'
+import { pushOutbox, readOutbox } from '@/lib/outbox'
+import { appUrl, trailLink } from '@/lib/trailLink'
+import { flushOutbox, type TrainingCalendar } from '@/lib/trainingSync'
+import { addCard, eventIdOf, MIN_TRAINING_MS, removeCard, undoCard } from '@/lib/training'
 
-export const ACTIVE_KEY = 'trilha-musical-active-session:v1'
+export const ACTIVE_KEY = 'trilha-musical-active-session:v2'
+const LEGACY_ACTIVE_KEY = 'trilha-musical-active-session:v1'
+/** Marcados fora de um treino e trilhas em que a pessoa disse "Agora não", só do dia. */
+export const MARKS_KEY = 'trilha-musical-marks:v1'
 export const LAST_OPEN_KEY = 'trilha-musical-last-open:v1'
 const JOURNAL_PAGE = 50
 const BACKFILL_DAYS = 90
 const DAY_MS = 86400000
-/** Teto do treino extra: não tem fim por tempo, então um encerramento tardio não infla os totais. */
-export const EXTRA_MAX_MS = 3 * 3600_000
 
-export interface ActiveSession {
-  eventId: string
+export interface ActiveTraining {
+  /** Id do registro; também serve de id do evento criado no Google. */
+  id: string
   trailId: string
-  plannedStart: number
-  plannedEnd: number
   realStart: number
-  extra: boolean
-  /** Fim real e motivo, gravados antes da escrita para um retry não perder o horário. */
-  finishing?: { realEnd: number; reason: FinishReason }
+  cards: LoggedCard[]
+  /** Último card marcado: sugestão de término para um treino esquecido. */
+  lastActivity: number
 }
 
-export type FinishReason = 'completed' | 'timeEnded' | 'manual'
+export interface TrainingPrompt {
+  kind: 'start' | 'switch'
+  trailId: string
+}
+
+interface Marks {
+  date: string
+  byTrail: Record<string, LoggedCard[]>
+  declined: string[]
+}
+
+export function newTrainingId(): string {
+  return crypto.randomUUID().replaceAll('-', '')
+}
 
 /**
  * Converte o mapa de `statsDelta` (caminhos com ponto) em objeto aninhado para `set(..., { merge: true })`,
@@ -48,20 +65,32 @@ export function nestStatsDelta(
   return out
 }
 
-function loadActive(): ActiveSession | null {
+function read<T>(key: string): T | null {
   try {
-    const raw = localStorage.getItem(ACTIVE_KEY)
-    return raw ? (JSON.parse(raw) as ActiveSession) : null
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
   } catch {
     return null
   }
 }
 
-function saveActive(a: ActiveSession | null): void {
+function write(key: string, value: unknown): void {
   try {
-    if (a) localStorage.setItem(ACTIVE_KEY, JSON.stringify(a))
-    else localStorage.removeItem(ACTIVE_KEY)
+    if (value) localStorage.setItem(key, JSON.stringify(value))
+    else localStorage.removeItem(key)
   } catch { /* cota cheia ou storage indisponível */ }
+}
+
+function loadActive(): ActiveTraining | null {
+  const current = read<ActiveTraining>(ACTIVE_KEY)
+  if (current) return current
+  // Treino aberto pela versão anterior: continua com o mesmo início
+  const old = read<{ trailId?: string; realStart?: number }>(LEGACY_ACTIVE_KEY)
+  write(LEGACY_ACTIVE_KEY, null)
+  if (!old?.trailId || !old.realStart) return null
+  const migrated = { id: newTrainingId(), trailId: old.trailId, realStart: old.realStart, cards: [], lastActivity: old.realStart }
+  write(ACTIVE_KEY, migrated)
+  return migrated
 }
 
 interface Fs {
@@ -88,36 +117,85 @@ async function getFs(): Promise<Fs | null> {
 }
 
 export const useSessionsStore = defineStore('sessions', () => {
-  const active = ref<ActiveSession | null>(loadActive())
+  const active = ref<ActiveTraining | null>(loadActive())
   const pendingJournal = ref<SessionRecord | null>(null)
+  const prompt = ref<TrainingPrompt | null>(null)
+  const marks = ref<Marks | null>(read<Marks>(MARKS_KEY))
+  /** Sobe a cada registro gravado ou alterado: as telas recarregam as sessões. */
+  const revision = ref(0)
 
-  function setActive(a: ActiveSession | null): void {
+  function setActive(a: ActiveTraining | null): void {
     active.value = a
-    saveActive(a)
+    write(ACTIVE_KEY, a)
     if (a) useStartScreen().markStarted()
   }
 
-  function start(ev: AgendaEvent): void {
-    setActive({
-      eventId: ev.id,
-      trailId: ev.trailId ?? '',
-      plannedStart: ev.start.getTime(),
-      plannedEnd: ev.end.getTime(),
-      realStart: Date.now(),
-      extra: ev.extra,
-    })
+  // ===== Marcados =====
+  function todayMarks(): Marks {
+    const date = getLocalDayISO(new Date())
+    return marks.value?.date === date ? marks.value : { date, byTrail: {}, declined: [] }
   }
 
-  async function startExtra(trail: Trail): Promise<void> {
-    const now = new Date()
-    const end = new Date(now.getTime() + estimateMinutes(trail) * 60000)
-    const ev = await useCalendarStore().createSlot({
-      trailId: trail.id, title: trail.name, start: now, end, extra: true,
-    })
-    setActive({
-      eventId: ev.id, trailId: trail.id, plannedStart: now.getTime(), plannedEnd: end.getTime(),
-      realStart: Date.now(), extra: true,
-    })
+  function setMarks(m: Marks | null): void {
+    marks.value = m
+    write(MARKS_KEY, m)
+  }
+
+  function pendingCards(trailId: string): LoggedCard[] {
+    return todayMarks().byTrail[trailId] ?? []
+  }
+
+  function setPending(trailId: string, cards: LoggedCard[]): void {
+    const m = todayMarks()
+    const byTrail = { ...m.byTrail }
+    if (cards.length) byTrail[trailId] = cards
+    else delete byTrail[trailId]
+    setMarks({ ...m, byTrail })
+    if (!cards.length && prompt.value?.trailId === trailId) prompt.value = null
+  }
+
+  /** Card marcado ou repetido: entra no treino aberto da trilha, ou espera por um. */
+  function logCard(trailId: string, card: Omit<LoggedCard, 'times'>): void {
+    const a = active.value
+    if (a?.trailId === trailId) {
+      setActive({ ...a, cards: addCard(a.cards, card), lastActivity: Date.now() })
+      return
+    }
+    setPending(trailId, addCard(pendingCards(trailId), card))
+    if (!todayMarks().declined.includes(trailId)) prompt.value = { kind: a ? 'switch' : 'start', trailId }
+  }
+
+  function changeCards(trailId: string, change: (list: LoggedCard[]) => LoggedCard[]): void {
+    const a = active.value
+    if (a?.trailId === trailId) setActive({ ...a, cards: change(a.cards) })
+    if (pendingCards(trailId).length) setPending(trailId, change(pendingCards(trailId)))
+  }
+
+  const undoLog = (trailId: string, cardId: string) => changeCards(trailId, (l) => undoCard(l, cardId))
+  const unlog = (trailId: string, cardId: string) => changeCards(trailId, (l) => removeCard(l, cardId))
+
+  function declinePrompt(): void {
+    const p = prompt.value
+    if (!p) return
+    const m = todayMarks()
+    setMarks({ ...m, declined: [...new Set([...m.declined, p.trailId])] })
+    prompt.value = null
+  }
+
+  // ===== Treino =====
+  function start(trailId: string): void {
+    if (active.value) throw new Error('Já há um treino em andamento')
+    const now = Date.now()
+    setActive({ id: newTrainingId(), trailId, realStart: now, cards: pendingCards(trailId), lastActivity: now })
+    setPending(trailId, [])
+    prompt.value = null
+  }
+
+  /** Encerra o treino aberto (de outra trilha) e começa o desta. */
+  async function switchTo(trailId: string): Promise<void> {
+    if (active.value?.trailId === trailId) return
+    if (active.value) await finish()
+    if (!active.value) start(trailId)
   }
 
   /**
@@ -146,89 +224,123 @@ export const useSessionsStore = defineStore('sessions', () => {
     })
   }
 
-  function completedCardIds(trailId: string): string[] {
-    const t = useTrailsStore().trails.find((x) => x.id === trailId)
-    if (!t) return []
-    return t.nodes.flatMap((n) => n.exercises.filter((e) => e.completed && !e.archived).map((e) => e.id))
-  }
-
-  /**
-   * Fim real limitado: horário termina no máximo no fim planejado (o app pode ter ficado fechado);
-   * extra termina no máximo 3 h depois do início. Nunca antes do início real.
-   */
-  function clampEnd(a: ActiveSession, now: number): number {
-    const cap = a.extra ? a.realStart + EXTRA_MAX_MS : a.plannedEnd
-    return Math.max(a.realStart, Math.min(now, cap))
-  }
-
-  async function finish(reason: FinishReason): Promise<SessionRecord | null> {
-    const a = active.value
-    if (!a) return null
-    const fin = a.finishing ?? { realEnd: clampEnd(a, Date.now()), reason }
-    if (!a.finishing) setActive({ ...a, finishing: fin })
-    const realEnd = fin.realEnd
-    const trail = useTrailsStore().trails.find((t) => t.id === a.trailId)
-    const cardIds = completedCardIds(a.trailId)
-    const rec: SessionRecord = {
-      id: a.eventId,
-      date: getLocalDayISO(new Date(a.plannedStart)),
-      trailId: a.trailId || null,
-      instrument: trail?.instrument ?? null,
-      plannedStart: a.plannedStart,
-      plannedEnd: a.plannedEnd,
+  function buildRecord(a: ActiveTraining, end: number): SessionRecord {
+    return {
+      id: a.id,
+      eventId: null,
+      date: getLocalDayISO(new Date(a.realStart)),
+      trailId: a.trailId,
+      instrument: useTrailsStore().trails.find((t) => t.id === a.trailId)?.instrument ?? null,
+      plannedStart: a.realStart,
+      plannedEnd: end,
       realStart: a.realStart,
-      realEnd,
-      status: classifySession({
-        plannedStart: a.plannedStart, plannedEnd: a.plannedEnd, realStart: a.realStart, realEnd,
-        trailCompleted: fin.reason === 'completed', extra: a.extra,
-      }),
-      minutes: Math.max(0, Math.round((realEnd - a.realStart) / 60000)),
-      cardCount: cardIds.length,
-      cardIds,
+      realEnd: end,
+      status: 'done',
+      minutes: Math.round((end - a.realStart) / 60000),
+      cardCount: a.cards.length,
+      cardIds: a.cards.map((c) => c.cardId),
+      cards: a.cards,
       mood: null,
       journalId: null,
     }
+  }
+
+  /** `endMs` só para quem informa a hora de término (treino esquecido); nunca no futuro. */
+  async function finish(endMs?: number): Promise<SessionRecord | null> {
+    const a = active.value
+    if (!a) return null
+    const now = Date.now()
+    const end = Math.max(a.realStart, Math.min(endMs ?? now, now))
     const f = await getFs()
+    // Outro toque encerrou enquanto carregava
+    if (active.value?.id !== a.id) return null
+    if (end - a.realStart < MIN_TRAINING_MS) {
+      setActive(null)
+      return null
+    }
     if (!f) {
-      // Sem conta não há onde gravar: encerra a sessão local para não ficar presa e avisa
+      // Sem conta não há onde gravar: encerra o treino local para não ficar preso e avisa
       setActive(null)
       throw new Error('Entre na sua conta para salvar o treino')
     }
-    const { rec: saved, written } = await writeSession(f, rec)
-
-    if (a.extra && written) {
-      const cal = useCalendarStore()
-      const ev = cal.events.find((e) => e.id === a.eventId)
-      if (ev) {
-        try {
-          await cal.moveSlot(ev, new Date(a.realStart), new Date(realEnd), 'one')
-        } catch (err) {
-          console.error('Falha ao ajustar o fim do evento extra', err)
-        }
-      }
-    }
-    pendingJournal.value = saved.journalId ? null : saved
+    const rec = buildRecord(a, end)
+    pushOutbox(f.uid, { op: 'write', record: rec })
     setActive(null)
-    return saved
+    await flush()
+    return rec
   }
 
-  /** Horário já passou do fim planejado (app fechado, Foco desmontado): encerra por tempo. */
-  async function finishIfExpired(now = Date.now()): Promise<SessionRecord | null> {
-    const a = active.value
-    if (!a || a.extra || now < a.plannedEnd) return null
-    return finish('timeEnded')
+  // ===== Fila de envio =====
+  async function getRecord(f: Fs, id: string): Promise<SessionRecord | null> {
+    const snap = await f.fs.getDoc(f.fs.doc(f.db, 'users', f.uid, 'sessions', id))
+    return snap.exists() ? (snap.data() as SessionRecord) : null
   }
 
-  /** Fechar a celebração encerra a sessão só se ela for da trilha celebrada. */
-  async function finishCompleted(trailId: string | null): Promise<SessionRecord | null> {
-    const a = active.value
-    if (!a || !trailId || a.trailId !== trailId) return null
-    return finish('completed')
+  async function patchRecord(f: Fs, id: string, patch: Partial<SessionRecord>): Promise<void> {
+    await f.fs.runTransaction(f.db, async (tx: Transaction) => {
+      tx.set(f.fs.doc(f.db, 'users', f.uid, 'sessions', id), patch, { merge: true })
+    })
+    revision.value++
   }
 
-  /** Logout: nada da conta anterior (sessão em curso, anotação pendente, última abertura) passa para a próxima. */
+  /** O "Perdido" de um horário que um treino passou a cumprir sai dos totais. */
+  async function dropMissed(f: Fs, eventId: string): Promise<void> {
+    const { doc, runTransaction, increment } = f.fs
+    const ref = doc(f.db, 'users', f.uid, 'sessions', eventId)
+    await runTransaction(f.db, async (tx: Transaction) => {
+      const snap = await tx.get(ref)
+      if (!snap.exists() || (snap.data() as SessionRecord).status !== 'missed') return
+      tx.delete(ref)
+      for (const k of statsKeys(snap.data() as SessionRecord)) {
+        tx.set(doc(f.db, 'users', f.uid, 'stats', k), nestStatsDelta({ missed: -1 }, increment), { merge: true })
+      }
+    })
+    revision.value++
+  }
+
+  function trainingCalendar(): TrainingCalendar | null {
+    const cal = useCalendarStore()
+    if (cal.tokenState !== 'connected' || !cal.trailCalendarId) return null
+    return {
+      eventsOn: (date) => cal.listTrailEventsBetween(startOfDay(parseISO(date)), endOfDay(parseISO(date))),
+      get: (id) => cal.getTrailEvent(id),
+      create: (input) => cal.createTrailEvent(input),
+      patch: (ev, patch) => cal.patchTrailEvent(ev, patch),
+      remove: (ev) => cal.removeTrailEvent(ev),
+    }
+  }
+
+  /** Envia o que estiver na fila. Nunca rejeita: o que falhar fica para a próxima. */
+  async function flush(): Promise<void> {
+    const f = await getFs()
+    if (!f) return
+    const trailOf = (id: string) => useTrailsStore().trails.find((t) => t.id === id)
+    try {
+      await flushOutbox({
+        uid: f.uid,
+        calendar: trainingCalendar(),
+        write: (rec) => writeSession(f, rec),
+        record: (id) => getRecord(f, id),
+        recordsOn: (date) => sessionsForRange(date, date),
+        patchRecord: (id, patch) => patchRecord(f, id, patch),
+        dropMissed: (eventId) => dropMissed(f, eventId),
+        trailName: (id) => trailOf(id)?.name ?? 'Treino',
+        linkFor: (id) => trailLink(appUrl(), id),
+        written: (rec) => {
+          pendingJournal.value = rec.journalId ? null : rec
+          revision.value++
+        },
+      })
+    } catch (err) {
+      console.warn('Envio do treino adiado', err)
+    }
+  }
+
+  /** Logout: nada da conta anterior (treino aberto, marcados, anotação pendente, última abertura) passa para a próxima. */
   function resetForLogout(): void {
     setActive(null)
+    setMarks(null)
+    prompt.value = null
     pendingJournal.value = null
     try { localStorage.removeItem(LAST_OPEN_KEY) } catch { /* ignora */ }
   }
@@ -255,13 +367,15 @@ export const useSessionsStore = defineStore('sessions', () => {
     const from = new Date(Math.max(last, now.getTime() - BACKFILL_DAYS * DAY_MS))
     const events = await cal.listTrailEventsBetween(from, now)
     if (events === null) return null
-    const running = active.value?.eventId
     const { collection, query, where, getDocs } = f.fs
     const snap = await getDocs(
       query(collection(f.db, 'users', f.uid, 'sessions'), where('date', '>=', getLocalDayISO(from))),
     )
-    const existing = new Set(snap.docs.map((d) => d.id))
-    if (running) existing.add(running)
+    const records = [
+      ...snap.docs.map((d) => d.data() as SessionRecord),
+      ...readOutbox(f.uid).flatMap((i) => (i.op === 'write' ? [i.record] : [])),
+    ]
+    const existing = new Set([...snap.docs.map((d) => d.id), ...records.flatMap((r) => eventIdOf(r) ?? [])])
     const missed = missedToBackfill(events, existing, now)
     let written = 0
     for (const rec of missed) {
@@ -375,8 +489,12 @@ export const useSessionsStore = defineStore('sessions', () => {
     const snap = await getDocs(
       query(collection(f.db, 'users', f.uid, 'sessions'), where('date', '>=', from), where('date', '<=', to), orderBy('date', 'asc')),
     )
-    return snap.docs.map((d) => d.data() as SessionRecord)
+    const stored = snap.docs.map((d) => d.data() as SessionRecord)
+    const ids = new Set(stored.map((r) => r.id))
+    const queued = readOutbox(f.uid).flatMap((i) =>
+      i.op === 'write' && !ids.has(i.record.id) && i.record.date >= from && i.record.date <= to ? [i.record] : [])
+    return [...stored, ...queued]
   }
 
-  return { active, pendingJournal, start, startExtra, finish, finishIfExpired, finishCompleted, resetForLogout, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
+  return { active, pendingJournal, prompt, revision, pendingCards, logCard, undoLog, unlog, declinePrompt, start, switchTo, finish, flush, resetForLogout, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
 })

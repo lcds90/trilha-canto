@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendaEvent, Trail } from '@/types'
-import type { ActiveSession } from '@/stores/sessions'
+import type { LogoSession } from './logoState'
 import { APPROACH_MS, BASE_LOGO_STATE, frontIcon, resolveLogoState } from './logoState'
 
 const D = (h: number, m = 0, day = 11) => new Date(2026, 11, day, h, m)
@@ -9,9 +9,9 @@ const hm = (s: string, day = 11) => { const [h, m] = s.split(':').map(Number); r
 function ev(trailId: string, s: string, e: string, day = 11): AgendaEvent {
   return { id: `${trailId}-${s}-${day}`, calendarId: 'trail', title: trailId, start: hm(s, day), end: hm(e, day), color: '', trailId, extra: false, recurringEventId: null, editable: true }
 }
-const act = (trailId: string, s: string, e: string): ActiveSession =>
-  ({ eventId: 'a', trailId, plannedStart: hm(s).getTime(), plannedEnd: hm(e).getTime(), realStart: hm(s).getTime(), extra: false })
-const run = (active: ActiveSession | null, events: AgendaEvent[], now: Date) => resolveLogoState({ active, events, trails, now })
+const act = (trailId: string, s: string, e: string): LogoSession =>
+  ({ eventId: 'a', trailId, plannedStart: hm(s).getTime(), plannedEnd: hm(e).getTime() })
+const run = (active: LogoSession | null, events: AgendaEvent[], now: Date) => resolveLogoState({ active, events, trails, now })
 
 describe('resolveLogoState', () => {
   it('sem nada: 🎶', () => expect(run(null, [], D(10))).toEqual(BASE_LOGO_STATE))

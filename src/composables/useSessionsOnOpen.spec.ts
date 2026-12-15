@@ -7,7 +7,7 @@ const h = await vi.hoisted(async () => {
   return {
     auth: reactive({ user: null as null | { uid: string }, ready: false }),
     cal: reactive({ tokenState: 'needsReconnect' as string, trailCalendarId: 'trail' as string | null }),
-    ses: { backfillMissed: vi.fn(async (): Promise<number | null> => 0), finishIfExpired: vi.fn(async () => null) },
+    ses: { backfillMissed: vi.fn(async (): Promise<number | null> => 0), flush: vi.fn(async () => {}) },
   }
 })
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => h.auth }))
@@ -27,20 +27,21 @@ beforeEach(() => {
   h.cal.tokenState = 'needsReconnect'
   h.cal.trailCalendarId = 'trail'
   h.ses.backfillMissed.mockReset().mockResolvedValue(0)
-  h.ses.finishIfExpired.mockReset().mockResolvedValue(null)
+  h.ses.flush.mockReset().mockResolvedValue(undefined)
 })
 
 describe('useSessionsOnOpen', () => {
-  it('encerra horário vencido uma vez quando o login fica pronto', async () => {
+  it('envia a fila quando o login fica pronto e de novo ao conectar a agenda', async () => {
     start()
     h.auth.user = { uid: 'u1' }
     await flush()
-    expect(h.ses.finishIfExpired).not.toHaveBeenCalled()
+    expect(h.ses.flush).not.toHaveBeenCalled()
     h.auth.ready = true
     await flush()
+    expect(h.ses.flush).toHaveBeenCalledTimes(1)
     h.cal.tokenState = 'connected'
     await flush()
-    expect(h.ses.finishIfExpired).toHaveBeenCalledTimes(1)
+    expect(h.ses.flush.mock.calls.length).toBeGreaterThanOrEqual(2)
   })
 
   it('backfill sem leitura (null) tenta de novo ao reconectar; com sucesso, não repete', async () => {

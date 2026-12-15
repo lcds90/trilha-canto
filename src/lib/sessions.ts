@@ -1,19 +1,5 @@
 import { getLocalDayISO } from '@/lib/date'
-import type { AgendaEvent, SessionRecord, SessionStatus } from '@/types'
-
-/** Classifica a sessão: sem execução real = perdida; extra; concluída ou parcial. */
-export function classifySession(input: {
-  plannedStart: number
-  plannedEnd: number
-  realStart: number | null
-  realEnd: number | null
-  trailCompleted: boolean
-  extra: boolean
-}): SessionStatus {
-  if (input.realStart === null || input.realEnd === null) return 'missed'
-  if (input.extra) return 'extra'
-  return input.trailCompleted ? 'done' : 'partial'
-}
+import type { AgendaEvent, SessionRecord } from '@/types'
 
 /** Chaves dos documentos de totais (mês e ano), pelo dia local do início. */
 export function statsKeys(session: SessionRecord): [month: string, year: string] {
@@ -52,7 +38,7 @@ export function missedToBackfill(
   const limit = now.getTime() - BACKFILL_DAYS * 86400000
   return events
     // sem trilha não há treino a cobrar
-    .filter((e) => e.editable && !!e.trailId && !existingIds.has(e.id) && e.end <= now && e.start.getTime() >= limit)
+    .filter((e) => e.editable && !e.extra && !!e.trailId && !existingIds.has(e.id) && e.end <= now && e.start.getTime() >= limit)
     .map((e) => ({
       id: e.id,
       date: getLocalDayISO(e.start),
