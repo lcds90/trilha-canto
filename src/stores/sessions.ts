@@ -442,15 +442,19 @@ export const useSessionsStore = defineStore('sessions', () => {
     revision.value++
   }
 
-  function trainingCalendar(): TrainingCalendar | null {
+  function trainingCalendar(uid: string): TrainingCalendar | null {
     const cal = useCalendarStore()
     if (cal.tokenState !== 'connected' || !cal.trailCalendarId) return null
+    // A conta pode trocar no meio do envio: nada da anterior vai para a agenda da nova
+    const mine = async () => {
+      if ((await getFs())?.uid !== uid) throw new Error('A conta mudou durante o envio')
+    }
     return {
-      eventsOn: (date) => cal.listTrailEventsBetween(startOfDay(parseISO(date)), endOfDay(parseISO(date))),
-      get: (id) => cal.getTrailEvent(id),
-      create: (input) => cal.createTrailEvent(input),
-      patch: (ev, patch) => cal.patchTrailEvent(ev, patch),
-      remove: (ev) => cal.removeTrailEvent(ev),
+      eventsOn: async (date) => { await mine(); return cal.listTrailEventsBetween(startOfDay(parseISO(date)), endOfDay(parseISO(date))) },
+      get: async (id) => { await mine(); return cal.getTrailEvent(id) },
+      create: async (input) => { await mine(); await cal.createTrailEvent(input) },
+      patch: async (ev, patch) => { await mine(); await cal.patchTrailEvent(ev, patch) },
+      remove: async (ev) => { await mine(); await cal.removeTrailEvent(ev) },
     }
   }
 
@@ -462,7 +466,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     try {
       await flushOutbox({
         uid: f.uid,
-        calendar: trainingCalendar(),
+        calendar: trainingCalendar(f.uid),
         write: (rec) => writeSession(f, rec),
         record: (id) => getRecord(f, id),
         recordsOn: (date) => sessionsForRange(date, date),

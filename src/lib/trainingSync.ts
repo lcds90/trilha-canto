@@ -32,7 +32,7 @@ const PERMANENT = [400, 404, 409, 410]
 
 let chain: Promise<unknown> = Promise.resolve()
 
-/** Em ordem, uma execução por vez; para no primeiro erro e mantém o item. */
+/** Em ordem, uma execução por vez; o item que falha fica na fila. */
 export function flushOutbox(deps: SyncDeps): Promise<void> {
   const next = chain.then(() => run(deps))
   chain = next.catch(() => {})
@@ -40,17 +40,24 @@ export function flushOutbox(deps: SyncDeps): Promise<void> {
 }
 
 async function run(deps: SyncDeps): Promise<void> {
+  // Uma falha do Google segura só o que é da agenda (a ordem importa); as gravações no Firestore seguem
+  let calendarError: { err: unknown } | null = null
   for (;;) {
-    const item = readOutbox(deps.uid).find((i) => i.op === 'write' || deps.calendar)
-    if (!item) return
+    const item = readOutbox(deps.uid).find((i) => i.op === 'write' || (deps.calendar && !calendarError))
+    if (!item) break
     try {
       await handle(deps, item)
     } catch (err) {
-      if (!(err instanceof CalendarApiError && PERMANENT.includes(err.status))) throw err
+      if (!(err instanceof CalendarApiError && PERMANENT.includes(err.status))) {
+        if (item.op === 'write') throw err
+        calendarError = { err }
+        continue
+      }
       console.error('Envio descartado pelo Google Agenda', item, err)
     }
     dropOutbox(item)
   }
+  if (calendarError) throw calendarError.err
 }
 
 async function handle(deps: SyncDeps, item: OutboxItem): Promise<void> {

@@ -199,4 +199,31 @@ describe('envio do treino', () => {
     expect(await sessions.queueMissingLinks()).toBeNull()
     expect(localStorage.getItem('trilha-musical-links:v1:u1')).toBeNull()
   })
+
+  it('falha do Google não segura a gravação dos treinos seguintes, e a agenda é atualizada depois', async () => {
+    const { sessions } = setup([])
+    const spy = vi.spyOn(deps.api, 'listEvents').mockRejectedValue(new Error('cota do Google'))
+    const a = await train(sessions, 20)
+    later(10)
+    const b = await train(sessions, 15)
+    expect(stored(a.id)).toMatchObject({ minutes: 20 })
+    expect(stored(b.id)).toMatchObject({ minutes: 15 })
+    expect(stats()).toMatchObject({ done: 2, minutes: 35 })
+    spy.mockRestore()
+    await sessions.flush()
+    expect(await googleEvents()).toHaveLength(2)
+    expect(readOutbox('u1')).toEqual([])
+  })
+
+  it('troca de conta no meio do envio não escreve na agenda da conta nova', async () => {
+    const { sessions } = setup([])
+    vi.spyOn(deps.api, 'getEvent').mockImplementationOnce(async () => {
+      fbAuth.currentUser = { uid: 'u2' }
+      return null
+    })
+    const create = vi.spyOn(deps.api, 'createSlot')
+    await train(sessions)
+    expect(create).not.toHaveBeenCalled()
+    expect(readOutbox('u1').map((i) => i.op)).toEqual(['event'])
+  })
 })

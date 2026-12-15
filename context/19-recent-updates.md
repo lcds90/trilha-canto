@@ -2,6 +2,8 @@
 
 ## 6.2.0 — Treino iniciado pelo usuário (2026-12-14)
 
+- `minAppVersion` 6.2.0: versões antigas gravariam "Perdido" sobre um horário já treinado (não conhecem `eventId`).
+- Fila: uma falha do Google segura só os envios à agenda (as gravações no Firestore seguem), e nada é enviado à agenda se a conta mudar no meio.
 - Treino começa e termina por toque; o tempo é o real. Detalhes em `context/29-agenda-foco-diario.md` (*Treino*).
 - Novos: `lib/training.ts`, `trainingSync.ts`, `outbox.ts`, `trailLink.ts`, `components/training/` (`TrainingPrompt`, `TrainingForm`), `composables/useCardDone.ts`.
 - Removidos: `SlotSuggestion.vue`, `autoEnterSlot`, `startExtra`/`finishIfExpired`/`finishCompleted`, `classifySession`, `estimateMinutes`, `retrailSlot`.

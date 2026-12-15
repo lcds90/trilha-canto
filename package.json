@@ -1,7 +1,7 @@
 {
   "name": "trilha-canto",
   "version": "6.2.0",
-  "minAppVersion": "6.0.0",
+  "minAppVersion": "6.2.0",
   "private": true,
   "type": "module",
   "scripts": {

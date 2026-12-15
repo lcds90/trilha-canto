@@ -3,6 +3,13 @@ import pkg from '../../package.json'
 import { notesBetween, RELEASE_NOTES } from './releaseNotes'
 import { compareVersions } from '@/lib/version'
 
+describe('minAppVersion', () => {
+  // Versões antes da 6.2 não reconhecem o treino ligado ao horário e gravariam "Perdido" por cima
+  it('bloqueia as versões que contariam o mesmo horário como feito e perdido', () => {
+    expect(compareVersions(pkg.minAppVersion, '6.2.0')).toBeGreaterThanOrEqual(0)
+  })
+})
+
 describe('RELEASE_NOTES', () => {
   it('a primeira entrada é a versão atual do package.json', () => {
     expect(RELEASE_NOTES[0]?.version).toBe(pkg.version)
