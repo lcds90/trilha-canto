@@ -365,3 +365,16 @@ describe('calendar store', () => {
     expect(store.visibleIds).toEqual([])
   })
 })
+
+describe('calendar store: eventos de treino', () => {
+  it('lê, altera e remove mesmo com o app marcado como offline', async () => {
+    const { store, api } = setup({ getEvent: vi.fn(async () => ev('a', 'trail')) })
+    store.offline = true
+    const got = await store.getTrailEvent('a')
+    expect(got!.id).toBe('a')
+    await store.patchTrailEvent(got!, { description: 'x' })
+    expect(api.updateSlot).toHaveBeenCalledWith('trail', got, { description: 'x' }, 'one')
+    await store.removeTrailEvent(got!)
+    expect(api.deleteSlot).toHaveBeenCalledWith('trail', got, 'one')
+  })
+})

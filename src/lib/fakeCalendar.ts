@@ -42,16 +42,22 @@ export function createFakeCalendarDeps(seed: FakeCalendarSeed): CalendarDeps {
         .filter((e) => e.calendarId === calendarId && e.end > timeMin && e.start < timeMax)
         .map((e) => ({ ...e, color: color ?? e.color, editable: calendarId === trailCalendarId && e.editable }))
         .sort((a, b) => a.start.getTime() - b.start.getTime()),
-    createSlot: async (calendarId: string, input: { trailId: string | null; title: string; start: Date; end: Date; extra?: boolean }) => {
+    getEvent: async (calendarId: string, id: string) => {
+      const found = store.find((e) => e.id === id && e.calendarId === calendarId)
+      return found ? { ...found, editable: true } : null
+    },
+    createSlot: async (calendarId: string, input: { trailId: string | null; title: string; start: Date; end: Date; extra?: boolean; id?: string; description?: string }) => {
+      const same = input.id ? store.find((e) => e.id === input.id && e.calendarId === calendarId) : undefined
+      if (same) return { ...same }
       const ev: AgendaEvent = {
-        id: `fake-${++seq}`, calendarId, title: input.title, start: input.start, end: input.end,
+        id: input.id ?? `fake-${++seq}`, calendarId, description: input.description, title: input.title, start: input.start, end: input.end,
         color: seed.calendars.find((c) => c.id === calendarId)?.color ?? '#8b5cf6',
         trailId: input.trailId, extra: !!input.extra, recurringEventId: null, editable: true,
       }
       store.push(ev)
       return { ...ev }
     },
-    updateSlot: async (calendarId: string, ev: AgendaEvent, patch: { start?: Date; end?: Date; trailId?: string | null; title?: string }) => {
+    updateSlot: async (calendarId: string, ev: AgendaEvent, patch: { start?: Date; end?: Date; trailId?: string | null; title?: string; description?: string }) => {
       const i = store.findIndex((e) => e.id === ev.id && e.calendarId === calendarId)
       if (i >= 0) store[i] = { ...store[i]!, ...patch }
     },

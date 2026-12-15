@@ -14,5 +14,13 @@ const instrument = computed<Instrument | null>(() => {
 </script>
 
 <template>
-  <TrailsPage embedded :initial-instrument="instrument" />
+  <!-- Raiz fixa: TrailsPage troca de elemento ao criar trilha, e a <Transition> de rota
+       deixaria o novo preso em opacity: 0 -->
+  <div class="plans">
+    <TrailsPage embedded :initial-instrument="instrument" />
+  </div>
 </template>
+
+<style scoped>
+.plans { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+</style>

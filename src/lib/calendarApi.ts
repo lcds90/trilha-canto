@@ -30,6 +30,9 @@ export interface SlotInput {
   end: Date
   rrule?: string
   extra?: boolean
+  /** Id escolhido pelo app (base32hex): repetir o envio não duplica o evento. */
+  id?: string
+  description?: string
 }
 
 export interface SlotPatch {
@@ -38,12 +41,14 @@ export interface SlotPatch {
   trailId?: string | null
   title?: string
   rrule?: string | null
+  description?: string
 }
 
 export type SlotScope = 'one' | 'following'
 
 interface RawEvent {
   id: string
+  status?: string
   summary?: string
   description?: string
   location?: string
@@ -66,6 +71,8 @@ export function toGoogleEvent(input: SlotInput): Record<string, unknown> {
     extendedProperties: { private: priv },
     reminders: { useDefault: false, overrides: [{ method: 'popup', minutes: 10 }] },
   }
+  if (input.id) body.id = input.id
+  if (input.description !== undefined) body.description = input.description
   if (input.rrule) {
     body.recurrence = [input.rrule.startsWith('RRULE:') ? input.rrule : `RRULE:${input.rrule}`]
   }
@@ -216,12 +223,33 @@ export function createCalendarApi(getToken: () => Promise<string>, fetchFn: type
   }
 
   async function createSlot(calendarId: string, input: SlotInput): Promise<AgendaEvent> {
-    const raw = await call<RawEvent>(
-      'POST',
-      `/calendars/${encodeURIComponent(calendarId)}/events`,
-      toGoogleEvent(input),
-    )
-    return fromGoogleEvent(raw, calendarId, DEFAULT_COLOR, calendarId)
+    try {
+      const raw = await call<RawEvent>(
+        'POST',
+        `/calendars/${encodeURIComponent(calendarId)}/events`,
+        toGoogleEvent(input),
+      )
+      return fromGoogleEvent(raw, calendarId, DEFAULT_COLOR, calendarId)
+    } catch (err) {
+      // Id já usado: o envio anterior chegou. Apagado pelo usuário, o 409 segue para quem chamou
+      if (input.id && err instanceof CalendarApiError && err.status === 409) {
+        const existing = await getEvent(calendarId, input.id)
+        if (existing) return existing
+      }
+      throw err
+    }
+  }
+
+  /** Um evento pelo id; `null` quando não existe mais. */
+  async function getEvent(calendarId: string, id: string): Promise<AgendaEvent | null> {
+    try {
+      const raw = await call<RawEvent>('GET', evPath(calendarId, id))
+      if (raw.status === 'cancelled') return null
+      return fromGoogleEvent(raw, calendarId, DEFAULT_COLOR, calendarId)
+    } catch (err) {
+      if (err instanceof CalendarApiError && (err.status === 404 || err.status === 410)) return null
+      throw err
+    }
   }
 
   const evPath = (calendarId: string, id: string) =>
@@ -230,6 +258,7 @@ export function createCalendarApi(getToken: () => Promise<string>, fetchFn: type
   function oneBody(patch: SlotPatch): Record<string, unknown> {
     const body: Record<string, unknown> = {}
     if (patch.title !== undefined) body.summary = patch.title
+    if (patch.description !== undefined) body.description = patch.description
     if (patch.start) body.start = { dateTime: patch.start.toISOString() }
     if (patch.end) body.end = { dateTime: patch.end.toISOString() }
     if (patch.trailId !== undefined) {
@@ -310,5 +339,5 @@ export function createCalendarApi(getToken: () => Promise<string>, fetchFn: type
     else await truncate(calendarId, ev, p)
   }
 
-  return { listCalendars, ensureTrailCalendar, listEvents, createSlot, updateSlot, deleteSlot }
+  return { listCalendars, ensureTrailCalendar, listEvents, getEvent, createSlot, updateSlot, deleteSlot }
 }

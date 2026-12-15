@@ -332,7 +332,11 @@ export const useCalendarStore = defineStore('calendar', () => {
       }
       throw err
     }
-    // Invalida a agenda em todas as janelas em cache (semana e mês se sobrepõem)
+    invalidate(calendarId)
+  }
+
+  // Invalida a agenda em todas as janelas em cache (semana e mês se sobrepõem)
+  function invalidate(calendarId: string): void {
     for (const cw of Object.values(cache)) if (cw.cals[calendarId]) cw.cals[calendarId].at = 0
     void loadRange(window.value.timeMin, window.value.timeMax, { force: true })
   }
@@ -391,7 +395,7 @@ export const useCalendarStore = defineStore('calendar', () => {
   /** Edição única (trilha e/ou horário e/ou título): um só `updateSlot`, sem duplicar a série. */
   async function editSlot(
     ev: AgendaEvent,
-    patch: { start?: Date; end?: Date; trailId?: string | null; title?: string },
+    patch: { start?: Date; end?: Date; trailId?: string | null; title?: string; description?: string },
     scope: SlotScope,
   ): Promise<void> {
     await mutate(
@@ -407,6 +411,30 @@ export const useCalendarStore = defineStore('calendar', () => {
       () => getDeps().api.deleteSlot(ev.calendarId, ev, scope),
       ev.calendarId,
     )
+  }
+
+  // Envio de treino: roda em segundo plano, então não desiste por causa do selo "offline"
+  async function getTrailEvent(id: string): Promise<AgendaEvent | null> {
+    const cid = requireTrail()
+    return withRetry(() => getDeps().api.getEvent(cid, id))
+  }
+
+  async function patchTrailEvent(ev: AgendaEvent, patch: { start?: Date; end?: Date; description?: string }): Promise<void> {
+    await withRetry(() => getDeps().api.updateSlot(ev.calendarId, ev, patch, 'one'))
+    events.value = events.value.map((e) => (e.id === ev.id && e.calendarId === ev.calendarId ? { ...e, ...patch } : e))
+    invalidate(ev.calendarId)
+  }
+
+  async function createTrailEvent(input: SlotInput): Promise<void> {
+    const cid = requireTrail()
+    await withRetry(() => getDeps().api.createSlot(cid, input))
+    invalidate(cid)
+  }
+
+  async function removeTrailEvent(ev: AgendaEvent): Promise<void> {
+    await withRetry(() => getDeps().api.deleteSlot(ev.calendarId, ev, 'one'))
+    events.value = events.value.filter((e) => !(e.id === ev.id && e.calendarId === ev.calendarId))
+    invalidate(ev.calendarId)
   }
 
   const trailEvents = computed(() => events.value.filter((e) => e.calendarId === trailCalendarId.value))
@@ -448,6 +476,6 @@ export const useCalendarStore = defineStore('calendar', () => {
   return {
     tokenState, calendars, visibleIds, trailCalendarId, events, offline, loading, window,
     connect, reconnect, loadWindow, loadRange, setVisible, editSlot, createSlot, moveSlot, retrailSlot, deleteSlot,
-    trailEvents, listTrailEventsBetween, syncPrefsFromCloud, disconnect, resetForLogout,
+    trailEvents, listTrailEventsBetween, getTrailEvent, patchTrailEvent, createTrailEvent, removeTrailEvent, syncPrefsFromCloud, disconnect, resetForLogout,
   }
 })

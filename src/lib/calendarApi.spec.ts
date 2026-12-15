@@ -255,3 +255,36 @@ describe('calendarApi', () => {
     })
   })
 })
+
+describe('calendarApi: registro de treino', () => {
+  const input = { id: 'abc123', trailId: 't1', title: 'Piano', start: new Date('2026-12-14T20:00:00Z'), end: new Date('2026-12-14T21:00:00Z'), description: 'oi' }
+
+  it('toGoogleEvent leva id próprio e descrição', () => {
+    const g = toGoogleEvent(input) as any
+    expect(g.id).toBe('abc123')
+    expect(g.description).toBe('oi')
+  })
+
+  it('updateSlot envia a descrição', async () => {
+    const { calls, fn } = fake([{}])
+    const ev = { id: 'e1', recurringEventId: null } as AgendaEvent
+    await api(fn).updateSlot('trail', ev, { description: 'x' }, 'one')
+    expect(calls[0]).toMatchObject({ method: 'PATCH', body: { description: 'x' } })
+  })
+
+  it('getEvent devolve null para evento que não existe mais', async () => {
+    for (const r of [new Response('', { status: 404 }), new Response('', { status: 410 }), { id: 'e1', status: 'cancelled' }]) {
+      const { fn } = fake([r])
+      expect(await api(fn).getEvent('trail', 'e1')).toBeNull()
+    }
+    const { fn } = fake([{ id: 'e1', summary: 'Piano', start: { dateTime: '2026-12-14T20:00:00Z' }, end: { dateTime: '2026-12-14T21:00:00Z' } }])
+    expect(await api(fn).getEvent('trail', 'e1')).toMatchObject({ id: 'e1', title: 'Piano', editable: true })
+  })
+
+  it('createSlot repetido (409) devolve o evento que já existe', async () => {
+    const { calls, fn } = fake([new Response('', { status: 409 }), { id: 'abc123', summary: 'Piano', start: { dateTime: '2026-12-14T20:00:00Z' }, end: { dateTime: '2026-12-14T21:00:00Z' } }])
+    expect(await api(fn).createSlot('trail', input)).toMatchObject({ id: 'abc123' })
+    expect(calls[1]).toMatchObject({ method: 'GET' })
+    expect(calls[1]!.url).toContain('/events/abc123')
+  })
+})
