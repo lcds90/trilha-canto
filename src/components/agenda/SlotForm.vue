@@ -61,6 +61,13 @@ function addName() {
   songName.value = ''
 }
 
+// Toque fora só fecha se nada mudou
+const snapshot = () => JSON.stringify([trailId.value, date.value, time.value, duration.value, kind.value, days.value, picked.value, fresh.value, songName.value])
+const initial = snapshot()
+function onBackdrop() {
+  if (snapshot() === initial) emit('cancel')
+}
+
 function toggle(d: RruleDay) {
   days.value = days.value.includes(d) ? days.value.filter((x) => x !== d) : [...days.value, d]
 }
@@ -87,7 +94,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 
 <template>
   <Teleport to="body">
-    <div class="sf-back" @click.self="emit('cancel')">
+    <div class="sf-back" @click.self="onBackdrop">
       <form ref="dialog" class="sf" role="dialog" aria-modal="true" aria-labelledby="sf-t" @submit.prevent="submit">
         <h3 id="sf-t">{{ isEdit ? 'Editar horário' : 'Novo horário de treino' }}</h3>
 
@@ -149,8 +156,8 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 </template>
 
 <style scoped>
-.sf-back { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; background: rgb(4 5 14 / 0.6); backdrop-filter: blur(4px); padding: 16px; }
-.sf { width: min(440px, 100%); max-height: 92dvh; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: sf-in .18s ease-out; }
+.sf-back { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; background: var(--scrim); backdrop-filter: blur(4px); padding: 16px; }
+.sf { width: min(440px, 100%); max-height: 92dvh; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: sf-in .18s ease-out; }
 @keyframes sf-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 .sf > * { flex-shrink: 0; }
 .sf h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title); font-weight: 600; }

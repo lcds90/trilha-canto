@@ -1,5 +1,12 @@
 # Histórico de Atualizações Recentes
 
+## 6.3.0 — Pendências da revisão de design (2026-12-15)
+
+- `deleteTraining` devolve um "desfazer" (`restoreTraining`): regrava o registro, religa o diário e o humor; treino "extra" volta com id novo (o Google não reaproveita id excluído).
+- `reportPending` avisa quando a gravação ou a atualização da Agenda ficou na fila, com "Tentar agora".
+- Atalho `S` (botão `[data-training-toggle]` do Foco) e dica de primeira vez no `TrainingPrompt` (`trilha-musical-training-hint:v1`).
+- `UndoToast` com região viva sempre montada; acervo usa o aviso global, nomes acessíveis por vídeo e leva o foco ao player; `SlotForm` não fecha no toque fora com mudanças.
+
 ## 6.2.1 — Ajustes da revisão de design (2026-12-14)
 
 - Treino com menos de 1 min: os cards voltam aos pendentes e um aviso oferece "Continuar treinando". "Encerrar treino" com o treino esquecido (>= `FORGOTTEN_MS`) reabre a pergunta da hora (`useSessionTracker.askEnd`).

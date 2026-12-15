@@ -101,7 +101,7 @@ describe('Acervo em lista única', () => {
     await mount()
     await click(btn('Mostrar só salvos'))
     await click(btn('Assistir Antigo'))
-    await click(btn('Remover dos salvos'))
+    await click(btn('Salvar Antigo'))
     // o card some com uma animação curta antes de sair do DOM
     await vi.waitFor(() => expect(players()).toBe(0))
   })

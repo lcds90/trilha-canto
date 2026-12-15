@@ -315,6 +315,11 @@ function onKeydown(e: KeyboardEvent) {
     case 'e':
       if (playerStore.activeExercise) playerStore.editingCardId = playerStore.activeExercise.id
       break
+    case 's':
+      // Mesmo botão do Foco: inicia o treino da trilha aberta ou encerra o que está em andamento
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      document.querySelector<HTMLButtonElement>('[data-training-toggle]')?.click()
+      break
     case 'm':
       metronome.toggle()
       break

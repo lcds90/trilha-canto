@@ -300,6 +300,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     setActive(null)
     await flush()
     await refreshDay(rec.date)
+    reportPending(f.uid, rec.id)
     return rec
   }
 
@@ -332,6 +333,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     if (rec.date === getLocalDayISO(new Date())) setPending(input.trailId, [])
     await flush()
     await refreshDay(rec.date)
+    reportPending(f.uid, rec.id)
     return rec
   }
 
@@ -379,21 +381,32 @@ export const useSessionsStore = defineStore('sessions', () => {
     return next
   }
 
-  async function deleteTraining(id: string): Promise<void> {
+  /** Avisa o que ficou só no aparelho: sem isto, a falha de envio passaria em silêncio. */
+  function reportPending(uid: string, recordId: string): void {
+    const mine = readOutbox(uid).filter((i) => (i.op === 'write' && i.record.id === recordId) || (i.op === 'event' && i.recordId === recordId))
+    if (!mine.length) return
+    const retry = { label: 'Tentar agora', run: () => { void flush().then(() => reportPending(uid, recordId)) } }
+    if (mine.some((i) => i.op === 'write')) useUndo().notify('Sem conexão: o treino ficou guardado no aparelho', retry)
+    else useUndo().notify('Treino salvo. O Google Agenda ainda não foi atualizado', retry)
+  }
+
+  /** Apaga o treino e devolve como desfazer (`null` se não havia o que apagar). */
+  async function deleteTraining(id: string): Promise<(() => Promise<void>) | null> {
     const f = await fsForTraining()
     await flush()
-    let queued: string | null = null
+    let queued: SessionRecord | null = null
     for (const item of readOutbox(f.uid)) {
-      if (item.op === 'write' && item.record.id === id) queued = item.record.date
+      if (item.op === 'write' && item.record.id === id) queued = item.record
       else if (!(item.op === 'event' && item.recordId === id)) continue
       dropOutbox(item)
     }
     if (pendingJournal.value?.id === id) pendingJournal.value = null
     // Nunca chegou a ser gravado: sair da fila basta
     if (queued) {
+      const back = queued
       revision.value++
-      await refreshDay(queued)
-      return
+      await refreshDay(back.date)
+      return () => restoreTraining(back)
     }
     const { doc, runTransaction, increment } = f.fs
     const ref = doc(f.db, 'users', f.uid, 'sessions', id)
@@ -411,7 +424,7 @@ export const useSessionsStore = defineStore('sessions', () => {
       if (noteRef && note?.exists()) tx.set(noteRef, { sessionId: null }, { merge: true })
       return prev
     })
-    if (!rec) return
+    if (!rec) return null
     const eventId = eventIdOf(rec)
     if (eventId && rec.trailId) {
       if (rec.eventId === rec.id) pushOutbox(f.uid, { op: 'remove', eventId })
@@ -423,6 +436,28 @@ export const useSessionsStore = defineStore('sessions', () => {
     revision.value++
     await flush()
     await refreshDay(rec.date)
+    return () => restoreTraining(rec)
+  }
+
+  async function restoreTraining(prev: SessionRecord): Promise<void> {
+    const f = await fsForTraining()
+    // O Google não reaproveita o id de um evento excluído: o treino "extra" volta com id novo
+    const extra = prev.eventId === prev.id
+    const rec: SessionRecord = extra ? { ...prev, id: newTrainingId(), eventId: null } : prev
+    pushOutbox(f.uid, { op: 'write', record: rec })
+    await flush()
+    if (rec.journalId) {
+      const { doc, runTransaction } = f.fs
+      const noteRef = doc(f.db, 'users', f.uid, 'journal', rec.journalId)
+      await runTransaction(f.db, async (tx: Transaction) => {
+        if (!(await tx.get(noteRef)).exists()) return
+        applyMood(f, tx, { ...rec, mood: null }, rec.mood)
+        tx.set(noteRef, { sessionId: rec.id }, { merge: true })
+      })
+    }
+    revision.value++
+    await refreshDay(rec.date)
+    reportPending(f.uid, rec.id)
   }
 
   // ===== Fila de envio =====

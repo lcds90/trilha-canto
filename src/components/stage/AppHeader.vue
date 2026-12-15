@@ -122,6 +122,7 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
     ['I', 'Trocar instrumento'],
   ] },
   { title: 'Ferramentas', items: [
+    ['S', 'Iniciar / encerrar o treino (no Foco)'],
     ['M', 'Ligar / desligar metrônomo'],
     ['T', 'Iniciar / pausar timer'],
     ['V', 'Ativar / desativar voz'],

@@ -59,7 +59,7 @@ const slotTrail = computed(() => {
       <p class="now">Treinando {{ running.name }} · <strong class="readout">{{ running.minutes }} min</strong></p>
       <span class="sep" aria-hidden="true"></span>
       <div class="actions">
-        <button type="button" class="pill" @click="onEnd">Encerrar treino</button>
+        <button type="button" class="pill" data-training-toggle aria-keyshortcuts="S" @click="onEnd">Encerrar treino</button>
       </div>
     </div>
     <template v-else>
@@ -73,7 +73,7 @@ const slotTrail = computed(() => {
       />
       <div v-if="open" class="actions">
         <!-- Com o cartão "Iniciar o treino?" aberto, o amarelo fica só nele -->
-        <button type="button" class="pill" :class="{ primary: sessions.prompt?.kind !== 'start' }" @click="onStart(open.id)">Iniciar treino de {{ open.name }}</button>
+        <button type="button" class="pill" :class="{ primary: sessions.prompt?.kind !== 'start' }" data-training-toggle aria-keyshortcuts="S" @click="onStart(open.id)">Iniciar treino de {{ open.name }}</button>
         <button v-if="slotTrail" type="button" class="pill" @click="onStart(slotTrail)">Iniciar {{ slot!.title }}</button>
       </div>
     </template>

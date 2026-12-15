@@ -23,7 +23,10 @@ const props = defineProps<{
 
 // O card compacto cresce ao virar player (e encolhe ao sair) em vez de saltar
 const root = ref<HTMLElement | null>(null)
-watch(() => props.playing, async () => {
+const player = ref<HTMLElement | null>(null)
+watch(() => props.playing, async (on) => {
+  // A miniatura some ao tocar: o foco vai para o player em vez de cair no começo da página
+  if (on && root.value?.contains(document.activeElement)) void nextTick(() => player.value?.focus({ preventScroll: true }))
   const el = root.value
   if (!el || !props.compact || reducedMotion()) return
   const from = el.offsetHeight
@@ -37,7 +40,7 @@ defineEmits<{ (e: 'play'): void; (e: 'add'): void; (e: 'toggle-favorite'): void 
 <template>
   <li ref="root" data-card class="item" :class="{ compact: compact && !playing }">
     <div class="media">
-      <div v-if="playing" class="player"><YouTubePlayer :video-id="video.videoId" autoplay /></div>
+      <div v-if="playing" ref="player" class="player" tabindex="-1" role="group" :aria-label="`Player: ${video.title}`"><YouTubePlayer :video-id="video.videoId" autoplay /></div>
       <button v-else type="button" class="thumb" :aria-label="`Assistir ${video.title}`" @click="$emit('play')">
         <img :src="video.thumb || `https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`" alt="" loading="lazy" referrerpolicy="no-referrer" />
         <span class="play" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
@@ -62,9 +65,9 @@ defineEmits<{ (e: 'play'): void; (e: 'add'): void; (e: 'toggle-favorite'): void 
       <template v-else>
         <button
           type="button" class="btn-ghost fav" :class="{ on: favorite }" :aria-pressed="favorite"
-          :aria-label="favorite ? 'Remover dos salvos' : 'Salvar'" :data-tip="favorite ? 'Remover dos salvos' : 'Salvar'" @click="$emit('toggle-favorite')"
+          :aria-label="`Salvar ${video.title}`" :data-tip="favorite ? 'Remover dos salvos' : 'Salvar'" @click="$emit('toggle-favorite')"
         ><svg width="18" height="18" viewBox="0 0 24 24" :fill="favorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z" /></svg></button>
-        <button type="button" class="btn-add" @click="$emit('add')">Adicionar à rotina</button>
+        <button type="button" class="btn-add" :aria-label="`Adicionar à rotina: ${video.title}`" @click="$emit('add')">Adicionar à rotina</button>
       </template>
     </div>
   </li>

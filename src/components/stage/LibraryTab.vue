@@ -14,7 +14,7 @@ import SuggestionsTab from './SuggestionsTab.vue'
 import VideoCard from './VideoCard.vue'
 import AnimatedNumber from '@/components/AnimatedNumber.vue'
 import { useCardStagger } from '@/composables/useCardStagger'
-import { fadeEnter, fadeLeave, leaveCard } from '@/composables/listMotion'
+import { leaveCard } from '@/composables/listMotion'
 
 /**
  * Guia "Acervo" da etapa, lista única: "Sugestões de hoje" (`SuggestionsTab`) e o histórico.
@@ -24,7 +24,7 @@ import { fadeEnter, fadeLeave, leaveCard } from '@/composables/listMotion'
 const playerStore = usePlayerStore()
 const routineStore = useRoutineStore()
 const trails = useTrailsStore()
-const { offerUndo } = useUndo()
+const { offerUndo, notify } = useUndo()
 const { lib, favorites, ready } = useVideoLibrary()
 const { daily } = useDailySuggestions()
 const admin = isAdmin()
@@ -94,7 +94,7 @@ const mine = computed(() => {
 })
 
 function addItem(itemId: string, name: string) {
-  if (node.value && routineStore.addFromLibrary(node.value.id, itemId)) toast(`"${name}" adicionado à rotina`)
+  if (node.value && routineStore.addFromLibrary(node.value.id, itemId)) notify(`"${name}" adicionado à rotina`)
 }
 
 function removeItem(itemId: string, name: string) {
@@ -110,11 +110,6 @@ useCardStagger(root, () => JSON.stringify([
   [...saved.value], [...cards.value.keys()],
 ]))
 
-const added = ref('')
-function toast(message: string) {
-  added.value = message
-  setTimeout(() => (added.value = ''), 3000)
-}
 function add(v: { videoId: string; title: string; duration?: number }) {
   if (!node.value) return
   routineStore.createCard(node.value.id, {
@@ -122,7 +117,7 @@ function add(v: { videoId: string; title: string; duration?: number }) {
     name: v.title,
     media: [{ id: `media-${Date.now()}-v`, type: 'video', url: `https://www.youtube.com/watch?v=${v.videoId}`, duration: v.duration || undefined }],
   })
-  toast(`"${v.title}" adicionado à rotina`)
+  notify(`"${v.title}" adicionado à rotina`)
 }
 </script>
 
@@ -142,7 +137,7 @@ function add(v: { videoId: string; title: string; duration?: number }) {
       <ul aria-label="Meus itens">
         <li v-for="i in mine" :key="i.itemId" class="mine">
           <span class="mine-txt"><strong>{{ i.name }}</strong><small>{{ i.stage }}</small></span>
-          <button type="button" class="chip-btn" @click="addItem(i.itemId, i.name)">Adicionar à rotina</button>
+          <button type="button" class="chip-btn" :aria-label="`Adicionar ${i.name} à rotina`" @click="addItem(i.itemId, i.name)">Adicionar à rotina</button>
           <button type="button" class="chip-btn del" :aria-label="`Apagar ${i.name}`" @click="removeItem(i.itemId, i.name)">Apagar</button>
         </li>
       </ul>
@@ -171,9 +166,6 @@ function add(v: { videoId: string; title: string; duration?: number }) {
       </p>
       <p v-if="results.length > shown.length" class="more">Mostrando {{ shown.length }} de {{ results.length }} · refine a busca</p>
     </template>
-    <Transition :css="false" @enter="fadeEnter" @leave="fadeLeave">
-      <p v-if="added" class="toast" role="status">{{ added }}</p>
-    </Transition>
   </section>
 </template>
 
@@ -200,7 +192,7 @@ h2 svg { vertical-align: -3px; margin-right: 2px; color: var(--text-dim); }
 h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); font-weight: 600; }
 /* Chip de filtro como os da Rotina; tooltip ancorado à direita */
 .chip { position: relative; margin-left: auto; height: 40px; padding: 0 12px; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
-.chip.on { background: var(--accent-tint); border-color: var(--accent); color: var(--text-strong); }
+.chip.on { background: var(--surface-2); border-color: var(--text-muted); color: var(--text-strong); }
 @media (hover: hover) and (pointer: fine) {
   .chip::after {
     content: attr(data-tip); position: absolute; top: calc(100% + 8px); right: 0; transform: translateY(-4px);
@@ -219,5 +211,4 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
 .chip-btn { min-height: 40px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .chip-btn.del { margin-left: auto; border-color: var(--danger-line); color: var(--danger); }
 .more { text-align: center; font-size: var(--fs-caption); color: var(--text-muted); }
-.toast { font-size: var(--fs-label); color: var(--ok); }
 </style>

@@ -38,6 +38,18 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '6.3.0',
+    date: '2026-12-15',
+    items: [
+      { kind: 'feat', text: 'Excluir um treino agora tem "Desfazer".' },
+      { kind: 'feat', text: 'No computador, a tecla S inicia e encerra o treino no Foco.' },
+      { kind: 'feat', text: 'Na primeira vez, o app explica a diferença entre marcar um exercício e iniciar o treino.' },
+      { kind: 'feat', text: 'Quando um treino não consegue ser enviado, o app avisa e oferece "Tentar agora".' },
+      { kind: 'fix', text: 'Um toque fora não descarta mais o horário que você está preenchendo.' },
+      { kind: 'fix', text: 'Leitores de tela anunciam os avisos, e os botões do acervo dizem de qual vídeo são.' },
+    ],
+  },
+  {
     version: '6.2.1',
     date: '2026-12-14',
     items: [

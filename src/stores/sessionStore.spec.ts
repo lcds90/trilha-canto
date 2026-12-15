@@ -190,6 +190,18 @@ describe('encerrar', () => {
     expect(s.pendingCards('t1')).toHaveLength(0)
   })
 
+  it('excluir e desfazer devolve o treino e os totais', async () => {
+    const s = useSessionsStore()
+    s.start('t1')
+    later(5)
+    const rec = (await s.finish())!
+    const restore = await s.deleteTraining(rec.id)
+    expect(fakeDb.list('users/u1/sessions')).toHaveLength(0)
+    await restore!()
+    expect(fakeDb.list('users/u1/sessions')).toHaveLength(1)
+    expect(stats('2026-12')).toMatchObject({ done: 1, minutes: 5 })
+  })
+
   it('sem treino aberto é no-op; dois toques gravam um só', async () => {
     const s = useSessionsStore()
     expect(await s.finish()).toBeNull()
@@ -215,6 +227,7 @@ describe('encerrar', () => {
     expect(r.minutes).toBe(30)
     expect(fakeDb.list('users/u1/sessions')).toHaveLength(0)
     expect(await s.sessionsForRange('2026-12-11', '2026-12-11')).toHaveLength(1)
+    expect(useUndo().current.value).toMatchObject({ message: 'Sem conexão: o treino ficou guardado no aparelho', label: 'Tentar agora' })
     spy.mockRestore()
     await s.flush()
     await s.flush()

@@ -44,7 +44,6 @@ function toggle(id: string) {
 
 const error = ref('')
 const busy = ref(false)
-const confirming = ref(false)
 async function run(fn: () => Promise<unknown>) {
   if (busy.value) return
   error.value = ''
@@ -86,13 +85,14 @@ function onSubmit() {
     ? sessions.editTraining(props.record.id, times)
     : sessions.registerTraining({ trailId, eventId: props.event.id, planned: { start: props.event.start, end: props.event.end }, ...times }))
 }
-let armedAt = 0
 function onDelete() {
-  if (!confirming.value) { confirming.value = true; armedAt = Date.now(); return }
-  if (Date.now() - armedAt < 500) return // duplo toque não confirma
   void run(async () => {
-    await sessions.deleteTraining(props.record!.id)
-    useUndo().notify('Treino excluído')
+    const restore = await sessions.deleteTraining(props.record!.id)
+    if (!restore) return
+    const { offerUndo, notify } = useUndo()
+    offerUndo('Treino excluído', () => {
+      void restore().catch(() => notify('Não foi possível restaurar o treino'))
+    })
   })
 }
 
@@ -129,7 +129,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
         </div>
         <p v-if="error" class="tf-err" role="alert">{{ error }}</p>
         <div class="tf-actions">
-          <button v-if="record" type="button" class="tf-btn danger" :disabled="busy" @click="onDelete">{{ confirming ? 'Confirmar exclusão' : 'Excluir treino' }}</button>
+          <button v-if="record" type="button" class="tf-btn danger" :disabled="busy" @click="onDelete">Excluir treino</button>
           <button type="button" class="tf-btn" @click="emit('close')">Cancelar</button>
           <button type="submit" class="tf-btn primary" :disabled="busy">{{ record ? 'Salvar' : 'Registrar treino' }}</button>
         </div>

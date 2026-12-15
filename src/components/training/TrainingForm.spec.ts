@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { useUndo } from '@/composables/useUndo'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createApp, nextTick } from 'vue'
 import type { AgendaEvent, SessionRecord } from '@/types'
@@ -77,20 +78,16 @@ describe('TrainingForm', () => {
     expect(h0.edit).toHaveBeenCalledWith('r1', { start: at(17, 28), end: at(17, 58), cards: record.cards })
   })
 
-  it('excluir pede confirmação', async () => {
+  it('excluir age no primeiro toque e oferece Desfazer', async () => {
+    const restore = vi.fn(async () => {})
+    h0.remove.mockResolvedValueOnce(restore as never)
     mount({ record })
     button('Excluir treino').click()
     await settle()
-    expect(h0.remove).not.toHaveBeenCalled()
-    button('Confirmar exclusão').click() // duplo toque: não exclui
-    await settle()
-    expect(h0.remove).not.toHaveBeenCalled()
-    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 1000)
-    button('Confirmar exclusão').click()
-    later.mockRestore()
-    await settle()
     expect(h0.remove).toHaveBeenCalledWith('r1')
     expect(closed).toHaveBeenCalled()
+    useUndo().runUndo()
+    expect(restore).toHaveBeenCalled()
   })
 
   it('erro ao salvar fica na tela', async () => {

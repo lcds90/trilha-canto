@@ -26,6 +26,18 @@ const announce = computed(() => {
   return mode.value ? `Iniciar o treino de ${nameOf(trailId.value)}?` : ''
 })
 
+// Explicação de primeira vez: some depois da primeira resposta
+const HINT_KEY = 'trilha-musical-training-hint:v1'
+const firstTime = ref(!localStorage.getItem(HINT_KEY))
+function seenHint() {
+  firstTime.value = false
+  try { localStorage.setItem(HINT_KEY, '1') } catch { /* sem storage, a dica volta a aparecer */ }
+}
+function onDecline() {
+  if (mode.value === 'start') seenHint()
+  sessions.declinePrompt()
+}
+
 const error = ref('')
 const end = ref('')
 // Sugere a hora do último card marcado; sem nenhum, a pessoa informa
@@ -46,6 +58,7 @@ const onStart = () => run(() => {
   if (!id) return
   trails.activate(id)
   sessions.start(id)
+  seenHint()
 })
 const onSwitch = () => run(async () => {
   const id = trailId.value
@@ -87,13 +100,14 @@ const onFinish = () => run(async () => {
       </template>
       <template v-else>
         <p class="q">Iniciar o treino de {{ nameOf(trailId) }}?</p>
+        <p v-if="firstTime" class="hint">Marcar um exercício não liga o relógio. Inicie para contar o tempo e toque em "Encerrar treino" no fim.</p>
         <ul v-if="showMarked" class="marked">
           <li v-for="c in marked" :key="c.cardId">{{ c.name }}<span v-if="c.times > 1"> ×{{ c.times }}</span></li>
         </ul>
         <div class="actions">
           <button type="button" class="btn primary" @click="onStart">Iniciar treino</button>
           <button type="button" class="btn" :aria-expanded="showMarked" @click="showMarked = !showMarked">Ver o que marquei ({{ marked.length }})</button>
-          <button type="button" class="btn ghost" @click="sessions.declinePrompt()">Agora não</button>
+          <button type="button" class="btn ghost" @click="onDecline">Agora não</button>
         </div>
       </template>
       <p v-if="error" class="err" role="alert">{{ error }}</p>
@@ -107,6 +121,7 @@ const onFinish = () => run(async () => {
   width: min(400px, calc(100vw - 32px)); padding: 16px; border-radius: 16px; display: flex; flex-direction: column; gap: 12px;
   background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text);
 }
+.hint { margin: 0; font-size: var(--fs-label); color: var(--text-muted); text-wrap: pretty; }
 .q { margin: 0; font-size: var(--fs-body); font-weight: 600; }
 .marked { margin: 0; padding: 0 0 0 18px; max-height: 30dvh; overflow-y: auto; font-size: var(--fs-label); color: var(--text-soft); }
 .time { align-self: flex-start; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; }

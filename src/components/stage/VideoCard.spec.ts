@@ -43,13 +43,13 @@ describe('VideoCard', () => {
   it('na rotina: só o texto, sem marcador nem adicionar', () => {
     const { el, btn } = mount({ routine: { stage: 'Vocalizes', archived: false }, favorite: true })
     expect(el.textContent!.replace(/\s+/g, ' ')).toContain('Na rotina · Vocalizes')
-    expect(btn('Remover dos salvos')).toBeUndefined()
-    expect(btn('Adicionar à rotina')).toBeUndefined()
+    expect(btn('Salvar Aula')).toBeUndefined()
+    expect(btn('Adicionar à rotina: Aula')).toBeUndefined()
   })
   it('fora da rotina: adiciona e salva', () => {
     const { on, btn } = mount({ favorite: true })
-    btn('Adicionar à rotina')!.click()
-    const mark = btn('Remover dos salvos')!
+    btn('Adicionar à rotina: Aula')!.click()
+    const mark = btn('Salvar Aula')!
     expect(mark.getAttribute('aria-pressed')).toBe('true')
     expect(mark.dataset.tip).toBe('Remover dos salvos')
     expect(mark.hasAttribute('title')).toBe(false)
