@@ -372,6 +372,7 @@ function collapse(el: Element, done: () => void) {
     <!-- PALCO FIXO: barra de prática + mídia principal -->
     <div class="stage-col">
       <slot name="toolbar" section="head" />
+      <button v-if="card.completed && node" type="button" class="unmark" @click="routineStore.toggleExercise(node.id, card.id, false)">Desmarcar</button>
 
       <!-- CARD DE VÍDEO -->
       <template v-if="isVideo || isMidi">
@@ -634,6 +635,8 @@ function collapse(el: Element, done: () => void) {
   .loop, .loop-title, .seek, .seek-loop, .pop-enter-active, .pop-leave-active, .fade-enter-active, .fade-leave-active { transition: none; }
 }
 .loop-go:disabled { opacity: .4; }
+.unmark { align-self: flex-end; min-height: 32px; margin: -4px 0 0; padding: 0 4px; font: inherit; font-size: var(--fs-caption); color: var(--text-muted); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.unmark:hover { color: var(--text); }
 .repeat { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
 .repeat[aria-pressed='true'] { background: var(--surface-2); border-color: var(--text-muted); color: var(--text-strong); }
 .loop-times { display: inline-flex; align-items: center; gap: 4px; color: var(--text-soft); font-size: var(--fs-label); }

@@ -8,6 +8,7 @@ import { applyDrafts, type StageDraft } from '@/lib/stages'
 import { useTrailsStore } from './trails'
 
 // Helpers de migração/conclusão vivem em `@/lib/nodeMigrations` (compartilhados com as trilhas)
+import { useSessionsStore } from './sessions'
 export { isNodeDone }
 
 /** Duração dos vídeos de um card, em segundos (0 para cards sem vídeo). */
@@ -84,6 +85,7 @@ export const useRoutineStore = defineStore('routine', () => {
     if (!node) return
     const exercise = node.exercises.find(e => e.id === exerciseId)
     if (!exercise) return
+    const was = !!exercise.completed
     if (forceState !== undefined) {
       exercise.completed = forceState
     } else {
@@ -91,6 +93,24 @@ export const useRoutineStore = defineStore('routine', () => {
     }
     node.completed = isNodeDone(node)
     saveToStorage()
+    // Só a mudança conta: um vídeo que termina de novo num card já feito não é repetição
+    if (exercise.completed && !was) logDone(node, exercise)
+    else if (!exercise.completed && was) {
+      const trailId = trails.activeTrail?.id
+      if (trailId) useSessionsStore().unlog(trailId, exercise.id)
+    }
+  }
+
+  function logDone(node: RoadmapNode, exercise: Exercise): void {
+    const trailId = trails.activeTrail?.id
+    if (trailId) useSessionsStore().logCard(trailId, { nodeId: node.id, cardId: exercise.id, name: exercise.name, stage: node.title })
+  }
+
+  /** "Repetir exercício": o card já feito entra mais uma vez no treino. */
+  function repeatExercise(nodeId: string, exerciseId: string): void {
+    const node = nodes.value.find(n => n.id === nodeId)
+    const exercise = node?.exercises.find(e => e.id === exerciseId)
+    if (node && exercise) logDone(node, exercise)
   }
 
   function addExercise(nodeId: string, name: string, media?: import('@/types').MediaItem[], notes?: string): void {
@@ -267,6 +287,7 @@ export const useRoutineStore = defineStore('routine', () => {
     triggerCelebration,
     dismissCelebration,
     toggleExercise,
+    repeatExercise,
     addExercise,
     createCard,
     duplicateExercise,

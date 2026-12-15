@@ -127,3 +127,34 @@ describe('routine — etapa concluída com ≥1 card', () => {
     ;(firebase.auth as { currentUser: unknown }).currentUser = null
   })
 })
+
+describe('routine — registro no treino', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+  })
+
+  async function stores() {
+    const { useRoutineStore } = await import('./routine')
+    const { useSessionsStore } = await import('./sessions')
+    const { useTrailsStore } = await import('./trails')
+    return { routine: useRoutineStore(), sessions: useSessionsStore(), trailId: useTrailsStore().activeTrail!.id }
+  }
+
+  it('toggleExercise registra só na passagem para feito e remove ao desmarcar', async () => {
+    const { routine, sessions, trailId } = await stores()
+    routine.toggleExercise('respiracao', 'resp-1', true)
+    routine.toggleExercise('respiracao', 'resp-1', true) // vídeo terminou de novo
+    expect(sessions.pendingCards(trailId)).toEqual([expect.objectContaining({ cardId: 'resp-1', nodeId: 'respiracao', times: 1 })])
+    routine.toggleExercise('respiracao', 'resp-1', false)
+    expect(sessions.pendingCards(trailId)).toEqual([])
+  })
+
+  it('repeatExercise soma uma vez sem mexer no ✓', async () => {
+    const { routine, sessions, trailId } = await stores()
+    routine.toggleExercise('respiracao', 'resp-1', true)
+    routine.repeatExercise('respiracao', 'resp-1')
+    expect(sessions.pendingCards(trailId)[0]!.times).toBe(2)
+    expect(routine.nodes[0]!.exercises.find(e => e.id === 'resp-1')!.completed).toBe(true)
+  })
+})

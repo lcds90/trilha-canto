@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useCardDone } from '@/composables/useCardDone'
+import RepeatGlyph from './RepeatGlyph.vue'
 import { computed, ref, toRef, watch } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
@@ -120,12 +122,11 @@ function move(from: number, to: number) {
   if (idx !== -1) playerStore.activeExerciseIndex = idx
 }
 
+const doneTap = useCardDone()
 function toggleDone(c: Exercise, ev: MouseEvent) {
   if (!node.value) return
-  const willComplete = !c.completed
-  routineStore.toggleExercise(node.value.id, c.id)
   // isActive: só o card selecionado dispara o auto-avanço
-  if (willComplete) emit('completed', ev, playerStore.activeExercise?.id === c.id)
+  if (doneTap(node.value.id, c)) emit('completed', ev, playerStore.activeExercise?.id === c.id)
 }
 
 function edit(i: number, c: Exercise) {
@@ -279,10 +280,10 @@ function onDrop(i: number) {
             type="button"
             class="check"
             :class="{ on: c.completed }"
-            :aria-pressed="c.completed"
-            :aria-label="c.completed ? `Desmarcar ${c.name}` : `Marcar ${c.name} como feito`"
+            :aria-label="c.completed ? `Repetir exercício ${c.name}` : `Marcar ${c.name} como feito`"
+            :data-tip="c.completed ? 'Repetir exercício' : undefined"
             @click="toggleDone(c, $event)"
-          >✓</button>
+          ><RepeatGlyph v-if="c.completed" /><template v-else>✓</template></button>
         </div>
         <div v-if="editing" class="tools">
           <button type="button" class="tb" data-tip="Mover para cima" aria-label="Mover para cima" :disabled="i === 0" @click="move(i, i - 1)">

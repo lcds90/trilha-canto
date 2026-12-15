@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useCardDone } from '@/composables/useCardDone'
+import RepeatGlyph from './RepeatGlyph.vue'
 import AnimatedNumber from '@/components/AnimatedNumber.vue'
 import { reducedMotion } from '@/composables/useCardStagger'
 import { useKeyboardCapture } from '@/composables/useKeyboardCapture'
@@ -179,10 +181,11 @@ function onPractice(ev: MouseEvent) {
   }
 }
 
+const doneTap = useCardDone()
 function toggleActiveDone() {
   const n = node.value
   const c = playerStore.activeExercise
-  if (n && c) routineStore.toggleExercise(n.id, c.id)
+  if (n && c) doneTap(n.id, c)
 }
 
 // ============ ANIMAÇÃO DE NAVEGAÇÃO (↑ / ↓) ============
@@ -470,7 +473,7 @@ const TUNER_STAGES = ['vocalizes', 'pratica']
           <small>{{ cardPos }} de {{ total }}</small>
         </span>
       </button>
-      <button type="button" class="mb-check" :class="{ done: playerStore.activeExercise?.completed }" :aria-pressed="!!playerStore.activeExercise?.completed" :aria-label="playerStore.activeExercise?.completed ? 'Desmarcar exercício' : 'Marcar exercício como concluído'" @click="toggleActiveDone">✓</button>
+      <button type="button" class="mb-check" :class="{ done: playerStore.activeExercise?.completed }" :aria-label="playerStore.activeExercise?.completed ? 'Repetir exercício' : 'Marcar exercício como concluído'" @click="toggleActiveDone"><RepeatGlyph v-if="playerStore.activeExercise?.completed" /><template v-else>✓</template></button>
       <button type="button" class="mb-arrow" aria-label="Próximo exercício" @click="selectRelative(1)">›</button>
     </div>
   </main>
