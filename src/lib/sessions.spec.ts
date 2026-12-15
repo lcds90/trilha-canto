@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { missedToBackfill, moodDelta, statsDelta, statsKeys } from './sessions'
 import type { AgendaEvent, SessionRecord } from '@/types'
 
-const base = { plannedStart: 1, plannedEnd: 2, realStart: 1, realEnd: 2, trailCompleted: true, extra: false }
 function session(o: Partial<SessionRecord> = {}): SessionRecord {
   return { id: 's', date: '2026-12-11', trailId: 'canto-essencial', instrument: 'canto', plannedStart: 0, plannedEnd: 0,
     realStart: 0, realEnd: 0, status: 'done', minutes: 25, cardCount: 3, cardIds: [], mood: null, journalId: null, ...o }

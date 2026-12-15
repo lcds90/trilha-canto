@@ -12,11 +12,11 @@ Aberto pelo botão `.streak-pill` do `AppHeader.vue` (`openPanel === 'streak'`).
   - Frase: `src/data/streakPhrases.ts` — 90 frases com `{nome}`; `phrasesForDay(iso)` dá 3 fixas por data (sem repetir em 30 dias); a cada abertura no mesmo dia alterna entre as 3 (`localStorage` `trilha-canto-streak-phrase`). `fillName` remove o vocativo quando não há nome.
 - **Corpo:** grade `calendário (≤320px) | detalhe`. Só `.day` rola; o calendário fica sempre visível. No mobile (≤640px) empilha, calendário fixo em cima.
   - **Calendário mensal:** navegação de mês (do primeiro registro até o mês atual), dias praticados com faixa verde ligando dias consecutivos (`run-l`/`run-r`, sem atravessar a semana), ponto em hoje, futuros desabilitados. Teclado: setas movem o dia (roving tabindex), PageUp/PageDown trocam o mês, Esc fecha; nenhuma tecla vaza para os atalhos globais.
-  - **Detalhe do dia:** "Hoje"/"Ontem"/data; fatos Etapas (x/5), Cards, Tempo (≈, só se `durationFromCards`) e Sequência ("dia X de Y"); lista das etapas da rotina com check verde. Etapas com cards viram botão expansível ("N cards ⌄"), **sempre recolhidas** ao abrir e ao trocar de dia.
+  - **Detalhe do dia:** "Hoje"/"Ontem"/data; fatos Etapas (x/5), Cards, Tempo ("Tempo treinado" com `real`; "Tempo estimado" ≈ com `durationFromCards`; nada nos mais antigos) e Sequência ("dia X de Y"); lista das etapas da rotina com check verde. Etapas com cards viram botão expansível ("N cards ⌄"), **sempre recolhidas** ao abrir e ao trocar de dia.
 
 ## Dados (`DayRecord`, ver contexto 08)
 - `cards?: Record<nodeId, string[]>` — nomes dos cards concluídos no dia (foto), gravados por `App.vue` via `streakStore.syncToday(nodes, seconds, cards)`. Podados após 90 dias (`pruneCards`, `CARDS_RETENTION_DAYS`) para o documento `users/{uid}` não crescer.
-- `durationFromCards?: true` — `totalDuration` = soma de `exerciseDuration` (routine.ts) dos cards concluídos e não arquivados. Registros antigos somavam a rotina inteira; o modal não mostra tempo neles.
+- `real?: boolean` — `totalDuration` = soma dos treinos encerrados no dia (`sessions.refreshDay` → `setDayDuration`/`syncToday`). `durationFromCards?: true` sem `real` = dias anteriores à v6.2, em que era a soma dos vídeos dos cards; registros ainda mais antigos somavam a rotina inteira e não mostram tempo.
 
 ## Botão do header (`AppHeader.vue`)
 `.streak-pill`: chama laranja tremulando (`flicker`) quando hoje já conta; número de etapas concluídas em verde; tooltip `.pill-tip` (hover com atraso 0,3 s e foco) "Recorde: N dias · M dias praticados no total".

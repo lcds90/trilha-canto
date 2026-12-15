@@ -387,7 +387,7 @@ describe('perdidas', () => {
 
   it('sessionsForRange filtra por data', async () => {
     const s = useSessionsStore()
-    const r = await train(s)
+    await train(s)
     expect(await s.sessionsForRange('2026-12-01', '2026-12-31')).toHaveLength(1)
     expect(await s.sessionsForRange('2026-11-01', '2026-11-30')).toHaveLength(0)
   })

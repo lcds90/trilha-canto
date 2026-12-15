@@ -38,6 +38,19 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '6.2.0',
+    date: '2026-12-14',
+    items: [
+      { kind: 'feat', text: 'Agora é você quem inicia e encerra o treino, e o app conta o tempo que você realmente treinou.' },
+      { kind: 'feat', text: 'Marcou um exercício sem ter iniciado? O app pergunta se quer começar o treino e leva junto o que você já marcou.' },
+      { kind: 'feat', text: 'Num exercício já feito, use "Repetir exercício" para contar outra vez; "Desmarcar" fica no card aberto.' },
+      { kind: 'feat', text: 'Na Agenda, o horário mostra o que você fez. Dá para registrar um treino que passou, corrigir ou excluir.' },
+      { kind: 'feat', text: 'O evento no Google Agenda passa a ter o resumo do treino e um link que abre o app direto na trilha.' },
+      { kind: 'feat', text: 'A ofensiva mostra o tempo treinado. Os horários ficam só como "Feito" ou "Perdido".' },
+      { kind: 'feat', text: 'O treino não começa mais sozinho: as opções "Entrar sozinho na trilha do horário" e "Começar antes" saíram.' },
+    ],
+  },
+  {
     version: '6.1.1',
     date: '2026-12-14',
     items: [{ kind: 'fix', text: 'A tela cheia continua funcionando quando o próximo vídeo começa.' }],

@@ -37,9 +37,10 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Seletor de instrumento (Canto/Violão/Teoria musical/Piano) ao lado do avatar; atalho global `I`.
 - **v5.10 (Agenda):** músicas do evento = cards da etapa "Repertório" (`lib/repertoire.ts`, `components/agenda/EventSongs.vue`, `Exercise.events`).
 - **v5.9 (Agenda):** padrão Dia · Relógio; Começar/Continuar treino no detalhe do horário em andamento.
+- **v6.2 (Treino):** o treino começa e termina por toque da pessoa e conta o tempo real; o horário mostra o que foi feito (e permite registrar, corrigir ou excluir), o evento do Google ganha o resumo e um link que abre o app na trilha. Ver `context/29-agenda-foco-diario.md`.
 - **v5.8 (Agenda):** visualização inicial configurável em Perfil › Agenda; Relógio/Grade ao lado de "Hoje".
 - **v5.7 (Agenda):** detalhes ao tocar em qualquer horário (`components/agenda/EventDetail.vue`); no celular, Semana e Mês usam `components/agenda/AgendaList.vue`.
-- **v5:** o launcher deu lugar a abas (Agenda, Foco, Planos, Diário, Perfil). A Agenda lê/escreve no Google Agenda (agenda `Trilha Musical`), o Foco sugere o treino do horário, o Diário registra sessões e humor e o Perfil concentra tema, voz, agenda e preferências. Ver `context/29-agenda-foco-diario.md`.
+- **v5:** o launcher deu lugar a abas (Agenda, Foco, Planos, Diário, Perfil). A Agenda lê/escreve no Google Agenda (agenda `Trilha Musical`), o Foco mostra o horário e onde iniciar ou encerrar o treino, o Diário registra sessões e humor e o Perfil concentra tema, voz, agenda e preferências. Ver `context/29-agenda-foco-diario.md`.
 - **v5.5:** sem horário pendente e sem nada iniciado no dia, o Foco abre na escolha da trilha; o mapa de etapas se ajusta à altura disponível. Ver `context/26-trilhas-e-instrumentos.md`.
 - Várias trilhas por usuário em `users/{uid}/trails/{id}`; padrões Canto Essencial, Violão Essencial e Teoria Musical (ocultar/restaurar); migração automática da rotina antiga; página "Minhas trilhas" (`TrailsPage.vue`), criar do zero (`TrailCreatePage.vue`) e com IA (`TrailAiPage.vue`, cota sempre visível; ações de IA bloqueadas a partir de 90% do limite diário ou no limite por minuto).
 - Piano (v4.0.0): trilha Piano Essencial (14 aulas, oferta "Novo", nunca semeada). Card MIDI (`kind: 'midi'`, `MidiPracticeModule.vue`, ver `context/28`) com teclado MIDI, piano na tela ou microfone. Login com vitrine de trilhas e pré-seleção (`pendingTrail.ts`) e palco animado (`LoginStage.vue`).
@@ -142,7 +143,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - **Detecção em Tempo Real (`usePitchTracker.ts` + Web Audio API + Pitchfinder YIN):** Captura o microfone, filtra ruídos de fundo via Noise Gate RMS (`volumeThreshold`), calcula desvio em cents e exibe medidor visual com margem de acerto de `±15 cents` (verde) ou dica direcional (`SUBIR`/`DESCER`), encerrando tracks e `AudioContext` em `onUnmounted`.
 
 ### Modos em Tela Cheia: Afinador e Metrônomo (`/afinador`, `/metronomo`)
-- **Acesso:** ícones de diapasão e metrônomo na barra do Foco (`components/focus/FocusBar.vue` + `FocusTools.vue`), junto do seletor de instrumento; `App.vue` troca mapa + etapa pela tela do modo conforme a rota. A mesma barra traz, só no Foco, o horário atual/próximo (`FocusSession.vue`) e "Hoje (n)"/Conectar Google Agenda (`TodayTimeline.vue`). Independentes de card/lição.
+- **Acesso:** ícones de diapasão e metrônomo na barra do Foco (`components/focus/FocusBar.vue` + `FocusTools.vue`), junto do seletor de instrumento; `App.vue` troca mapa + etapa pela tela do modo conforme a rota. A mesma barra traz, só no Foco, o horário atual/próximo e iniciar/encerrar o treino (`FocusSession.vue`) e "Hoje (n)"/Conectar Google Agenda (`TodayTimeline.vue`). Independentes de card/lição.
 - **Afinador (`src/views/TunerFullscreen.vue`):** abas Livre (`FreeTuner.vue`) e Vocalizes (o `VocalizePitchModule` do card, com registro na Ofensiva e selo indicando isso). No Livre: naipe selecionável (baixo, barítono, tenor, contralto, mezzo, soprano — `src/lib/notes.ts`), modo "Notas" (grade) ou "Teclado" (`tuner/PianoKeyboard.vue`), teclado MIDI via Web MIDI (`useMidiInput.ts`), som Sintetizador ou Piano (`useSoundInstrument.ts`, samples Salamander CC-BY 3.0 em `public/audio/piano/`, cache em runtime). Tecla tocada soa e vira a nota-alvo; microfone segue medindo (dica de fone). No modo Teclado o teclado do computador toca notas (A…;, Z/X oitava) e os atalhos globais ficam desativados, com indicativo no botão de atalhos do header (`useKeyboardCapture.ts`). Preferências em `trilha-canto:tuner-prefs`, com o naipe compartilhado pelo afinador do card.
 - **Metrônomo (`src/views/MetronomeFullscreen.vue`):** BPM grande, pulsos, TAP e `MetronomeWidget`; mesmo store global, não para ao trocar de tela.
 - **Navegação das telas cheias (`FullscreenNav.vue`):** voltar "Lições" + título (+ abas do Afinador). No mobile (≤900px) é um rodapé fixo, para a pessoa sempre saber onde está e voltar.
@@ -176,8 +177,8 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ### Streak (Ofensiva)
 - Dias consecutivos de prática (current + recorde)
 - Botão no header (`AppHeader.vue`): chama SVG acesa e tremulando quando hoje já conta, etapas concluídas em verde e tooltip com recorde/total
-- Modal `StreakHistoryModal.vue`: calendário mensal navegável (setas/PageUp/PageDown), detalhe do dia (etapas, cards concluídos por etapa — recolhidos por padrão —, tempo estimado e sequência), frase de incentivo com o nome do usuário (90 frases em `src/data/streakPhrases.ts`, 3 por dia) e rajada de 🔥/🚀 ao passar o mouse na chama
-- `DayRecord.cards` guarda os nomes dos cards concluídos por etapa (podados após 90 dias); `totalDuration` soma só os vídeos dos cards concluídos (`durationFromCards`)
+- Modal `StreakHistoryModal.vue`: calendário mensal navegável (setas/PageUp/PageDown), detalhe do dia (etapas, cards concluídos por etapa — recolhidos por padrão —, tempo treinado (estimado nos dias antigos) e sequência), frase de incentivo com o nome do usuário (90 frases em `src/data/streakPhrases.ts`, 3 por dia) e rajada de 🔥/🚀 ao passar o mouse na chama
+- `DayRecord.cards` guarda os nomes dos cards concluídos por etapa (podados após 90 dias); `totalDuration` é o tempo dos treinos encerrados no dia (`real`); dias anteriores à v6.2 guardam a soma dos vídeos (`durationFromCards`)
 - O dia conta assim que **pelo menos 1 etapa** for concluída (`streakStore.syncToday`, observado em `App.vue`); novas etapas atualizam o registro do dia
 - Persiste em localStorage e no Firestore; ao logar, `syncFromCloud` **mescla** (dias só locais são preservados e enviados para a nuvem)
 
@@ -195,6 +196,7 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 - Atualização obrigatória: `/version.json` (gerado na build a partir de `minAppVersion` do `package.json`; a versão exibida é o `version` do `package.json`, incrementado em SemVer a cada commit `fix`/`feat` na main) bloqueia versões antigas com a `ForceUpdateScreen` (que também lista as novidades da nova versão), no mesmo visual da tela de login (`mode="required"`; o modo `available` atende ao aviso de nova versão do service worker)
 - DB: Firestore para sincronização de rotina e streak entre dispositivos. Estrutura:
   - Coleção `users` -> documento `{uid}` contendo os campos `{ routine, streak }`
+  - `users/{uid}/sessions`, `journal`, `stats` (treinos, diário e totais; ver `context/29`)
 - Sem Cloud Storage (vídeos por URL externa)
 
 ## Design e Estilização
@@ -217,12 +219,13 @@ App de rotina interativa para guiar a prática diária de canto. O usuário nave
 ├── CONTEXT.md                               # Glossário de domínio (Cadência, Repetição, Instrução do card)
 ├── context/                                 # Especificações modulares (01..27-*.md)
 └── src/
-    ├── lib/firebase.ts, ai.ts, trails.ts, trailAi.ts, intervals.ts, guitarTuning.ts, historyKeys.ts, instrumentPicker.ts, nodeMigrations.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts, moods.ts, schedule.ts, agendaAdapter.ts, repertoire.ts
+    ├── lib/firebase.ts, ai.ts, trails.ts, trailAi.ts, intervals.ts, guitarTuning.ts, historyKeys.ts, instrumentPicker.ts, nodeMigrations.ts, cadence.ts, celebrationSound.ts, dailyAdvice.ts, date.ts, notes.ts, midi.ts, pianoSamples.ts, tunerPrefs.ts, moods.ts, schedule.ts, agendaAdapter.ts, repertoire.ts, training.ts, trainingSync.ts, outbox.ts, trailLink.ts
     ├── types/index.ts
     ├── data/releaseNotes.ts                  # Notas de versão exibidas no app (Novidades), itens feat (verde) / fix (vermelho)
     ├── stores/trails.ts, routine.ts, player.ts, streak.ts, aiUsage.ts, auth.ts, metronome.ts
     ├── composables/usePwa.ts, useForceUpdate.ts, useMapCollapsed.ts, usePanelLayout.ts, useVoiceCoach.ts, useTheme.ts, useAudioSynthesizer.ts, usePitchTracker.ts, useMicDevices.ts, useSoundInstrument.ts, useMidiInput.ts, useTunerTarget.ts, useFocusTrap.ts, useCardStagger.ts, listMotion.ts
     ├── components/agenda/AgendaCalendar.vue, AgendaClock.vue, AgendaList.vue, EventDetail.vue, EventSongs.vue, SlotForm.vue
+    ├── components/training/TrainingPrompt.vue, TrainingForm.vue
     ├── components/AnimatedNumber.vue, stage/SuggestionsTab.vue, stage/LibraryTab.vue, stage/VideoCard.vue
     ├── views/TunerFullscreen.vue, MetronomeFullscreen.vue   # Modos em tela cheia
     ├── components/tuner/PianoKeyboard.vue, VoicePartPicker.vue

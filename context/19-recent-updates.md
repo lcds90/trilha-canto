@@ -1,5 +1,13 @@
 # Histórico de Atualizações Recentes
 
+## 6.2.0 — Treino iniciado pelo usuário (2026-12-14)
+
+- Treino começa e termina por toque; o tempo é o real. Detalhes em `context/29-agenda-foco-diario.md` (*Treino*).
+- Novos: `lib/training.ts`, `trainingSync.ts`, `outbox.ts`, `trailLink.ts`, `components/training/` (`TrainingPrompt`, `TrainingForm`), `composables/useCardDone.ts`.
+- Removidos: `SlotSuggestion.vue`, `autoEnterSlot`, `startExtra`/`finishIfExpired`/`finishCompleted`, `classifySession`, `estimateMinutes`, `retrailSlot`.
+- Ofensiva: `DayRecord.real` marca os dias com tempo treinado; os antigos seguem como estimativa.
+- `calendarApi`: `getEvent`, `createSlot` com `id`/`description`, e "este e os seguintes" mantém a descrição.
+
 ## 6.1.1 — Tela cheia na troca de vídeo
 
 - `CardDetail.vue` não usa mais `:key` no `YouTubePlayer`: destruir o iframe em tela cheia travava o botão do YouTube.

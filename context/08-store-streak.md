@@ -151,7 +151,7 @@ Foram adicionadas funções para sincronizar a ofensiva no Firestore quando o us
 - `saveToCloud()`: Salva o histórico atual na nuvem, acionado automaticamente a cada chamada de `saveHistory()`.
 
 ## Cards do dia e tempo (v1.24.0)
-- `syncToday(nodes, seconds, cards?)` / `recordPractice(...)` gravam também `cards` (`Record<nodeId, string[]>`, nomes dos cards concluídos) e marcam `durationFromCards: true`. `App.vue` calcula `seconds` somando `exerciseDuration` (routine.ts) dos cards concluídos e não arquivados.
+- `syncToday(nodes, seconds | null, cards?, instruments?)` grava `cards` e marca `real`; `seconds` é o tempo treinado do dia (`sessions.todaySeconds`), e `null` (ainda não lido) mantém o que estava. `setDayDuration(date, seconds)` corrige um dia já registrado.
 - `pruneCards(history, today?)` (chamado em `saveHistory`) remove `cards` de registros com 90+ dias (`CARDS_RETENTION_DAYS`), mantendo o documento do Firestore pequeno (~50 KB).
 - Sem etapa concluída, `syncToday` não grava nem sobrescreve o registro do dia.
 
