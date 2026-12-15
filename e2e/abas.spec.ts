@@ -66,3 +66,13 @@ test('sem Agenda conectada o cartão usa o calendário da família de ícones, s
   })
   expect(colors.icon).not.toBe(colors.accent)
 })
+
+test('voltar de "Criar com IA" e "Criar do zero" mostra Planos de novo', async ({ page }) => {
+  await page.goto('/planos')
+  for (const name of ['Criar com IA', 'Criar do zero']) {
+    await page.getByRole('button', { name }).click()
+    await page.getByRole('button', { name: /Voltar/ }).first().click()
+    // toBeVisible ignora opacity: 0, por isso a checagem é no CSS
+    await expect(page.locator('.ep')).toHaveCSS('opacity', '1')
+  }
+})
