@@ -38,6 +38,14 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '6.0.0',
+    date: '2026-12-14',
+    items: [
+      { kind: 'feat', text: 'Arquivar virou "Guardar na biblioteca": o card sai da rotina e fica em "Meus itens", no Acervo, para você adicionar onde quiser. Os arquivados já foram para lá.' },
+      { kind: 'feat', text: 'O mesmo vídeo em duas trilhas agora é um item só: anotações e marcações valem nas duas.' },
+    ],
+  },
+  {
     version: '5.12.0',
     date: '2026-12-12',
     items: [

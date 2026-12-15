@@ -5,7 +5,8 @@ import { buildSearchText, type LibraryVideo } from '@/lib/libraryPure'
 import LibraryTab from './LibraryTab.vue'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dublês mutáveis dos stores
-const s = vi.hoisted(() => ({} as { player: any; routine: any; lib: any; favorites: any; daily: any; channels: any[] }))
+const s = vi.hoisted(() => ({} as { player: any; routine: any; lib: any; favorites: any; daily: any; trails: any; channels: any[] }))
+vi.mock('@/stores/trails', () => ({ useTrailsStore: () => s.trails }))
 vi.mock('@/stores/player', () => ({ usePlayerStore: () => s.player }))
 vi.mock('@/stores/routine', () => ({ useRoutineStore: () => s.routine }))
 vi.mock('@/composables/useVideoLibrary', () => ({ useVideoLibrary: () => ({ lib: s.lib, favorites: s.favorites, ready: { value: true } }) }))
@@ -24,7 +25,8 @@ const stage = (id: string, urls: string[] = []) => ({ id, title: id, exercises: 
 let app: App | null = null
 beforeEach(() => {
   s.player = reactive({ activeNode: stage('aq') })
-  s.routine = reactive({ nodes: [stage('aq', ['https://youtu.be/rotina0001'])], createCard: vi.fn(), setArchived: vi.fn() })
+  s.routine = reactive({ nodes: [stage('aq', ['https://youtu.be/rotina0001'])], createCard: vi.fn(), addFromLibrary: vi.fn(() => 'novo') })
+  s.trails = reactive({ library: [], activeInstrument: 'canto' })
   s.lib = ref({ hoje000001: video('hoje000001', 'De hoje'), velho00001: video('velho00001', 'Antigo'), rotina0001: video('rotina0001', 'Da rotina') })
   s.favorites = ref(new Set<string>())
   s.daily = ref({ day: '2026-12-12', stale: false, sections: { aq: [{ videoId: 'hoje000001', title: 'De hoje', channel: 'Canal', duration: 60, reason: 'motivo' }] } })
@@ -61,14 +63,12 @@ describe('Acervo em lista única', () => {
     expect(text()).not.toContain('Sugestões de hoje')
     expect(titles()).toEqual(['Da rotina'])
   })
-  it('card arquivado continua salvo, indicado, e pode ser desarquivado', async () => {
-    s.routine.nodes[0].exercises[0].archived = true
+  it('item da biblioteca aparece em Meus itens e volta para a rotina', async () => {
+    s.trails.library = [{ itemId: 'it-1', name: 'Guardado', instrument: 'canto', stage: 'aq', updatedAt: 1 }]
     await mount()
-    await click(btn('Mostrar só salvos'))
-    expect(titles()).toEqual(['Da rotina'])
-    expect(text()).toContain('Arquivado · aq')
-    await click([...document.querySelectorAll('button')].find(b => b.textContent!.trim() === 'Desarquivar')!)
-    expect(s.routine.setArchived).toHaveBeenCalledWith('aq', 'e0', false)
+    expect(text()).toContain('Meus itens · 1')
+    await click([...document.querySelectorAll<HTMLButtonElement>('.mine button')][0]!)
+    expect(s.routine.addFromLibrary).toHaveBeenCalledWith('aq', 'it-1')
   })
   it('Salvos usa o tooltip do app', async () => {
     await mount()

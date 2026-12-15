@@ -13,7 +13,7 @@ const props = defineProps<{
   video: { videoId: string; title: string; channel: string; duration?: number; thumb?: string; reason?: string }
   favorite: boolean
   /** o vídeo está num card da rotina */
-  routine?: { stage: string; archived: boolean } | null
+  routine?: { stage: string } | null
   playing: boolean
   compact?: boolean
   channelUrl?: string | null
@@ -31,11 +31,11 @@ watch(() => props.playing, async () => {
   gsap.fromTo(el, { height: from }, { height: el.offsetHeight, duration: 0.3, ease: 'power3.inOut', clearProps: 'height' })
 })
 
-defineEmits<{ (e: 'play'): void; (e: 'add'): void; (e: 'unarchive'): void; (e: 'toggle-favorite'): void }>()
+defineEmits<{ (e: 'play'): void; (e: 'add'): void; (e: 'toggle-favorite'): void }>()
 </script>
 
 <template>
-  <li ref="root" data-card class="item" :class="{ compact: compact && !playing, archived: routine?.archived }">
+  <li ref="root" data-card class="item" :class="{ compact: compact && !playing }">
     <div class="media">
       <div v-if="playing" class="player"><YouTubePlayer :video-id="video.videoId" autoplay /></div>
       <button v-else type="button" class="thumb" :aria-label="`Assistir ${video.title}`" @click="$emit('play')">
@@ -55,17 +55,9 @@ defineEmits<{ (e: 'play'): void; (e: 'add'): void; (e: 'unarchive'): void; (e: '
     <div class="actions">
       <template v-if="routine">
         <span class="in-routine">
-          <span v-if="routine.archived" class="arch-tag">Arquivado</span>
-          <template v-else>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
-            Na rotina
-          </template>
-          · {{ routine.stage }}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+          Na rotina · {{ routine.stage }}
         </span>
-        <button v-if="routine.archived" type="button" class="btn-ghost unarchive" @click="$emit('unarchive')">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M12 17v-5M9.5 14.5 12 12l2.5 2.5" /></svg>
-          Desarquivar
-        </button>
       </template>
       <template v-else>
         <button
@@ -113,9 +105,6 @@ defineEmits<{ (e: 'play'): void; (e: 'add'): void; (e: 'unarchive'): void; (e: '
 .fav.on { color: var(--text-strong); border-color: var(--text-dim); background: var(--surface-2); }
 .btn-add { flex: 1; min-width: 0; white-space: nowrap; background: var(--surface-2); border: 1px solid var(--line-2); color: var(--text-strong); }
 .btn-add:hover { border-color: var(--text-dim); }
-.unarchive { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; }
-.arch-tag { padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line-2); font-size: var(--fs-caption); color: var(--text-dim); }
-.archived .thumb img { filter: grayscale(1); }
 .in-routine { flex: 1; min-width: 0; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: var(--fs-label); font-weight: 600; }
 
 .compact { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-content: start; column-gap: 0; }

@@ -39,7 +39,7 @@ describe('trails store', () => {
     store.migrateLocal()
     expect(store.trails.map(t => t.id).sort()).toEqual(['canto-essencial', 'teoria-musical', 'violao-essencial'])
     expect(store.activeTrail?.id).toBe('canto-essencial')
-    expect(store.activeTrail?.nodes).toEqual(legacy())
+    expect(store.activeTrail?.nodes).toMatchObject(legacy())
     expect(JSON.parse(localStorage.getItem('trilha-musical-trails:v1')!)).toHaveLength(3)
   })
 
@@ -126,7 +126,7 @@ describe('trails store', () => {
     const store = await setup()
     store.migrateLocal()
     const prev = store.restore('canto-essencial')
-    expect(prev).toEqual(legacy())
+    expect(prev).toMatchObject(legacy())
     expect(store.activeTrail!.nodes.map(n => n.id)).toEqual(CANTO_NODES.map(n => n.id))
   })
 
@@ -136,5 +136,21 @@ describe('trails store', () => {
     for (const t of store.trails) for (const n of t.nodes) { n.completed = true; for (const e of n.exercises) e.completed = true }
     store.resetAllCompletion()
     expect(store.trails.every(t => t.nodes.every(n => !n.completed && n.exercises.every(e => !e.completed)))).toBe(true)
+  })
+
+  it('sync: card arquivado vira item na nuvem antes de a trilha subir sem ele', async () => {
+    const firebase = await import('@/lib/firebase')
+    const fs = await import('firebase/firestore')
+    ;(firebase.auth as { currentUser: unknown }).currentUser = { uid: 'u' }
+    const node = { ...legacy()[0]!, exercises: [{ id: 'velho', name: 'Velho', completed: false, archived: true, media: [] }] }
+    const trail = { id: 'canto-essencial', name: 'C', instrument: 'canto', origin: 'default', hidden: false, nodes: [node], createdAt: 1, updatedAt: 1 }
+    vi.mocked(fs.getDoc).mockResolvedValue({ exists: () => true, data: () => ({}) } as never)
+    vi.mocked(fs.getDocs).mockResolvedValueOnce({ empty: false, docs: [{ data: () => trail }] } as never)
+    const store = await setup()
+    await store.syncFromCloud()
+    const paths = vi.mocked(fs.setDoc).mock.calls.map(c => String(c[0]))
+    expect(paths.indexOf('users/u/items/it-velho')).toBeGreaterThanOrEqual(0)
+    expect(paths.indexOf('users/u/items/it-velho')).toBeLessThan(paths.indexOf('users/u/trails/canto-essencial'))
+    expect(store.library.map(i => i.name)).toContain('Velho')
   })
 })

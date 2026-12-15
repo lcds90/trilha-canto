@@ -54,6 +54,15 @@ export interface Exercise {
   intervals?: { direction: 'asc' | 'desc' | 'harmonic' | 'mixed' } // Card de treino de intervalos
   midi?: MidiExerciseConfig     // Card de teclado (kind 'midi')
   events?: string[]             // Eventos da agenda em que a música entra (id da série ou do evento)
+  itemId?: string               // Item (conteúdo) que este card referencia; ver `lib/items.ts`
+}
+
+/** Conteúdo de um card, guardado à parte das trilhas. Sem referência em nenhuma, está na biblioteca. */
+export type LibraryItem = Omit<Exercise, 'id' | 'completed' | 'archived' | 'itemId'> & {
+  itemId: string
+  instrument: Instrument
+  stage: string                 // nome da etapa de origem
+  updatedAt: number
 }
 
 /** Cadência — metrônomo de prática configurado por card. */

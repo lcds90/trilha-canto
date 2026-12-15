@@ -17,7 +17,7 @@ import { useCuratorRequest } from '@/composables/useCuratorRequest'
 /** Seção "Sugestões de hoje" do Acervo, com os canais da etapa e o convite a adicionar canal. */
 
 defineProps<{ watching: string | null }>()
-const emit = defineEmits<{ (e: 'update:watching', id: string): void; (e: 'add', video: SuggestedVideo): void; (e: 'unarchive', videoId: string): void }>()
+const emit = defineEmits<{ (e: 'update:watching', id: string): void; (e: 'add', video: SuggestedVideo): void }>()
 
 const playerStore = usePlayerStore()
 const routineStore = useRoutineStore()
@@ -86,7 +86,7 @@ const { openCurator } = useCuratorRequest()
     <ul v-if="list.length">
       <VideoCard
         v-for="v in list" :key="v.videoId" :video="v" :playing="watching === v.videoId" :channel-url="channelLink(v.channel)"
-        :favorite="favorites.has(v.videoId)" :routine="cards.get(v.videoId)" @unarchive="emit('unarchive', v.videoId)"
+        :favorite="favorites.has(v.videoId)" :routine="cards.get(v.videoId)"
         @play="emit('update:watching', v.videoId)" @add="emit('add', v)" @toggle-favorite="toggleFavorite(v.videoId, !favorites.has(v.videoId))"
       />
     </ul>

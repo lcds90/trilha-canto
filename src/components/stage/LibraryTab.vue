@@ -2,6 +2,9 @@
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { usePlayerStore } from '@/stores/player'
 import { useRoutineStore } from '@/stores/routine'
+import { useTrailsStore } from '@/stores/trails'
+import { useUndo } from '@/composables/useUndo'
+import { norm } from '@/lib/libraryPure'
 import { useVideoLibrary } from '@/composables/useVideoLibrary'
 import { useDailySuggestions } from '@/composables/useDailySuggestions'
 import { routineCards, searchLibrary, toHistory, withRoutine, withToday } from '@/lib/librarySearch'
@@ -20,6 +23,8 @@ import { fadeEnter, fadeLeave, leaveCard } from '@/composables/listMotion'
 
 const playerStore = usePlayerStore()
 const routineStore = useRoutineStore()
+const trails = useTrailsStore()
+const { offerUndo } = useUndo()
 const { lib, favorites, ready } = useVideoLibrary()
 const { daily } = useDailySuggestions()
 const admin = isAdmin()
@@ -43,6 +48,7 @@ const watching = ref<string | null>(null)
 const channels = ref<Channel[]>([])
 onUnmounted(watchChannels(l => (channels.value = l)))
 const locked = computed(() => {
+  if (trails.library.some(i => i.instrument === trails.activeInstrument)) return false
   const id = node.value?.id
   if (!id) return false
   if (channels.value.some(c => c.active && c.sections.includes(id))) return false
@@ -79,9 +85,21 @@ watch(shown, list => {
   if (id && !list.some(v => v.videoId === id) && !(!filtering.value && today.value.some(v => v.videoId === id))) watching.value = null
 })
 
-function unarchive(videoId: string) {
-  const c = cards.value.get(videoId)
-  if (c) routineStore.setArchived(c.nodeId, c.exerciseId, false)
+// Biblioteca: itens fora de qualquer rotina, do instrumento ativo; por padrão os da etapa de mesmo nome
+const mine = computed(() => {
+  const terms = norm(query.value).split(' ').filter(Boolean)
+  return trails.library.filter(i => i.instrument === trails.activeInstrument
+    && (!onlyStage.value || i.stage === node.value?.title)
+    && terms.every(t => norm(`${i.name} ${i.stage}`).includes(t)))
+})
+
+function addItem(itemId: string, name: string) {
+  if (node.value && routineStore.addFromLibrary(node.value.id, itemId)) toast(`"${name}" adicionado à rotina`)
+}
+
+function removeItem(itemId: string, name: string) {
+  const item = trails.deleteItem(itemId)
+  if (item) offerUndo(`"${name}" apagado`, () => trails.restoreItem(item))
 }
 
 // Cascata dos cards: filtro, etapa, resultados, salvar e adicionar (tocar um vídeo não reanima)
@@ -89,10 +107,14 @@ const root = ref<HTMLElement | null>(null)
 useCardStagger(root, () => JSON.stringify([
   node.value?.id, filtering.value, onlyFav.value, onlyStage.value,
   today.value.map(v => v.videoId), shown.value.map(v => v.videoId),
-  [...saved.value], [...cards.value].map(([id, c]) => [id, c.archived]),
+  [...saved.value], [...cards.value.keys()],
 ]))
 
 const added = ref('')
+function toast(message: string) {
+  added.value = message
+  setTimeout(() => (added.value = ''), 3000)
+}
 function add(v: { videoId: string; title: string; duration?: number }) {
   if (!node.value) return
   routineStore.createCard(node.value.id, {
@@ -100,8 +122,7 @@ function add(v: { videoId: string; title: string; duration?: number }) {
     name: v.title,
     media: [{ id: `media-${Date.now()}-v`, type: 'video', url: `https://www.youtube.com/watch?v=${v.videoId}`, duration: v.duration || undefined }],
   })
-  added.value = `"${v.title}" adicionado à rotina`
-  setTimeout(() => (added.value = ''), 3000)
+  toast(`"${v.title}" adicionado à rotina`)
 }
 </script>
 
@@ -115,7 +136,17 @@ function add(v: { videoId: string; title: string; duration?: number }) {
         </button>
       </div>
     </Teleport>
-    <SuggestionsTab v-if="!filtering" v-model:watching="watching" @add="add" @unarchive="unarchive" />
+    <SuggestionsTab v-if="!filtering" v-model:watching="watching" @add="add" />
+    <template v-if="mine.length">
+      <div class="head"><h2>Meus itens · {{ mine.length }}</h2></div>
+      <ul aria-label="Meus itens">
+        <li v-for="i in mine" :key="i.itemId" class="mine">
+          <span class="mine-txt"><strong>{{ i.name }}</strong><small>{{ i.stage }}</small></span>
+          <button type="button" class="chip-btn" @click="addItem(i.itemId, i.name)">Adicionar à rotina</button>
+          <button type="button" class="chip-btn del" :aria-label="`Apagar ${i.name}`" @click="removeItem(i.itemId, i.name)">Apagar</button>
+        </li>
+      </ul>
+    </template>
     <template v-if="!locked">
       <div class="head">
         <h2>
@@ -127,7 +158,7 @@ function add(v: { videoId: string; title: string; duration?: number }) {
       <TransitionGroup :key="viewKey" tag="ul" :css="false" @leave="leaveCard">
         <VideoCard
           v-for="v in shown" :key="v.videoId" compact :video="v" :playing="watching === v.videoId"
-          :favorite="favorites.has(v.videoId)" :routine="cards.get(v.videoId)" @unarchive="unarchive(v.videoId)" :pending="v.status === 'pending'"
+          :favorite="favorites.has(v.videoId)" :routine="cards.get(v.videoId)" :pending="v.status === 'pending'"
           :meta="onlyStage ? undefined : v.stages.map(s => stageTitles[s] ?? s).join(', ')"
           @play="watching = v.videoId" @add="add(v)" @toggle-favorite="toggleFavorite(v.videoId, !favorites.has(v.videoId))"
         />
@@ -182,6 +213,11 @@ h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercas
 @media (prefers-reduced-motion: reduce) { .chip::after, .saved::after { transition: none; } }
 ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; align-items: start; }
 .empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); text-wrap: pretty; }
+.mine { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; background: var(--surface-1); border: 1px solid var(--line-3); }
+.mine-txt { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-body); color: var(--text-strong); }
+.mine-txt small { font-size: var(--fs-caption); color: var(--text-dim); }
+.chip-btn { min-height: 36px; padding: 0 12px; border-radius: 10px; background: transparent; border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
+.chip-btn.del { margin-left: auto; border-color: var(--danger-line); color: var(--danger); }
 .more { text-align: center; font-size: var(--fs-caption); color: var(--text-muted); }
 .toast { font-size: var(--fs-label); color: var(--ok); }
 </style>

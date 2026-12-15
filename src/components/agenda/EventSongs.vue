@@ -30,12 +30,17 @@ const instrument = computed<Instrument | null>(() => {
 })
 const trail = computed(() => (instrument.value ? trailOf(instrument.value) : null))
 const stage = computed(() => (trail.value ? repertoireStage(trail.value) : null))
-const songs = computed(() => (stage.value ? songsFor(stage.value, props.event) : []))
+const songs = computed(() => (stage.value ? songsFor(stage.value) : []))
+
+// Guardadas na biblioteca mas ligadas a esta aula: continuam à vista
+const kept = computed(() => (trail.value
+  ? trails.library.filter((i) => i.instrument === trail.value!.instrument && isLinked({ ...i, id: i.itemId, completed: false }, props.event))
+  : []))
 
 const marked = computed(() => songs.value.filter((c) => isLinked(c, props.event)).length)
 const summary = computed(() => {
-  if (!songs.value.length) return ''
-  const n = marked.value
+  if (!songs.value.length && !kept.value.length) return ''
+  const n = marked.value + kept.value.length
   return n ? `${n} ${n === 1 ? 'música' : 'músicas'} nesta aula.` : 'Nenhuma música marcada para esta aula.'
 })
 const label = computed(() => INSTRUMENTS.find((i) => i.id === instrument.value)?.label ?? '')
@@ -64,7 +69,7 @@ async function openSong(cardId?: string) {
   trails.activate(t.id)
   useStartScreen().markStarted() // vai direto ao card, sem a escolha de trilha
   const node = t.nodes.findIndex((n) => n.id === st.id)
-  const card = st.exercises.findIndex((c) => (cardId ? c.id === cardId : !c.archived))
+  const card = st.exercises.findIndex((c) => (!cardId || c.id === cardId))
   emit('leave')
   await router.push('/foco')
   player.goTo(node, card)
@@ -96,19 +101,20 @@ async function openSong(cardId?: string) {
     <Transition name="es-fade" mode="out-in">
     <ul :key="instrument">
       <li v-for="c in shown" :key="c.id">
-        <label><input type="checkbox" :checked="isLinked(c, event)" @change="toggle(c.id)" />{{ c.name }}<small v-if="c.archived">arquivada</small></label>
-        <button v-if="!c.archived" type="button" class="es-open" :aria-label="`Abrir ${c.name}`" @click="openSong(c.id)">Abrir</button>
+        <label><input type="checkbox" :checked="isLinked(c, event)" @change="toggle(c.id)" />{{ c.name }}</label>
+        <button type="button" class="es-open" :aria-label="`Abrir ${c.name}`" @click="openSong(c.id)">Abrir</button>
       </li>
-      <li v-if="!songs.length" class="es-empty">
+      <li v-for="i in kept" :key="i.itemId"><span>{{ i.name }} <small>na biblioteca</small></span></li>
+      <li v-if="!songs.length && !kept.length" class="es-empty">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
         <strong>Nenhuma música de {{ label }} ainda</strong>
         <span>Escreva o nome no campo acima e toque em Adicionar.</span>
       </li>
-      <li v-else-if="!shown.length" class="es-miss">Nenhuma música com esse nome.</li>
+      <li v-else-if="songs.length && !shown.length" class="es-miss">Nenhuma música com esse nome.</li>
     </ul>
     </Transition>
     </div>
-    <p class="es-hint">Elas ficam na etapa Repertório, onde dá para arquivar.</p>
+    <p class="es-hint">Elas ficam na etapa Repertório, onde dá para guardar na biblioteca.</p>
     </template>
   </section>
 </template>

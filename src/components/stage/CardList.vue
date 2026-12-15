@@ -2,6 +2,7 @@
 import { computed, ref, toRef, watch } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { usePlayerStore } from '@/stores/player'
+import { useTrailsStore } from '@/stores/trails'
 import { cardDuration, extractYouTubeId, formatTime, mainVideo } from '@/lib/media'
 import { checkVideos, type VideoStatus } from '@/lib/ytCache'
 import type { Exercise } from '@/types'
@@ -15,21 +16,21 @@ const emit = defineEmits<{ (e: 'completed', ev: MouseEvent, isActive: boolean): 
 const routineStore = useRoutineStore()
 const playerStore = usePlayerStore()
 const { offerUndo } = useUndo()
+const trails = useTrailsStore()
 
 // Praticar é o padrão; reordenar, duplicar e excluir ficam no modo de edição da rotina
 const editing = toRef(playerStore, 'routineEditing')
 
 const node = computed(() => playerStore.activeNode)
 const cards = computed(() => node.value?.exercises ?? [])
-const liveCount = computed(() => cards.value.filter(c => !c.archived).length)
+const liveCount = computed(() => cards.value.length)
 
 // ============ FILTRO ============
-// Opções independentes: "Só YouTube" e "Só mídia" se excluem; ocultar concluídos e mostrar
-// arquivados se somam a elas. Nenhuma ativa = todos os cards não arquivados.
-type FilterKey = 'hideDone' | 'archived' | 'video' | 'media'
+// Opções independentes: "Só YouTube" e "Só mídia" se excluem; ocultar concluídos
+// se soma a elas. Nenhuma ativa = todos os cards.
+type FilterKey = 'hideDone' | 'video' | 'media'
 const FILTERS: { key: FilterKey; label: string }[] = [
   { key: 'hideDone', label: 'Ocultar concluídos' },
-  { key: 'archived', label: 'Mostrar arquivados' },
   { key: 'video', label: 'Só YouTube' },
   { key: 'media', label: 'Só mídia' },
 ]
@@ -65,19 +66,18 @@ const visible = computed(() => {
   const only = f.has('video') ? 'video' : f.has('media') ? 'media' : null
   return cards.value
     .map((c, i) => ({ c, i }))
-    .filter(({ c }) => (editing.value || !c.archived || f.has('archived'))
-      && (!only || (c.kind ?? 'video') === only)
+    .filter(({ c }) => (!only || (c.kind ?? 'video') === only)
       && (!f.has('hideDone') || !c.completed))
 })
 // No modo de edição a lista precisa estar completa para reordenar
 watch(editing, on => { if (on) filterOpen.value = false })
 
-// Cascata dos cards: etapa, filtro, edição, ordem, conclusão e arquivamento (selecionar não reanima)
+// Cascata dos cards: etapa, filtro, edição, ordem e conclusão (selecionar não reanima)
 const root = ref<HTMLElement | null>(null)
 useCardStagger(root, () => JSON.stringify([
   node.value?.id, editing.value, [...active.value],
   // em edição cada ação anima o próprio card; fora dela a ordem não conta (a troca de lugar já anima)
-  editing.value ? null : visible.value.map(({ c }) => `${c.id}:${+!!c.completed}${+!!c.archived}`).sort(),
+  editing.value ? null : visible.value.map(({ c }) => `${c.id}:${+!!c.completed}`).sort(),
 ]))
 const enterCard = (el: Element, done: () => void) => (editing.value ? popCard(el, done) : done())
 const cardEl = (id: string) => root.value?.querySelector(`[data-id="${CSS.escape(id)}"]`)
@@ -141,18 +141,23 @@ function duplicate(c: Exercise) {
   if (idx !== -1) playerStore.selectCard(idx)
 }
 
-function archive(c: Exercise) {
+// Guardados nesta edição: já saíram da etapa, mas seguem à vista (com "Desfazer") até Pronto
+const stashed = ref<{ card: Exercise; index: number }[]>([])
+watch([editing, () => node.value?.id], () => (stashed.value = []))
+
+function stash(i: number, c: Exercise) {
   if (!node.value) return
-  const nodeId = node.value.id
-  const archiving = !c.archived
-  const wasDone = c.completed
-  routineStore.setArchived(nodeId, c.id, archiving)
-  // em edição o card continua na lista: o pulso confirma a troca de estado
-  if (editing.value) pulse(cardEl(c.id))
-  if (archiving) offerUndo(`"${c.name}" arquivado`, () => {
-    routineStore.setArchived(nodeId, c.id, false)
-    if (wasDone) routineStore.toggleExercise(nodeId, c.id, true)
-  })
+  const card = JSON.parse(JSON.stringify(c)) as Exercise
+  routineStore.stashExercise(node.value.id, c.id)
+  stashed.value.push({ card, index: i })
+  playerStore.selectCard(Math.max(0, Math.min(i, cards.value.length - 1)))
+}
+
+function unstash(k: number) {
+  const s = stashed.value[k]
+  if (!node.value || !s) return
+  routineStore.restoreExercise(node.value.id, s.card, s.index)
+  stashed.value.splice(k, 1)
 }
 
 function remove(i: number, c: Exercise) {
@@ -161,7 +166,12 @@ function remove(i: number, c: Exercise) {
   const snapshot = JSON.parse(JSON.stringify(c)) as Exercise
   routineStore.removeExercise(nodeId, c.id)
   playerStore.selectCard(Math.max(0, Math.min(i, cards.value.length - 1)))
-  offerUndo(`"${c.name}" excluído`, () => {
+  // Item usado em outro lugar só sai daqui; senão é apagado de vez
+  const elsewhere = !!c.itemId && trails.usageCount(c.itemId) > 0
+  const item = c.itemId && !elsewhere ? trails.deleteItem(c.itemId) : null
+  const message = elsewhere ? `"${c.name}" saiu só desta etapa: continua em outra trilha ou etapa` : `"${c.name}" excluído`
+  offerUndo(message, () => {
+    if (item) trails.restoreItem(item)
     routineStore.restoreExercise(nodeId, snapshot, i)
     if (playerStore.activeNode?.id === nodeId) playerStore.selectCard(i)
   })
@@ -243,7 +253,7 @@ function onDrop(i: number) {
         data-card
         :data-id="c.id"
         class="card"
-        :class="{ selected: playerStore.activeExerciseIndex === i, done: c.completed && !c.archived, archived: c.archived, dragging: dragFrom === i, over: dragOver === i && dragFrom !== i }"
+        :class="{ selected: playerStore.activeExerciseIndex === i, done: c.completed, dragging: dragFrom === i, over: dragOver === i && dragFrom !== i }"
         :draggable="editing"
         @dragstart="onDragStart(i, $event)"
         @dragover.prevent="dragOver = i"
@@ -261,12 +271,11 @@ function onDrop(i: number) {
             <span class="txt">
               <span class="title">{{ c.name }}</span>
               <span v-if="meta(c)" class="meta">{{ meta(c) }}</span>
-              <span v-if="c.archived" class="arch-tag">Arquivado</span>
               <span v-if="broken(c)" class="broken">Vídeo indisponível · troque o link</span>
             </span>
           </button>
           <button
-            v-if="!editing && !c.archived"
+            v-if="!editing"
             type="button"
             class="check"
             :class="{ on: c.completed }"
@@ -289,8 +298,8 @@ function onDrop(i: number) {
           <button type="button" class="tb lbl" data-tip="Duplicar" aria-label="Duplicar" @click="duplicate(c)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg><span>Duplicar</span>
           </button>
-          <button type="button" class="tb lbl" :data-tip="c.archived ? 'Desarquivar' : 'Arquivar'" :aria-label="c.archived ? 'Desarquivar' : 'Arquivar'" @click="archive(c)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" /><path v-if="c.archived" d="M12 17v-5M9.5 14.5 12 12l2.5 2.5" /><path v-else d="M10 13h4" /></svg><span>{{ c.archived ? 'Desarquivar' : 'Arquivar' }}</span>
+          <button type="button" class="tb lbl" data-tip="Guardar na biblioteca" aria-label="Guardar na biblioteca" @click="stash(i, c)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" /><path d="M10 13h4" /></svg><span>Guardar</span>
           </button>
           <button type="button" class="tb lbl del" data-tip="Excluir" aria-label="Excluir" @click="remove(i, c)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" /></svg><span>Excluir</span>
@@ -299,6 +308,14 @@ function onDrop(i: number) {
 
       </li>
     </TransitionGroup>
+
+    <ul v-if="editing && stashed.length" aria-label="Guardados na biblioteca">
+      <li v-for="(s, k) in stashed" :key="s.card.id" class="card stashed">
+        <span class="title">{{ s.card.name }}</span>
+        <span class="meta">Vai para a biblioteca</span>
+        <button type="button" class="tb" @click="unstash(k)">Desfazer</button>
+      </li>
+    </ul>
 
     <div v-if="cards.length && !visible.length" class="empty">Nenhum exercício com esses filtros. <button type="button" class="link" @click="active = new Set()">Limpar filtros</button></div>
     <div v-if="!cards.length" class="empty">Nenhum exercício nesta etapa ainda. Toque em Editar rotina e adicione um vídeo do YouTube.</div>
@@ -349,7 +366,6 @@ h2 { font-size: var(--fs-label); letter-spacing: .08em; text-transform: uppercas
 .chip { height: 32px; padding: 0 12px; border-radius: 999px; background: var(--surface-1); border: 1px solid var(--line-2); color: var(--text-soft); font-size: var(--fs-label); font-weight: 600; }
 .chip.on { background: var(--accent-tint); border-color: var(--accent); color: var(--text-strong); }
 .chip.video.on { background: color-mix(in srgb, #E11D48 18%, transparent); border-color: #E11D48; }
-.chip.archived.on { background: var(--surface-2); border-color: var(--text-dim); }
 .chip.hideDone.on { background: color-mix(in srgb, #15803D 30%, transparent); border-color: #22C55E; }
 .chip.clear { background: transparent; border-color: transparent; color: var(--text-dim); }
 .empty .link { background: none; border: 0; padding: 0; color: var(--accent-ink); font: inherit; text-decoration: underline; }
@@ -432,8 +448,7 @@ ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, m
   }
   .tb:not(:disabled):hover::after, .tb:focus-visible::after { opacity: 1; transform: translate(-50%, 0); transition-delay: .25s; }
 }
-.card.archived { opacity: .6; }
-.card.archived .thumb { filter: grayscale(1); }
-.arch-tag { display: inline-block; margin-top: 4px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line-2); font-size: var(--fs-caption); font-weight: 600; color: var(--text-dim); }
+.card.stashed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; opacity: .6; border-style: dashed; }
+.card.stashed .meta { flex: 1; }
 .empty { padding: 24px; border-radius: 12px; border: 1px dashed var(--line-2); text-align: center; color: var(--text-muted); font-size: var(--fs-body); }
 </style>

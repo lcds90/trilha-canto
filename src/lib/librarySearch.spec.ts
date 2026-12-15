@@ -83,12 +83,11 @@ describe('withRoutine', () => {
     const v = withRoutine({}, node('ausente001')).ausente001!
     expect([v.title, v.stages]).toEqual(['Meu card', ['aquecimento']])
   })
-  it('rejeitado não volta; card arquivado conta', () => {
+  it('rejeitado não volta; card conta', () => {
     expect(withRoutine({ rejeitado1: mk('rejeitado1', 't', 'c', [], { status: 'rejected' }) }, node('rejeitado1')).rejeitado1!.status).toBe('rejected')
     expect(Object.keys(withRoutine({}, node('arquivado1', true)))).toEqual(['arquivado1'])
   })
-  it('routineCards: etapa do card, e o ativo vence o arquivado', () => {
-    expect(routineCards(node('arquivado1', true)).get('arquivado1')).toEqual({ nodeId: 'aquecimento', exerciseId: 'e', stage: 'Aquecimento', archived: true })
-    expect(routineCards([...node('video00001', true), ...node('video00001')]).get('video00001')!.archived).toBe(false)
+  it('routineCards: etapa do card', () => {
+    expect(routineCards(node('arquivado1', true)).get('arquivado1')).toEqual({ nodeId: 'aquecimento', exerciseId: 'e', stage: 'Aquecimento' })
   })
 })

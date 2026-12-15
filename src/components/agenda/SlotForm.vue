@@ -49,7 +49,7 @@ const stage = computed(() => {
   const t = trails.trails.find((x) => x.id === trailId.value)
   return t ? repertoireStage(t) : null
 })
-const songs = computed(() => stage.value?.exercises.filter((c) => !c.archived) ?? [])
+const songs = computed(() => stage.value?.exercises ?? [])
 const picked = ref<string[]>([])
 const fresh = ref<string[]>([])
 const songName = ref('')

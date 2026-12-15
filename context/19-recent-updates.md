@@ -2,6 +2,10 @@
 
 Este documento resume as melhorias, correções de bugs e evoluções de UI/UX aplicadas recentemente no projeto **Trilha de Canto**.
 
+## Biblioteca de itens (v6.0.0, 2026-12-12)
+- Fim do `archived`: cards viram itens referenciados pelas etapas; ver `context/26-trilhas-e-instrumentos.md`.
+- `minAppVersion` 6.0.0: versões antigas não leem referências.
+
 ## v5.12.0 — Repetir música e músicas no Novo horário (2026-12-12)
 - `Exercise.loop` + botão "Repetir música" no `CardDetail` (`onEnded` volta ao início, sem auto-avanço).
 - `SlotForm` (criação) escolhe/cria músicas; `AgendaView.linkSongs` liga ao evento criado. O Enter do campo é tratado no `onKey` (captura) do diálogo.

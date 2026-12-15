@@ -11,7 +11,7 @@ Spec: `docs/superpowers/specs/2026-12-06-biblioteca-videos-design.md` · Plano: 
 - **Comunidade:** `useVideoLibrary` observa `routine.nodes` (debounce de 2 s) e chama `contributeVideo` para os vídeos dos cards que ainda não estão na biblioteca (`community/pending`, criados só se não existirem).
 - **Moderação:** aba "Vídeos" do `CuratorPanel` (admin) para aprovar, rejeitar ou mudar as etapas (`moderateVideo`) e "Importar histórico" (`backfillFromDaily`, que também roda sozinho uma vez na primeira sessão do admin com a biblioteca vazia).
 - **UI:** guia **Acervo** do `StageView` renderiza `LibraryTab.vue`, lista única: **Sugestões de hoje** (`SuggestionsTab.vue`, etapa atual, com os canais e o convite) e **Histórico** (`toHistory`: sem os de hoje, por `lastSuggestedAt ?? updatedAt`, 60 por vez). Buscar mostra "Resultados"; ligar **Salvos** mostra "Salvos". O chip "Todas as etapas" fica no título do Histórico/Resultados e não afeta "Hoje".
-- **Salvos** = `favorites` ∪ vídeos de qualquer card (inclusive arquivado), derivado na tela (`withRoutine`, `routineCards`), sem gravação; o card mostra "Na rotina/Arquivado · etapa" e permite desarquivar. `withToday` cobre os de hoje ainda fora do cache.
+- **Salvos** = `favorites` ∪ vídeos de qualquer card , derivado na tela (`withRoutine`, `routineCards`), sem gravação; o card mostra "Na rotina/Arquivado · etapa" e permite desarquivar. `withToday` cobre os de hoje ainda fora do cache.
 - **Card** (`VideoCard.vue`): a miniatura toca; não há botões Assistir/Fechar; um player por vez (mínimo 200px de altura, `playsinline`). Histórico usa a variante `compact`. Vídeo em card mostra o contexto no lugar das ações; os demais, marcador e "Adicionar à rotina".
 
 ## Busca (`src/lib/librarySearch.ts`)

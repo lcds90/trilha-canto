@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { AgendaEvent, Exercise, RoadmapNode, Trail } from '@/types'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
 import { normalizeNodes } from './nodeMigrations'
-import { addSong, guessInstrument, isLinked, repertoireStage, songsFor, toggleSong } from './repertoire'
+import { addSong, guessInstrument, isLinked, repertoireStage, toggleSong } from './repertoire'
 
 const card = (id: string, extra: Partial<Exercise> = {}): Exercise => ({ id, name: id, completed: false, ...extra })
 const node = (id: string, title: string, exercises: Exercise[]): RoadmapNode => ({ id, title, time: '', color: '', exercises, completed: false })
@@ -51,11 +51,6 @@ describe('músicas do evento', () => {
     expect(isLinked(added, ev('x'))).toBe(true)
   })
 
-  it('arquivada só aparece se já estiver vinculada ao evento', () => {
-    expect(songsFor(nodes()[0]!, ev('x')).map((c) => c.id)).toEqual(['a'])
-    const linked = toggleSong(nodes(), 'pratica', 'b', ev('x'))
-    expect(songsFor(linked[0]!, ev('x')).map((c) => c.id)).toEqual(['a', 'b'])
-  })
 })
 
 describe('instrumento sugerido pelo título', () => {

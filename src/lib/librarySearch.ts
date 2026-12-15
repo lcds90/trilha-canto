@@ -67,16 +67,15 @@ export function withToday(lib: Record<string, LibraryVideo>, today: SuggestedVid
   return out
 }
 
-export interface RoutineCard { nodeId: string; exerciseId: string; stage: string; archived: boolean }
+export interface RoutineCard { nodeId: string; exerciseId: string; stage: string }
 
-/** Contexto de cada vídeo que está num card (arquivado também conta; um card ativo vence). */
+/** Contexto de cada vídeo que está num card (o primeiro vence). */
 export function routineCards(nodes: RoadmapNode[]): Map<string, RoutineCard> {
   const out = new Map<string, RoutineCard>()
   for (const n of nodes)
     for (const e of n.exercises)
       for (const id of existingVideoIds([{ ...n, exercises: [e] }])) {
-        const cur = out.get(id)
-        if (!cur || (cur.archived && !e.archived)) out.set(id, { nodeId: n.id, exerciseId: e.id, stage: n.title, archived: !!e.archived })
+        if (!out.has(id)) out.set(id, { nodeId: n.id, exerciseId: e.id, stage: n.title })
       }
   return out
 }

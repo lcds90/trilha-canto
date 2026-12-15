@@ -17,6 +17,11 @@ service cloud.firestore {
       allow read, write: if signedIn() && request.auth.uid == uid;
     }
 
+    // Itens dos cards (v6): as trilhas só referenciam; só o dono
+    match /users/{uid}/items/{itemId} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
     // Sessões de estudo (v5): id = id do evento da agenda; só o dono
     match /users/{uid}/sessions/{eventId} {
       allow read, write: if signedIn() && request.auth.uid == uid;

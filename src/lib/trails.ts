@@ -1,4 +1,4 @@
-import type { DefaultTrailKey, Instrument, RoadmapNode, Trail } from '@/types'
+import type { DefaultTrailKey, Instrument, LibraryItem, RoadmapNode, Trail } from '@/types'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
 
 /** Trilhas padrão criadas automaticamente na migração; as demais ficam como oferta opcional. */
@@ -85,22 +85,36 @@ export function pickActiveTrail(
 type CloudStep = { notes: string[] }
 
 /** O Firestore recusa lista dentro de lista: cada passo (acorde) do teclado vai como objeto. */
+function packMidi(e: { midi?: { steps?: unknown } }): void {
+  const steps = e.midi?.steps as string[][] | undefined
+  if (e.midi && steps) e.midi.steps = steps.map((notes) => ({ notes }))
+}
+
+function unpackMidi(e: { midi?: { steps?: unknown } }): void {
+  const steps = e.midi?.steps as (CloudStep | string[])[] | undefined
+  if (e.midi && steps) e.midi.steps = steps.map((s) => (Array.isArray(s) ? s : s.notes))
+}
+
 export function toCloudTrail(t: Trail): Record<string, unknown> {
   const out = clone(t)
-  for (const n of out.nodes) {
-    for (const e of n.exercises) {
-      if (e.midi?.steps) (e.midi as { steps: unknown }).steps = e.midi.steps.map((notes) => ({ notes }))
-    }
-  }
+  for (const n of out.nodes) for (const e of n.exercises) packMidi(e)
   return out as unknown as Record<string, unknown>
 }
 
 export function fromCloudTrail(data: unknown): Trail {
   const t = clone(data) as Trail
-  for (const n of t.nodes ?? []) {
-    for (const e of n.exercises ?? []) {
-      if (e.midi?.steps) e.midi.steps = (e.midi.steps as unknown as (CloudStep | string[])[]).map((s) => (Array.isArray(s) ? s : s.notes))
-    }
-  }
+  for (const n of t.nodes ?? []) for (const e of n.exercises ?? []) unpackMidi(e)
   return t
+}
+
+export function toCloudItem(it: LibraryItem): Record<string, unknown> {
+  const out = clone(it)
+  packMidi(out)
+  return out as unknown as Record<string, unknown>
+}
+
+export function fromCloudItem(data: unknown): LibraryItem {
+  const it = clone(data) as LibraryItem
+  unpackMidi(it)
+  return it
 }

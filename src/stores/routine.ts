@@ -3,6 +3,7 @@ import { ref, computed, watch } from 'vue'
 import type { Exercise, RoadmapNode } from '@/types'
 import { TRAIL_TEMPLATES } from '@/data/trailTemplates'
 import { isNodeDone } from '@/lib/nodeMigrations'
+import { toCard } from '@/lib/items'
 import { useTrailsStore } from './trails'
 
 // Helpers de migração/conclusão vivem em `@/lib/nodeMigrations` (compartilhados com as trilhas)
@@ -180,6 +181,8 @@ export const useRoutineStore = defineStore('routine', () => {
     // JSON: structuredClone falha com os proxies reativos aninhados (media, timestamps)
     const copy = JSON.parse(JSON.stringify(node.exercises[idx]!)) as Exercise
     copy.id = `${nodeId}-${Date.now()}`
+    // A cópia é outro item: editar uma não muda a original
+    copy.itemId = `it-${copy.id}`
     copy.name = `${copy.name} (cópia)`
     copy.completed = false
     node.exercises.splice(idx + 1, 0, copy)
@@ -188,15 +191,24 @@ export const useRoutineStore = defineStore('routine', () => {
     return copy.id
   }
 
-  /** Arquiva/desarquiva um card: fora da prática, mas preservado. Arquivar desmarca o concluído. */
-  function setArchived(nodeId: string, exerciseId: string, archived: boolean): void {
+  /** Tira o card da etapa; o item fica (na biblioteca, se nenhuma outra o usar). */
+  function stashExercise(nodeId: string, exerciseId: string): void {
+    const card = nodes.value.find(n => n.id === nodeId)?.exercises.find(e => e.id === exerciseId)
+    if (!card) return
+    trails.remember(card)
+    removeExercise(nodeId, exerciseId)
+  }
+
+  /** Coloca um item da biblioteca na etapa e retorna o id do card. */
+  function addFromLibrary(nodeId: string, itemId: string): string | null {
     const node = nodes.value.find(n => n.id === nodeId)
-    const ex = node?.exercises.find(e => e.id === exerciseId)
-    if (!node || !ex) return
-    ex.archived = archived || undefined
-    if (archived) ex.completed = false
+    const item = trails.items[itemId]
+    if (!node || !item) return null
+    const id = `${nodeId}-${Date.now()}`
+    node.exercises.push({ ...toCard(item, { id }), itemId })
     node.completed = isNodeDone(node)
     saveToStorage()
+    return id
   }
 
   /** Recoloca um card excluído na posição original (usado pelo "Desfazer"). */
@@ -246,7 +258,8 @@ export const useRoutineStore = defineStore('routine', () => {
     addExercise,
     createCard,
     duplicateExercise,
-    setArchived,
+    stashExercise,
+    addFromLibrary,
     completeNode,
     restoreExercise,
     restoreCompletion,

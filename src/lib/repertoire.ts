@@ -2,7 +2,7 @@ import type { AgendaEvent, Exercise, Instrument, RoadmapNode, Trail } from '@/ty
 
 /**
  * Repertório: as músicas são os cards da etapa "Repertório" das trilhas, e o vínculo com a
- * agenda fica no próprio card (`events`), sem coleção à parte. Arquivar é o do card.
+ * agenda fica no próprio card (`events`), sem coleção à parte. Música guardada na biblioteca leva os eventos no item.
  */
 type Ev = Pick<AgendaEvent, 'id' | 'recurringEventId'>
 
@@ -15,8 +15,8 @@ const eventKey = (ev: Ev) => ev.recurringEventId ?? ev.id
 
 export const isLinked = (card: Exercise, ev: Ev): boolean => !!card.events?.includes(eventKey(ev))
 
-export const songsFor = (stage: RoadmapNode, ev: Ev): Exercise[] =>
-  stage.exercises.filter((c) => !c.archived || isLinked(c, ev))
+export const songsFor = (stage: RoadmapNode): Exercise[] =>
+  stage.exercises
 
 function mapStage(nodes: RoadmapNode[], stageId: string, fn: (cards: Exercise[]) => Exercise[]): RoadmapNode[] {
   return nodes.map((n) => (n.id === stageId ? { ...n, exercises: fn(n.exercises) } : n))

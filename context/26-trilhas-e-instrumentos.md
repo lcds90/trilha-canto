@@ -35,3 +35,13 @@ O app é **Trilha de Aprendizado Musical** (curto: "Trilha Musical"). Instrument
 - Novo instrumento `piano` e trilha `piano-essencial` ("Piano Essencial", 14 aulas, `trailTemplates.ts`). Não é semeada automaticamente: aparece como oferta com selo "Novo" para o usuário adicionar.
 - Login com vitrine de todas as trilhas (`TrailShowcaseCard.vue`): a escolha fica em `src/lib/pendingTrail.ts` e é aplicada após entrar por `applyPendingTrail` (store de trilhas). Palco animado em `LoginStage.vue` (`src/lib/loginMotion.ts`). `minAppVersion` = `4.0.0`.
 - Cards de teclado: ver `context/28-teclado-midi.md`.
+
+## Itens e biblioteca (v6)
+
+- `src/lib/items.ts`: `link` liga cards a itens (e migra `archived`), `dehydrate`/`hydrate` convertem entre a forma
+  persistida (`{ id, itemId, completed, events }`) e o card completo usado em memória.
+- Itens: `localStorage` `trilha-musical-items:v1` e `users/{uid}/items/{itemId}`. Biblioteca = itens sem referência.
+- Identidade: card com uma única mídia do YouTube → `yt-<videoId>`; senão `it-<cardId>`. Duplicar cria item novo;
+  duplicar a trilha mantém as referências.
+- Segurança: cópia em `trilha-musical-trails:pre-items`; itens sobem antes das trilhas; falhando a gravação de um
+  item, a trilha sobe completa. Exige as regras de `items` publicadas.

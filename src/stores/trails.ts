@@ -1,15 +1,19 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore'
-import type { Instrument, RoadmapNode, Trail } from '@/types'
+import type { Exercise, Instrument, LibraryItem, RoadmapNode, Trail } from '@/types'
+import { dehydrate, hydrate, libraryItems, link, referenced, type Items } from '@/lib/items'
 import { db, auth } from '@/lib/firebase'
 import { getLocalDayISO } from '@/lib/date'
-import { cloneTrail, createDefaultTrail, migrateLegacy, fromCloudTrail, pickActiveTrail, toCloudTrail, restoreDefault } from '@/lib/trails'
+import { cloneTrail, createDefaultTrail, migrateLegacy, fromCloudItem, fromCloudTrail, toCloudItem, pickActiveTrail, toCloudTrail, restoreDefault } from '@/lib/trails'
 import { normalizeNodes } from '@/lib/nodeMigrations'
 import { takePendingTrail } from '@/lib/pendingTrail'
 import { useDebouncedSave } from '@/composables/useDebouncedSave'
 
 export const TRAILS_KEY = 'trilha-musical-trails:v1'
+export const ITEMS_KEY = 'trilha-musical-items:v1'
+/** Cópia das trilhas como estavam antes de virarem referências. */
+export const BACKUP_KEY = 'trilha-musical-trails:pre-items'
 export const ACTIVE_KEY = 'trilha-musical-active:v1'
 /** Rotina única da v2 (fonte da migração local; nunca é apagada). */
 export const LEGACY_ROUTINE_KEY = 'trilha-canto-routine'
@@ -57,6 +61,8 @@ function clearCompletion(list: Trail[]): Trail[] {
 
 export const useTrailsStore = defineStore('trails', () => {
   const trails = ref<Trail[]>([])
+  const items = ref<Items>(readJSON<Items>(ITEMS_KEY) ?? {})
+  const library = computed(() => libraryItems(trails.value, items.value))
   const storedActive = readJSON<ActiveState>(ACTIVE_KEY)
   const activeInstrument = ref<Instrument>(storedActive?.activeInstrument ?? 'canto')
   const lastTrailByInstrument = ref<Partial<Record<Instrument, string>>>(storedActive?.lastTrailByInstrument ?? {})
@@ -74,7 +80,14 @@ export const useTrailsStore = defineStore('trails', () => {
 
   // ===== Persistência =====
   function persistLocal(): void {
-    localStorage.setItem(TRAILS_KEY, JSON.stringify(trails.value))
+    // Itens primeiro: a trilha gravada depende deles
+    localStorage.setItem(ITEMS_KEY, JSON.stringify(items.value))
+    localStorage.setItem(TRAILS_KEY, JSON.stringify(trails.value.map(dehydrate)))
+  }
+
+  async function writeItem(uid: string, id: string): Promise<void> {
+    const it = items.value[id]
+    if (it) await setDoc(doc(db, 'users', uid, 'items', id), toCloudItem(it))
   }
 
   function persistActive(): void {
@@ -86,10 +99,32 @@ export const useTrailsStore = defineStore('trails', () => {
       .catch(err => console.error('Failed to save active trail', err))
   }
 
+  /** Itens já iguais na nuvem. */
+  const saved = new Set<string>()
+
+  /** Sobe todo item ainda não gravado, inclusive os da biblioteca (nenhuma trilha os cita). */
+  async function flushItems(uid: string): Promise<void> {
+    await Promise.all(Object.keys(items.value).filter(id => !saved.has(id)).map(async id => {
+      await writeItem(uid, id)
+      saved.add(id)
+    }))
+  }
+
   async function writeTrail(t: Trail): Promise<void> {
     const u = auth.currentUser
     if (!u) return
-    await setDoc(doc(db, 'users', u.uid, 'trails', t.id), toCloudTrail(t))
+    let stored = dehydrate(t)
+    try {
+      await Promise.all([...referenced([t])].filter(id => !saved.has(id)).map(async id => {
+        saved.add(id)
+        await writeItem(u.uid, id).catch(err => { saved.delete(id); throw err })
+      }))
+    } catch (err) {
+      // Sem os itens na nuvem (ex.: regras não publicadas), a trilha sobe completa
+      console.error('Failed to save items', err)
+      stored = t
+    }
+    await setDoc(doc(db, 'users', u.uid, 'trails', t.id), toCloudTrail(stored))
   }
 
   async function touchActiveDate(): Promise<void> {
@@ -115,10 +150,53 @@ export const useTrailsStore = defineStore('trails', () => {
     s.schedule(id)
   }
 
+  /** Atualiza os itens a partir da trilha editada e agenda as demais que os usam. */
+  function relink(t: Trail): void {
+    const dirty = link(trails.value, items.value, t)
+    if (!dirty.size) return
+    for (const id of dirty) saved.delete(id)
+    for (const other of trails.value) {
+      if (other.id !== t.id && [...referenced([other])].some(id => dirty.has(id))) scheduleCloud(other.id)
+    }
+  }
+
   function changed(t: Trail): void {
     t.updatedAt = Date.now()
+    relink(t)
     persistLocal()
     scheduleCloud(t.id)
+  }
+
+  // ===== Biblioteca =====
+  const usageCount = (itemId: string): number =>
+    trails.value.reduce((a, t) => a + t.nodes.reduce((b, n) => b + n.exercises.filter(c => c.itemId === itemId).length, 0), 0)
+
+  /** Apaga um item que nenhuma trilha usa e o devolve (para o "Desfazer"). */
+  function deleteItem(itemId: string): LibraryItem | null {
+    const it = items.value[itemId]
+    if (!it || usageCount(itemId)) return null
+    delete items.value[itemId]
+    saved.delete(itemId)
+    persistLocal()
+    const u = auth.currentUser
+    if (u) deleteDoc(doc(db, 'users', u.uid, 'items', itemId)).catch(err => console.error('Failed to delete item', err))
+    return it
+  }
+
+  function restoreItem(it: LibraryItem): void {
+    items.value[it.itemId] = it
+    persistLocal()
+    const u = auth.currentUser
+    if (u) writeItem(u.uid, it.itemId).catch(err => console.error('Failed to restore item', err))
+  }
+
+  /** Guarda no item o que só a posição sabia (eventos da agenda), antes de sair da etapa. */
+  function remember(card: Exercise): void {
+    const it = card.itemId ? items.value[card.itemId] : undefined
+    if (it && card.events) it.events = [...card.events]
+    if (card.itemId) saved.delete(card.itemId)
+    const u = auth.currentUser
+    if (u && card.itemId) writeItem(u.uid, card.itemId).catch(err => console.error('Failed to save item', err))
   }
 
   function find(id: string): Trail {
@@ -142,6 +220,7 @@ export const useTrailsStore = defineStore('trails', () => {
 
   function add(t: Trail): void {
     trails.value.push(t)
+    relink(trails.value[trails.value.length - 1]!)
     persistLocal()
     scheduleCloud(t.id)
   }
@@ -208,6 +287,7 @@ export const useTrailsStore = defineStore('trails', () => {
     const created = migrateLegacy(legacyNodes, trails.value)
     for (const t of created) if (!(legacyNodes && t.id === 'canto-essencial')) normalizeTrail(t, false)
     trails.value = [...trails.value, ...created]
+    link(trails.value, items.value)
     persistLocal()
   }
 
@@ -234,10 +314,17 @@ export const useTrailsStore = defineStore('trails', () => {
     const u = auth.currentUser
     if (!u) return
     try {
-      const [userSnap, trailSnap] = await Promise.all([
+      const [userSnap, trailSnap, itemSnap] = await Promise.all([
         getDoc(doc(db, 'users', u.uid)),
         getDocs(collection(db, 'users', u.uid, 'trails')),
+        // Falha aqui interrompe o sync: sem itens, as referências pareceriam vazias
+        getDocs(collection(db, 'users', u.uid, 'items')),
       ])
+      for (const d of itemSnap?.docs ?? []) {
+        const it = fromCloudItem(d.data())
+        items.value[it.itemId] = it
+        saved.add(it.itemId)
+      }
       const data = (userSnap.exists() ? userSnap.data() : {}) as {
         routine?: RoadmapNode[]; lastActiveDate?: string
         activeInstrument?: Instrument; lastTrailByInstrument?: Partial<Record<Instrument, string>>
@@ -257,9 +344,15 @@ export const useTrailsStore = defineStore('trails', () => {
         // Reset diário antes de subir: a nuvem nunca recebe concluídos de ontem
         if (stale) clearCompletion([...migrated, ...extras])
         trails.value = [...migrated, ...extras]
+        link(trails.value, items.value)
+        await flushItems(u.uid)
         await Promise.all([...trails.value.map(writeTrail), touchActiveDate()])
       } else {
-        const remote = trailSnap.docs.map(d => normalizeTrail(fromCloudTrail(d.data())))
+        const raw = trailSnap.docs.map(d => fromCloudTrail(d.data()))
+        // Trilhas ainda no formato antigo (card completo) precisam subir como referência
+        const legacyIds = new Set(raw.filter(t => t.nodes?.some(n => n.exercises?.some(c => c.name !== undefined))).map(t => t.id))
+        if (legacyIds.size && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, JSON.stringify(raw))
+        const remote = raw.map(t => normalizeTrail(hydrate(t, items.value)))
         // Garante as 3 padrão mesmo se alguma faltar na nuvem
         const missing = migrateLegacy(null, remote).map(t => normalizeTrail(t, false))
         // Trilhas locais não padrão ausentes da nuvem (criadas offline) são preservadas e sobem
@@ -273,7 +366,12 @@ export const useTrailsStore = defineStore('trails', () => {
           clearCompletion(toWrite)
         }
         trails.value = [...remote, ...toWrite]
-        await Promise.all(toWrite.map(writeTrail))
+        // A trilha ativa vem primeiro: o nome dela vale quando o mesmo vídeo se repete
+        const activeId = data.lastTrailByInstrument?.[data.activeInstrument ?? activeInstrument.value]
+        link([...trails.value].sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId)), items.value)
+        // Biblioteca primeiro: se falhar, as trilhas antigas não são sobrescritas
+        await flushItems(u.uid)
+        await Promise.all([...toWrite, ...trails.value.filter(t => legacyIds.has(t.id) && !toWrite.includes(t))].map(writeTrail))
       }
       if (data.activeInstrument) activeInstrument.value = data.activeInstrument
       if (data.lastTrailByInstrument) lastTrailByInstrument.value = data.lastTrailByInstrument
@@ -289,14 +387,20 @@ export const useTrailsStore = defineStore('trails', () => {
 
   // Carga inicial: trilhas salvas ou migração da rotina antiga
   const stored = readJSON<Trail[]>(TRAILS_KEY)
-  if (stored && stored.length) trails.value = stored.map(t => normalizeTrail(t))
-  else migrateLocal()
+  if (stored && stored.length) {
+    if (!localStorage.getItem(ITEMS_KEY) && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, JSON.stringify(stored))
+    trails.value = stored.map(t => normalizeTrail(hydrate(t, items.value)))
+    const activeId = lastTrailByInstrument.value[activeInstrument.value]
+    link([...trails.value].sort((a, b) => Number(b.id === activeId) - Number(a.id === activeId)), items.value)
+    persistLocal()
+  } else migrateLocal()
 
   return {
     trails, activeInstrument, lastTrailByInstrument,
     activeTrail, visibleByInstrument, trailsPageRequest, openTrailsPage,
     setInstrument, activate, add, rename, duplicate, hide, remove, restore, updateNodes,
     resetAllCompletion, syncFromCloud, migrateLocal,
+    items, library, usageCount, deleteItem, restoreItem, remember,
   }
 })
 
