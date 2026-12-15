@@ -31,7 +31,7 @@ async function fetchAdvice() {
     const streak = streakStore.currentStreak
 
     advice.value = await getDailyAdvice(node, streak, todayCompleted)
-  } catch (err) {
+  } catch {
     advice.value = 'Aqueça a voz, beba água e vamos começar a prática!'
   } finally {
     loading.value = false

@@ -84,7 +84,7 @@ export const useStreakStore = defineStore('streak', () => {
     const today = getTodayISO()
     const cur = tunerStats.value[today] ?? { notes: 0, rounds: 0 }
     const next: TunerDayStats = { notes: cur.notes + (delta.notes ?? 0), rounds: cur.rounds + (delta.rounds ?? 0) }
-    const byNote = { ...(cur.byNote ?? {}) }
+    const byNote = { ...cur.byNote }
     for (const [n, k] of [[delta.hit, 'h'], [delta.miss, 'm']] as const) {
       if (!n) continue
       const v = byNote[n] ?? { h: 0, m: 0 }
@@ -168,7 +168,7 @@ export const useStreakStore = defineStore('streak', () => {
         for (const [d, v] of Object.entries(cloudTuner)) {
           const l = merged[d]
           if (!l) { merged[d] = v; continue }
-          const byNote = { ...(v.byNote ?? {}) }
+          const byNote = { ...v.byNote }
           for (const [n, lv] of Object.entries(l.byNote ?? {})) {
             const cv = byNote[n]
             byNote[n] = cv ? { h: Math.max(cv.h, lv.h), m: Math.max(cv.m, lv.m) } : lv

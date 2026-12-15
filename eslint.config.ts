@@ -16,7 +16,8 @@ export default defineConfigWithVueTs(
     files: ['**/*.{vue,ts,mts,tsx}'],
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+  // scratch/: scripts descartáveis de coleta, fora do app
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'scratch/**']),
 
   ...pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,

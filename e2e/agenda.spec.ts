@@ -25,6 +25,7 @@ const openOnWeek = () => { localStorage.setItem('trilha-musical-agenda-view:v1',
 
 test.describe('com agenda conectada', () => {
   test.use({ calendar: seed })
+
   test.beforeEach(async ({ page }) => { await page.addInitScript(openOnWeek) })
 
   test('cria um horário pelo formulário e o card aparece na semana', async ({ page }) => {
@@ -120,6 +121,7 @@ test('sem semente, a agenda real mostra o aviso de indisponível ou conexão', a
 // Mês fixo (março de 2027, grade de 1 mar a 4 abr): evento na última semana, longe do âncora 15/mar
 test.describe('mês', () => {
   test.beforeEach(async ({ page }) => { await page.addInitScript(openOnWeek) })
+
   test.use({
     calendar: {
       ...seed,

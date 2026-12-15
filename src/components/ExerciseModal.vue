@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Exercise } from '@/types'
 import { ref, computed } from 'vue'
 import { useRoutineStore } from '@/stores/routine'
 import { useAIUsageStore } from '@/stores/aiUsage'
@@ -87,7 +88,7 @@ function addExercise(): void {
   newMediaType.value = 'video'
 }
 
-function startEdit(exercise: any) {
+function startEdit(exercise: Exercise) {
   editingId.value = exercise.id
   editName.value = exercise.name
   editNotes.value = exercise.notes || ''
@@ -95,7 +96,7 @@ function startEdit(exercise: any) {
   
   // Migrate old videos if present in edit mode for simplicity
   if (!editMedia.value.length && exercise.videos?.length) {
-    editMedia.value = exercise.videos.map((v: any) => ({
+    editMedia.value = exercise.videos.map((v) => ({
       id: `mig-${Date.now()}`, type: 'video', url: v.url, duration: v.duration
     }))
   }
@@ -143,8 +144,8 @@ async function analyzeWithAI(): Promise<void> {
   
   try {
     aiAnalysis.value = await analyzeSection(node.value)
-  } catch (error: any) {
-    aiError.value = error.message || 'Erro ao analisar.'
+  } catch (error) {
+    aiError.value = (error instanceof Error && error.message) || 'Erro ao analisar.'
   } finally {
     aiLoading.value = false
   }

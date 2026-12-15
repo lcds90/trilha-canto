@@ -2,25 +2,40 @@
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { reportPlayerMeta } from '@/lib/ytCache'
 
+/** Só o que usamos da IFrame API do YouTube. */
+interface YTPlayer {
+  destroy(): void
+  loadVideoById(id: string): void
+  cueVideoById(id: string): void
+  playVideo(): void
+  getDuration?(): number
+  getCurrentTime?(): number
+}
+interface YTNamespace {
+  Player: new (el: HTMLElement, options: object) => YTPlayer
+  PlayerState: { PLAYING: number; CUED: number; ENDED: number }
+}
+const yt = window as Window & { YT?: YTNamespace; onYouTubeIframeAPIReady?: () => void }
+
 const props = defineProps<{
   videoId: string
   autoplay?: boolean
 }>()
 
 const emit = defineEmits<{
-  (e: 'ready', player: any): void
+  (e: 'ready', player: YTPlayer): void
   (e: 'stateChange', state: number): void
   (e: 'ended'): void
   (e: 'nearEnd'): void
 }>()
 
 const playerContainer = ref<HTMLElement | null>(null)
-let player: any = null
+let player: YTPlayer | null = null
 // Enquanto a API do YouTube sobe, mostra a capa do vídeo em vez de um vazio preto
 const loading = ref(true)
 const failed = ref(false)
 const thumb = computed(() => `https://i.ytimg.com/vi/${props.videoId}/hqdefault.jpg`)
-let timeCheckInterval: any = null
+let timeCheckInterval: ReturnType<typeof setInterval> | null = null
 // O iframe é reaproveitado entre vídeos: destruí-lo em tela cheia trava o botão do YouTube
 let ready = false
 let loadedId = ''
@@ -28,7 +43,7 @@ let pendingMeta = false
 
 function loadYouTubeAPI() {
   return new Promise<void>((resolve) => {
-    if ((window as any).YT && (window as any).YT.Player) {
+    if (yt.YT?.Player) {
       resolve()
       return
     }
@@ -37,7 +52,7 @@ function loadYouTubeAPI() {
     const firstScriptTag = document.getElementsByTagName('script')[0]
     firstScriptTag?.parentNode?.insertBefore(tag, firstScriptTag)
 
-    ;(window as any).onYouTubeIframeAPIReady = () => {
+    yt.onYouTubeIframeAPIReady = () => {
       resolve()
     }
   })
@@ -51,7 +66,7 @@ function initPlayer() {
   }
 
   loadedId = props.videoId
-  player = new (window as any).YT.Player(playerContainer.value, {
+  player = new yt.YT!.Player(playerContainer.value, {
     videoId: props.videoId,
     playerVars: {
       autoplay: props.autoplay ? 1 : 0,
@@ -73,14 +88,15 @@ function initPlayer() {
 }
 
 function announce() {
+  if (!player) return
   emit('ready', player)
   // Duração real sem gastar cota da API
-  const d = player?.getDuration?.()
+  const d = player.getDuration?.() ?? 0
   if (d > 0) reportPlayerMeta(props.videoId, { duration: d }).catch(() => {})
 }
 
 function swapVideo() {
-  if (!ready || loadedId === props.videoId) return
+  if (!player || !ready || loadedId === props.videoId) return
   loadedId = props.videoId
   pendingMeta = true
   stopTimeCheck()
@@ -94,25 +110,25 @@ function onPlayerReady() {
   if (loadedId !== props.videoId) return swapVideo()
   announce()
   if (props.autoplay) {
-    player.playVideo()
+    player?.playVideo()
   }
 }
 
-function onPlayerStateChange(event: any) {
+function onPlayerStateChange(event: { data: number }) {
   emit('stateChange', event.data)
-  const { PLAYING, CUED } = (window as any).YT.PlayerState
+  const { PLAYING, CUED, ENDED } = yt.YT!.PlayerState
   if (pendingMeta && (event.data === PLAYING || event.data === CUED)) {
     pendingMeta = false
     announce()
   }
 
-  if (event.data === (window as any).YT.PlayerState.PLAYING) {
+  if (event.data === PLAYING) {
     startTimeCheck()
   } else {
     stopTimeCheck()
   }
 
-  if (event.data === (window as any).YT.PlayerState.ENDED) {
+  if (event.data === ENDED) {
     emit('ended')
   }
 }
