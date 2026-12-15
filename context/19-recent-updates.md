@@ -1,5 +1,9 @@
 # Histórico de Atualizações Recentes
 
+## 6.3.2 — Treino de horário que atravessa a meia-noite (2026-12-15)
+
+- `AgendaView.loadSessions` busca desde o dia anterior ao período: o registro fica na data de início do treino. `e2e/treino.spec.ts` usa relógio fixo e cobre o caso.
+
 ## 6.3.1 — Arrumação dos modais (2026-12-15)
 
 - `EventDetail`: fechar (×) e editar horário (lápis) no topo; o rodapé só tem ações do treino e some quando não há nenhuma.

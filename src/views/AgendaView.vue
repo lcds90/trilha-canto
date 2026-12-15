@@ -4,7 +4,7 @@ import { eventIdOf } from '@/lib/training'
 import { computed, onBeforeUnmount, ref, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  addDays, addMonths, addWeeks, addMinutes, endOfWeek, format, isSameMonth, isSameYear, parseISO, startOfWeek, isValid,
+  addDays, addMonths, addWeeks, addMinutes, endOfWeek, format, isSameMonth, isSameYear, parseISO, startOfWeek, isValid, subDays,
 } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import type { AgendaEvent, SessionRecord } from '@/types'
@@ -93,7 +93,8 @@ async function loadSessions() {
   if (!range.value) return
   const seq = ++rangeSeq
   try {
-    const list = await sessions.sessionsForRange(format(range.value.from, 'yyyy-MM-dd'), format(range.value.to, 'yyyy-MM-dd'))
+    // Um dia antes: o horário que atravessa a meia-noite tem o registro no dia em que começou
+    const list = await sessions.sessionsForRange(format(subDays(range.value.from, 1), 'yyyy-MM-dd'), format(range.value.to, 'yyyy-MM-dd'))
     if (seq === rangeSeq) sessionList.value = list
   } catch (err) {
     console.error('Falha ao ler as sessões do período', err)

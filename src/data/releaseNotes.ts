@@ -38,6 +38,13 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '6.3.2',
+    date: '2026-12-15',
+    items: [
+      { kind: 'fix', text: 'Um treino que passa da meia-noite volta a aparecer no horário, na Agenda.' },
+    ],
+  },
+  {
     version: '6.3.1',
     date: '2026-12-15',
     items: [
