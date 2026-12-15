@@ -233,9 +233,21 @@ export interface AgendaEvent {
 
 export type SessionStatus = 'done' | 'partial' | 'missed' | 'extra'
 
+/** Exercício feito num treino; o nome e a etapa ficam gravados, mesmo que o card mude depois. */
+export interface LoggedCard {
+  nodeId: string
+  cardId: string
+  name: string
+  stage: string
+  times: number
+}
+
 /** Registro de uma sessão de estudo (planejada e/ou real). */
 export interface SessionRecord {
   id: string
+  /** Evento da agenda ligado ao treino; `null` enquanto não foi enviado. Ausente em registros antigos (id = evento). */
+  eventId?: string | null
+  cards?: LoggedCard[]
   date: string // YYYY-MM-DD local do início
   trailId: string | null
   instrument: Instrument | null
