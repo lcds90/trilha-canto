@@ -2,7 +2,7 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getLocalDayISO } from '@/lib/date'
-import { useRoutineStore, exerciseDuration } from '@/stores/routine'
+import { useRoutineStore } from '@/stores/routine'
 import { useTrailsStore } from '@/stores/trails'
 import { buildTodayCards } from '@/lib/historyKeys'
 import { useStreakStore } from '@/stores/streak'
@@ -114,14 +114,12 @@ watch(needRefresh, v => { if (v) refreshVersion() })
 // Também guarda os cards concluídos no dia, para o detalhe no histórico da ofensiva
 // (só os nomes, agrupados por etapa, para ocupar pouco no Firestore)
 const trailsStore = useTrailsStore()
+// O tempo do dia é o dos treinos encerrados (nulo enquanto não foi lido)
 watch(
-  () => JSON.stringify(buildTodayCards(trailsStore.trails)),
+  () => [JSON.stringify(buildTodayCards(trailsStore.trails)), sessionsStore.todaySeconds] as const,
   () => {
     const { cards, instruments, completedNodes } = buildTodayCards(trailsStore.trails)
-    // Tempo estimado: só os vídeos dos cards concluídos (não arquivados), em todas as trilhas
-    const seconds = trailsStore.trails.reduce((sum, t) => sum + t.nodes.reduce((s2, n) =>
-      s2 + n.exercises.filter(e => e.completed && !e.archived).reduce((s, e) => s + exerciseDuration(e), 0), 0), 0)
-    streakStore.syncToday(completedNodes, seconds, cards, instruments)
+    streakStore.syncToday(completedNodes, sessionsStore.todaySeconds, cards, instruments)
   },
   { immediate: true },
 )

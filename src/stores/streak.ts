@@ -273,27 +273,39 @@ export const useStreakStore = defineStore('streak', () => {
   })
 
   // ============ ACTIONS ============
-  function recordPractice(completedNodes: string[], totalDuration: number, cards?: DayCards, instruments?: Instrument[]): void {
+  /** `totalDuration` nulo: o tempo treinado ainda não foi lido; fica o que já estava. */
+  function recordPractice(completedNodes: string[], totalDuration: number | null, cards?: DayCards, instruments?: Instrument[]): void {
     const today = getTodayISO()
     const existing = history.value.find(d => d.date === today)
     if (existing) {
       existing.completedNodes = completedNodes
-      existing.totalDuration = totalDuration
+      if (totalDuration !== null) existing.totalDuration = totalDuration
       if (cards) existing.cards = cards
       existing.durationFromCards = true
+      existing.real = true
       if (instruments) existing.instruments = [...new Set([...(existing.instruments ?? []), ...instruments])]
     } else {
-      history.value.push({ date: today, completedNodes, totalDuration, durationFromCards: true, ...(cards ? { cards } : {}), ...(instruments ? { instruments } : {}) })
+      history.value.push({ date: today, completedNodes, totalDuration: totalDuration ?? 0, durationFromCards: true, real: true, ...(cards ? { cards } : {}), ...(instruments ? { instruments } : {}) })
     }
     history.value.sort((a, b) => a.date.localeCompare(b.date))
     saveHistory()
   }
 
   /** Regra da ofensiva: o dia conta com pelo menos 1 etapa concluída. */
-  function syncToday(completedNodes: string[], totalDuration: number, cards?: DayCards, instruments?: Instrument[]): void {
+  function syncToday(completedNodes: string[], totalDuration: number | null, cards?: DayCards, instruments?: Instrument[]): void {
     // Sem etapa concluída não grava (nem sobrescreve o registro do dia)
     if (completedNodes.length === 0) return
     recordPractice(completedNodes, totalDuration, cards, instruments)
+  }
+
+  /** Tempo treinado de um dia já registrado (treino encerrado, registrado, corrigido ou excluído). */
+  function setDayDuration(date: string, seconds: number): void {
+    const day = history.value.find(d => d.date === date)
+    if (!day || (day.real && day.totalDuration === seconds)) return
+    day.totalDuration = seconds
+    day.durationFromCards = true
+    day.real = true
+    saveHistory()
   }
 
   return {
@@ -304,6 +316,7 @@ export const useStreakStore = defineStore('streak', () => {
     last30Days,
     recordPractice,
     syncToday,
+    setDayDuration,
     syncFromCloud,
     tunerStats,
     tunerToday,

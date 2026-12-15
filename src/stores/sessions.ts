@@ -1,5 +1,5 @@
 import { useStartScreen } from '@/composables/useStartScreen'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { endOfDay, parseISO, startOfDay } from 'date-fns'
 import { defineStore } from 'pinia'
 import type { Firestore, Query, QuerySnapshot, Transaction } from 'firebase/firestore'
@@ -8,6 +8,7 @@ import { missedToBackfill, moodDelta, statsDelta, statsKeys, statsChange, missed
 import { getLocalDayISO } from '@/lib/date'
 import { useCalendarStore } from './calendar'
 import { useTrailsStore } from './trails'
+import { useStreakStore } from './streak'
 import { dropOutbox, pushOutbox, readOutbox } from '@/lib/outbox'
 import { appUrl, trailLink } from '@/lib/trailLink'
 import { flushOutbox, type TrainingCalendar } from '@/lib/trainingSync'
@@ -123,6 +124,24 @@ export const useSessionsStore = defineStore('sessions', () => {
   const marks = ref<Marks | null>(read<Marks>(MARKS_KEY))
   /** Sobe a cada registro gravado ou alterado: as telas recarregam as sessões. */
   const revision = ref(0)
+
+  // ===== Tempo treinado =====
+  const dayTotal = ref<{ date: string; seconds: number } | null>(null)
+  /** Segundos treinados hoje; `null` enquanto não foi lido. */
+  const todaySeconds = computed(() => (dayTotal.value?.date === getLocalDayISO(new Date()) ? dayTotal.value.seconds : null))
+
+  /** Soma os treinos do dia (inclusive os ainda na fila) e leva o total para a ofensiva. */
+  async function refreshDay(date: string): Promise<void> {
+    if (!(await getFs())) return
+    try {
+      const records = await sessionsForRange(date, date)
+      const seconds = records.reduce((sum, r) => sum + (r.status === 'missed' ? 0 : r.minutes * 60), 0)
+      if (date === getLocalDayISO(new Date())) dayTotal.value = { date, seconds }
+      useStreakStore().setDayDuration(date, seconds)
+    } catch (err) {
+      console.warn('Não foi possível somar o tempo do dia', err)
+    }
+  }
 
   function setActive(a: ActiveTraining | null): void {
     active.value = a
@@ -267,6 +286,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     pushOutbox(f.uid, { op: 'write', record: rec })
     setActive(null)
     await flush()
+    await refreshDay(rec.date)
     return rec
   }
 
@@ -298,6 +318,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     pushOutbox(f.uid, { op: 'write', record: rec })
     if (rec.date === getLocalDayISO(new Date())) setPending(input.trailId, [])
     await flush()
+    await refreshDay(rec.date)
     return rec
   }
 
@@ -323,6 +344,7 @@ export const useSessionsStore = defineStore('sessions', () => {
       pushOutbox(f.uid, { op: 'write', record: next })
       revision.value++
       await flush()
+      await refreshDay(next.date)
       return next
     }
     const { doc, runTransaction, increment } = f.fs
@@ -340,15 +362,16 @@ export const useSessionsStore = defineStore('sessions', () => {
     pushOutbox(f.uid, { op: 'event', recordId: id, date: next.date })
     revision.value++
     await flush()
+    await refreshDay(next.date)
     return next
   }
 
   async function deleteTraining(id: string): Promise<void> {
     const f = await fsForTraining()
     await flush()
-    let queued = false
+    let queued: string | null = null
     for (const item of readOutbox(f.uid)) {
-      if (item.op === 'write' && item.record.id === id) queued = true
+      if (item.op === 'write' && item.record.id === id) queued = item.record.date
       else if (!(item.op === 'event' && item.recordId === id)) continue
       dropOutbox(item)
     }
@@ -356,6 +379,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     // Nunca chegou a ser gravado: sair da fila basta
     if (queued) {
       revision.value++
+      await refreshDay(queued)
       return
     }
     const { doc, runTransaction, increment } = f.fs
@@ -385,6 +409,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     }
     revision.value++
     await flush()
+    await refreshDay(rec.date)
   }
 
   // ===== Fila de envio =====
@@ -459,6 +484,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     setMarks(null)
     prompt.value = null
     pendingJournal.value = null
+    dayTotal.value = null
     try { localStorage.removeItem(LAST_OPEN_KEY) } catch { /* ignora */ }
   }
 
@@ -613,5 +639,5 @@ export const useSessionsStore = defineStore('sessions', () => {
     return [...stored, ...queued]
   }
 
-  return { active, pendingJournal, prompt, revision, pendingCards, logCard, undoLog, unlog, declinePrompt, start, switchTo, finish, registerTraining, editTraining, deleteTraining, flush, resetForLogout, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
+  return { active, pendingJournal, prompt, revision, pendingCards, logCard, undoLog, unlog, declinePrompt, start, switchTo, finish, todaySeconds, refreshDay, registerTraining, editTraining, deleteTraining, flush, resetForLogout, backfillMissed, saveJournal, deleteJournal, loadJournal, sessionsForRange }
 })

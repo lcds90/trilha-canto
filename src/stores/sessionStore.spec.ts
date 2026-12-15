@@ -19,6 +19,7 @@ vi.mock('./calendar', () => ({ useCalendarStore: () => cal }))
 
 import { ACTIVE_KEY, LAST_OPEN_KEY, MARKS_KEY, nestStatsDelta, useSessionsStore } from './sessions'
 import { useTrailsStore } from './trails'
+import { useStreakStore } from './streak'
 
 const NOW = new Date(2026, 11, 11, 12, 0)
 const pastStart = new Date(2026, 11, 11, 10, 0)
@@ -221,6 +222,32 @@ describe('encerrar', () => {
     await expect(s.finish()).rejects.toThrow('Entre na sua conta para salvar o treino')
     expect(s.active).toBeNull()
     expect(s.pendingJournal).toBeNull()
+  })
+})
+
+describe('tempo treinado do dia', () => {
+  it('soma os treinos de hoje e acompanha a exclusão, também no registro da ofensiva', async () => {
+    const s = useSessionsStore()
+    const streak = useStreakStore()
+    streak.syncToday(['n1'], null)
+    expect(s.todaySeconds).toBeNull()
+    await s.refreshDay('2026-12-11')
+    expect(s.todaySeconds).toBe(0)
+    await train(s, 20)
+    later(5)
+    const b = await train(s, 15)
+    expect(s.todaySeconds).toBe(2100)
+    expect(streak.todayRecord!.totalDuration).toBe(2100)
+    await s.deleteTraining(b.id)
+    expect(s.todaySeconds).toBe(1200)
+    expect(streak.todayRecord!.totalDuration).toBe(1200)
+  })
+
+  it('sem conta não sabe o total', async () => {
+    fbAuth.currentUser = null
+    const s = useSessionsStore()
+    await s.refreshDay('2026-12-11')
+    expect(s.todaySeconds).toBeNull()
   })
 })
 

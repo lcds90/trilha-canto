@@ -7,7 +7,7 @@ const h = await vi.hoisted(async () => {
   return {
     auth: reactive({ user: null as null | { uid: string }, ready: false }),
     cal: reactive({ tokenState: 'needsReconnect' as string, trailCalendarId: 'trail' as string | null }),
-    ses: { backfillMissed: vi.fn(async (): Promise<number | null> => 0), flush: vi.fn(async () => {}) },
+    ses: { backfillMissed: vi.fn(async (): Promise<number | null> => 0), flush: vi.fn(async () => {}), refreshDay: vi.fn(async (..._a: unknown[]) => {}) },
   }
 })
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => h.auth }))
@@ -15,6 +15,7 @@ vi.mock('@/stores/calendar', () => ({ useCalendarStore: () => h.cal }))
 vi.mock('@/stores/sessions', () => ({ useSessionsStore: () => h.ses }))
 
 import { useSessionsOnOpen } from './useSessionsOnOpen'
+import { getLocalDayISO } from '@/lib/date'
 
 let scope: EffectScope
 const start = () => { scope = effectScope(); scope.run(() => useSessionsOnOpen()) }
@@ -28,6 +29,7 @@ beforeEach(() => {
   h.cal.trailCalendarId = 'trail'
   h.ses.backfillMissed.mockReset().mockResolvedValue(0)
   h.ses.flush.mockReset().mockResolvedValue(undefined)
+  h.ses.refreshDay.mockClear()
 })
 
 describe('useSessionsOnOpen', () => {
@@ -39,6 +41,7 @@ describe('useSessionsOnOpen', () => {
     h.auth.ready = true
     await flush()
     expect(h.ses.flush).toHaveBeenCalledTimes(1)
+    expect(h.ses.refreshDay).toHaveBeenCalledWith(getLocalDayISO()) // o tempo treinado de hoje
     h.cal.tokenState = 'connected'
     await flush()
     expect(h.ses.flush.mock.calls.length).toBeGreaterThanOrEqual(2)

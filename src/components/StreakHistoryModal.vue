@@ -198,7 +198,9 @@ const detail = computed(() => {
     stages,
     doneCount: stages.filter(s => s.done).length,
     // Registros antigos somavam a rotina inteira: o tempo deles não é confiável
-    duration: rec?.durationFromCards ? fmtDuration(rec.totalDuration) : null,
+    duration: rec?.real ? fmtDuration(rec.totalDuration) ?? { value: '0', unit: 'min' }
+      : rec?.durationFromCards ? fmtDuration(rec.totalDuration) : null,
+    real: !!rec?.real,
     cardCount: Object.values(rec?.cards ?? {}).reduce((n, c) => n + c.length, 0),
     // Afinador: estatística extra do dia (não conta a ofensiva)
     tuner: streakStore.tunerStats[iso],
@@ -323,7 +325,7 @@ const plural = (n: number) => (n === 1 ? 'dia' : 'dias')
               <dl class="facts">
                 <div><dt>Etapas</dt><dd><span class="num">{{ detail.doneCount }}</span>/{{ detail.stages.length }}</dd></div>
                 <div v-if="detail.cardCount"><dt>Cards</dt><dd><span class="num">{{ detail.cardCount }}</span></dd></div>
-                <div v-if="detail.duration"><dt v-tooltip="'Soma dos vídeos dos cards concluídos'">Tempo</dt><dd>≈ <span class="num">{{ detail.duration.value }}</span> {{ detail.duration.unit }}</dd></div>
+                <div v-if="detail.duration"><dt v-tooltip="detail.real ? 'Soma dos treinos encerrados no dia' : 'Soma dos vídeos dos cards concluídos'">{{ detail.real ? 'Tempo treinado' : 'Tempo estimado' }}</dt><dd><template v-if="!detail.real">≈ </template><span class="num">{{ detail.duration.value }}</span> {{ detail.duration.unit }}</dd></div>
                 <div v-if="detail.tuner && (detail.tuner.notes || detail.tuner.rounds)"><dt v-tooltip="'Notas certas no arpejo · barras completas no afinador'">Afinador</dt><dd><span class="num">{{ detail.tuner.notes }}</span> notas · <span class="num">{{ detail.tuner.rounds }}</span> rodadas</dd></div>
                 <div v-if="detail.run"><dt>Sequência</dt><dd>dia <span class="num">{{ detail.dayOfRun }}</span> de {{ detail.run.length }}</dd></div>
               </dl>

@@ -2,6 +2,7 @@ import { onScopeDispose, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCalendarStore } from '@/stores/calendar'
 import { useSessionsStore } from '@/stores/sessions'
+import { getLocalDayISO } from '@/lib/date'
 
 /**
  * Na abertura, depois do login:
@@ -15,7 +16,7 @@ export function useSessionsOnOpen(): void {
   const sessionsStore = useSessionsStore()
 
   const send = () => {
-    if (authStore.user && authStore.ready) void sessionsStore.flush()
+    if (authStore.user && authStore.ready) void sessionsStore.flush().then(() => sessionsStore.refreshDay(getLocalDayISO()))
   }
   watch(
     () => [authStore.user?.uid ?? null, authStore.ready, calendarStore.tokenState, calendarStore.trailCalendarId] as const,

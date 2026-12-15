@@ -105,6 +105,8 @@ export interface DayRecord {
   cards?: DayCards
   /** true quando totalDuration soma só os vídeos dos cards concluídos (regra da v1.24); antes somava a rotina inteira */
   durationFromCards?: true
+  /** true quando totalDuration é o tempo treinado (soma dos treinos do dia), e não a estimativa pelos vídeos */
+  real?: boolean
   /** Instrumentos praticados no dia (v3+); ausente em registros legados (= canto) */
   instruments?: Instrument[]
 }

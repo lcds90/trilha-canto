@@ -174,3 +174,31 @@ describe('streak — notas acertadas e com dificuldade', () => {
     expect(s.todayRecord?.instruments).toEqual(['canto', 'violao'])
   })
 })
+
+describe('streak — tempo real treinado', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    setActivePinia(createPinia())
+    fb.auth.currentUser = null
+  })
+
+  it('sem o total ainda, mantém o tempo gravado (0 num dia novo) e marca como real', async () => {
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    s.syncToday(['respiracao'], null)
+    expect(s.todayRecord).toMatchObject({ totalDuration: 0, real: true })
+    s.syncToday(['respiracao'], 2100)
+    s.syncToday(['respiracao', 'aquecimento'], null)
+    expect(s.todayRecord).toMatchObject({ totalDuration: 2100, completedNodes: ['respiracao', 'aquecimento'] })
+  })
+
+  it('setDayDuration corrige um dia já registrado e não cria dia', async () => {
+    const { useStreakStore } = await import('./streak')
+    const s = useStreakStore()
+    s.setDayDuration('2026-01-01', 600)
+    expect(s.history).toHaveLength(0)
+    s.syncToday(['respiracao'], 999)
+    s.setDayDuration(s.todayRecord!.date, 900)
+    expect(s.todayRecord).toMatchObject({ totalDuration: 900, real: true })
+  })
+})
