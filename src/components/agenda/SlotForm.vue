@@ -156,7 +156,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 </template>
 
 <style scoped>
-.sf-back { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; background: var(--scrim); backdrop-filter: blur(4px); padding: 16px; }
+.sf-back { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; background: var(--scrim); padding: 16px; }
 .sf { width: min(440px, 100%); max-height: 92dvh; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: sf-in .18s ease-out; }
 @keyframes sf-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 .sf > * { flex-shrink: 0; }
@@ -184,9 +184,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 .sf-err { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--danger-tint); border: 1px solid var(--danger-line); color: var(--danger); font-size: var(--fs-label); }
 .sf-actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .sf-sp { flex: 1; }
-.sf-btn { min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.sf-btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .sf-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.sf-btn.ghost { background: transparent; border-color: transparent; color: var(--text-muted); }
+.sf-btn.ghost { background: transparent; }
 .sf-btn.danger { background: transparent; border-color: var(--danger-line); color: var(--danger); }
 .sf-btn:disabled { opacity: .5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .sf { animation: none; } }

@@ -148,11 +148,11 @@ h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-title-lg);
 .tf-times input { min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; }
 .tf-list { flex: 1; min-height: 80px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
 fieldset { margin: 0; padding: 0; border: 0; }
-legend { padding: 0 0 4px; font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
-fieldset label { display: flex; align-items: center; gap: 10px; min-height: 40px; overflow-wrap: anywhere; cursor: pointer; font-size: var(--fs-body); }
+legend { padding: 10px 0; font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
+fieldset label { clear: both; display: flex; align-items: center; gap: 10px; min-height: 40px; overflow-wrap: anywhere; cursor: pointer; font-size: var(--fs-body); }
 fieldset input { flex: none; width: 18px; height: 18px; accent-color: var(--text-strong); }
 small { color: var(--text-muted); }
-.tf-all { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--text-soft); font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer; }
+.tf-all { float: right; margin-top: -39px; min-height: 40px; padding: 0 4px; border-radius: 6px; border: 0; background: transparent; color: var(--text-soft); font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer; }
 .tf-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tf-err { margin: 0; color: var(--danger); font-size: var(--fs-label); }
 .tf-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }

@@ -38,6 +38,15 @@ export function notesBetween<T extends { version: string }>(list: T[], since: st
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '6.3.1',
+    date: '2026-12-15',
+    items: [
+      { kind: 'fix', text: 'Os botões do horário na Agenda não quebram mais de linha: fechar e editar ficaram no topo.' },
+      { kind: 'fix', text: 'No celular, o aviso "Marcado como feito" não cobre mais o botão Praticar.' },
+      { kind: 'fix', text: 'As janelas de iniciar, registrar treino e editar etapas ficaram mais organizadas.' },
+    ],
+  },
+  {
     version: '6.3.0',
     date: '2026-12-15',
     items: [

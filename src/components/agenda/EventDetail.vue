@@ -70,6 +70,12 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
         <header>
           <i class="ed-dot" :style="{ background: event.color }" aria-hidden="true" />
           <h3 id="ed-t">{{ event.title || 'Sem título' }}</h3>
+          <button v-if="editable" type="button" class="ed-icon" aria-label="Editar horário" v-tooltip="'Editar horário'" @click="emit('edit')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" /><path d="m13.500 6.500 4 4" /></svg>
+          </button>
+          <button ref="closeBtn" type="button" class="ed-icon" aria-label="Fechar" @click="emit('close')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </header>
         <div class="ed-cols">
         <div class="ed-info">
@@ -94,10 +100,9 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
         </div>
         <EventSongs :event="event" @leave="emit('close')" />
         </div>
-        <div class="ed-actions">
-          <button ref="closeBtn" type="button" class="ed-btn" @click="emit('close')">Fechar</button>
+        <!-- Só as ações do treino; fechar e editar o horário ficam no topo -->
+        <div v-if="record || canRegister || live" class="ed-actions">
           <button v-if="record" type="button" class="ed-btn" @click="emit('correct')">Corrigir treino</button>
-          <button v-if="editable" type="button" class="ed-btn" :class="{ primary: !live && !canRegister && !record }" @click="emit('edit')">Editar horário</button>
           <button v-if="canRegister" type="button" class="ed-btn" :class="{ primary: !live }" @click="emit('register')">Registrar treino</button>
           <button v-if="live" type="button" class="ed-btn primary" @click="emit('start')">Iniciar treino</button>
         </div>
@@ -111,9 +116,13 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 .ed { width: min(420px, 100%); max-height: 85dvh; overflow: auto; padding: 22px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); animation: ed-in .22s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes ed-fade { from { opacity: 0; } }
 @keyframes ed-in { from { opacity: 0; transform: translateY(16px); } }
-header { display: flex; align-items: baseline; gap: 10px; }
-.ed-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; }
-h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 600; color: var(--text-strong); }
+header { display: flex; align-items: flex-start; gap: 10px; }
+.ed-dot { flex: none; width: 12px; height: 12px; margin-top: 7px; border-radius: 50%; }
+.ed-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-top: -7px; border-radius: 10px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
+.ed-icon:last-child { margin-right: -10px; margin-left: -6px; }
+.ed-icon:hover { background: var(--surface-2); color: var(--text); }
+.ed-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h3 { flex: 1; margin: 0; min-width: 0; overflow-wrap: anywhere; font-family: var(--font-display); font-size: var(--fs-title-lg); font-weight: 600; color: var(--text-strong); }
 .ed-time { margin: 14px 0 0; font-family: var(--font-display); font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--text-strong); }
 .ed-day { margin: 4px 0 0; color: var(--text-muted); font-size: var(--fs-body); }
 .ed-day::first-letter { text-transform: uppercase; }
@@ -128,7 +137,7 @@ dd.ok { color: var(--ok-ink); }
 .ed-done h4 { margin: 10px 0 4px; font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
 .ed-done ul { list-style: none; margin: 0; padding: 0; font-size: var(--fs-body); }
 .ed-done li { display: flex; gap: 8px; padding: 3px 0; overflow-wrap: anywhere; }
-.ed-done li::before { content: '✓'; color: var(--ok-ink); }
+.ed-done li::before { content: ''; flex: none; width: 5px; height: 10px; margin: 3px 3px 0; border: solid var(--ok-ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .ed-actions { position: sticky; bottom: -22px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 8px; padding: 12px 0; margin-bottom: -12px; background: var(--surface-1); }
 .ed-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .ed-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
@@ -148,7 +157,7 @@ dd.ok { color: var(--ok-ink); }
   .ed-back { place-items: end stretch; padding: 0; }
   .ed:has(.es.open) { height: 85dvh; }
   .ed { width: 100%; border-radius: 16px 16px 0 0; border-bottom: 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
-  .ed-btn { flex: 1 1 auto; }
+  .ed-btn { flex: 1 1 0; }
   .ed-actions { bottom: calc(-18px - env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .ed-back, .ed { animation: none; } }

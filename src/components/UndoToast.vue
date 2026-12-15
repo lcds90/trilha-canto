@@ -26,7 +26,8 @@ const { current, runUndo, dismiss } = useUndo()
 .msg { min-width: 0; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .undo { height: 40px; padding: 0 14px; border-radius: 10px; border: 0; background: var(--surface-2); color: var(--text-strong); font-weight: 700; flex: none; }
 .close { width: 40px; height: 40px; border-radius: 10px; border: 0; background: transparent; color: var(--text-muted); font-size: var(--fs-title-lg); }
-@media (max-width: 900px) { .undo-toast { bottom: calc(112px + env(safe-area-inset-bottom)); } }
+/* acima da barra de abas e do botão Praticar */
+@media (max-width: 900px) { .undo-toast { bottom: calc(168px + env(safe-area-inset-bottom)); } }
 .toast-enter-active, .toast-leave-active { transition: opacity .2s ease-out, transform .25s cubic-bezier(.16, 1, .3, 1); }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translate(-50%, 12px); }
 @media (prefers-reduced-motion: reduce) { .toast-enter-active, .toast-leave-active { transition: opacity .15s; } }

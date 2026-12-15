@@ -74,12 +74,12 @@ function save() {
 
 <style scoped>
 .sd { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 48px); margin: auto; padding: 20px; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--surface-0); color: var(--text-strong); overflow: auto; }
-.sd-page { max-width: 640px; }
+
 .sd::backdrop { background: var(--scrim); }
 .sd h2 { margin: 0; font-size: var(--fs-title); }
 .sd-sub { margin: 4px 0 12px; color: var(--text-muted); font-size: var(--fs-label); }
 .sd-actions { position: sticky; bottom: -20px; display: flex; justify-content: flex-end; gap: 8px; margin: 16px 0 -20px; padding: 12px 0 20px; background: var(--surface-0); }
-.sd-page .sd-actions { bottom: 0; margin-bottom: 0; }
-.sd-btn { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); font: inherit; font-weight: 700; cursor: pointer; }
+.sd-page .sd-actions { bottom: 0; margin-bottom: 0; background: var(--bg); }
+.sd-btn { min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-soft); font: inherit; font-weight: 700; cursor: pointer; }
 .sd-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 </style>

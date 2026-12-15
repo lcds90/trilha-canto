@@ -1,5 +1,12 @@
 # Histórico de Atualizações Recentes
 
+## 6.3.1 — Arrumação dos modais (2026-12-15)
+
+- `EventDetail`: fechar (×) e editar horário (lápis) no topo; o rodapé só tem ações do treino e some quando não há nenhuma.
+- `TrainingPrompt`: "Ver o que marquei" é link; `TrainingForm`: "Marcar etapa" na linha do nome da etapa.
+- `UndoToast` acima do botão Praticar no celular; modais usam `--scrim` sem blur; `StagesDialog` com botões de raio 10px e largura alinhada ao título.
+- Ícones SVG/CSS no lugar de `▸` e `✓` no detalhe do horário.
+
 ## 6.3.0 — Pendências da revisão de design (2026-12-15)
 
 - `deleteTraining` devolve um "desfazer" (`restoreTraining`): regrava o registro, religa o diário e o humor; treino "extra" volta com id novo (o Google não reaproveita id excluído).

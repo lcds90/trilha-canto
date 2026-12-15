@@ -101,12 +101,12 @@ const onFinish = () => run(async () => {
       <template v-else>
         <p class="q">Iniciar o treino de {{ nameOf(trailId) }}?</p>
         <p v-if="firstTime" class="hint">Marcar um exercício não liga o relógio. Inicie para contar o tempo e toque em "Encerrar treino" no fim.</p>
+        <button type="button" class="link" :aria-expanded="showMarked" @click="showMarked = !showMarked">Ver o que marquei ({{ marked.length }})</button>
         <ul v-if="showMarked" class="marked">
           <li v-for="c in marked" :key="c.cardId">{{ c.name }}<span v-if="c.times > 1"> ×{{ c.times }}</span></li>
         </ul>
         <div class="actions">
           <button type="button" class="btn primary" @click="onStart">Iniciar treino</button>
-          <button type="button" class="btn" :aria-expanded="showMarked" @click="showMarked = !showMarked">Ver o que marquei ({{ marked.length }})</button>
           <button type="button" class="btn ghost" @click="onDecline">Agora não</button>
         </div>
       </template>
@@ -130,6 +130,8 @@ const onFinish = () => run(async () => {
 .btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 700; }
 .btn.ghost { background: transparent; color: var(--text-muted); }
 .btn:focus-visible, .time:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.link { align-self: flex-start; min-height: 40px; margin: -8px 0; padding: 0; border: 0; background: transparent; color: var(--text-soft); font: inherit; font-size: var(--fs-label); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .err { margin: 0; color: var(--danger); font-size: var(--fs-label); }
 .prompt-enter-active, .prompt-leave-active { transition: opacity .2s ease-out, transform .25s cubic-bezier(.16, 1, .3, 1); }
 .prompt-enter-from, .prompt-leave-to { opacity: 0; transform: translateY(-12px); }

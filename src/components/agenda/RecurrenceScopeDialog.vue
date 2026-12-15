@@ -36,7 +36,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey, true); opener?.
 </template>
 
 <style scoped>
-.rs-back { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; background: rgb(4 5 14 / 0.6); backdrop-filter: blur(4px); padding: 16px; }
+.rs-back { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; background: var(--scrim); padding: 16px; }
 .rs { width: min(380px, 100%); padding: 20px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-pop); color: var(--text); }
 .rs h3 { font-family: var(--font-display); font-size: var(--fs-title); font-weight: 600; margin: 0 0 4px; }
 .rs p { margin: 0 0 14px; color: var(--text-muted); font-size: var(--fs-body); }

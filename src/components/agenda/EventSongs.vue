@@ -81,7 +81,7 @@ async function openSong(cardId?: string) {
 <template>
   <section class="es" :class="{ open }" aria-labelledby="es-t">
     <header>
-      <h4 id="es-t"><button type="button" class="es-toggle" :aria-expanded="open" @click="open = !open">Músicas <span aria-hidden="true">{{ open ? '▾' : '▸' }}</span></button></h4>
+      <h4 id="es-t"><button type="button" class="es-toggle" :aria-expanded="open" @click="open = !open">Músicas <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="open ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'" /></svg></button></h4>
       <button v-if="open && instrument" type="button" class="es-all" @click="openSong()">Abrir repertório</button>
     </header>
     <p v-if="!open && summary" class="es-sum" role="status">{{ summary }}</p>
@@ -146,7 +146,7 @@ label input { flex: none; width: 18px; height: 18px; accent-color: var(--text-st
 small { color: var(--text-muted); }
 header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .es-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 6px; font: inherit; color: inherit; }
-.es-toggle span { color: var(--text-muted); }
+.es-toggle svg { color: var(--text-muted); }
 .es-find { display: flex; flex-wrap: wrap; gap: 8px; }
 .es-find input { flex: 1 1 160px; min-width: 0; min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; }
 .es-add { flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--surface-2); border-color: var(--text-muted); }
