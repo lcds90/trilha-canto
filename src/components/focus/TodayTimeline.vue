@@ -51,8 +51,8 @@ async function load() {
   try { records.value = await sessions.sessionsForRange(day, day) } catch { /* offline: segue só com a agenda */ }
 }
 onMounted(load)
-// Recarrega depois de um encerramento (a sessão ativa some)
-watch(() => sessions.active, (a, prev) => { if (prev && !a) void load() })
+// Treino enviado, corrigido ou excluído
+watch(() => sessions.revision, () => { void load() })
 
 const items = computed(() => {
   const day = getLocalDayISO(props.now)
@@ -60,7 +60,7 @@ const items = computed(() => {
   return todayTimeline(today, records.value, props.now)
 })
 
-const LABEL: Record<TimelineState, string> = { done: 'Feito', partial: 'Parcial', missed: 'Perdido', now: 'Agora', upcoming: 'A seguir' }
+const LABEL: Record<TimelineState, string> = { done: 'Feito', missed: 'Perdido', now: 'Agora', upcoming: 'A seguir' }
 </script>
 
 <template>
@@ -102,7 +102,6 @@ const LABEL: Record<TimelineState, string> = { done: 'Feito', partial: 'Parcial'
 .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 .badge { font-size: var(--fs-caption); font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--text-soft); }
 .badge.done { background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok); }
-.badge.partial { background: color-mix(in srgb, var(--ok) 22%, transparent); color: var(--ok-ink); }
 /* No celular a lista se ancora na barra inteira, para não sair pela direita */
 @media (max-width: 640px) { .tl { position: static; } .list { top: 100%; left: 12px; } }
 .badge.now { background: var(--accent); color: var(--on-accent); }

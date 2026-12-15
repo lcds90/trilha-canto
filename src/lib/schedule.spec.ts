@@ -24,10 +24,16 @@ describe('schedule', () => {
   })
   describe('todayTimeline', () => {
     const sess = (id: string, status: SessionRecord['status']) => ({ id, status }) as SessionRecord
-    it('usa o status da sessão (extra vira done)', () => {
+    it('qualquer treino gravado é feito: parcial e extra antigos inclusive', () => {
       const evs = [ev('a', '08:00', '09:00', 't'), ev('b', '09:00', '10:00', 't'), ev('c', '10:00', '11:00', 't'), ev('d', '11:00', '12:00', 't')]
       const r = todayTimeline(evs, [sess('a', 'done'), sess('b', 'partial'), sess('c', 'missed'), sess('d', 'extra')], new Date('2026-12-11T20:00:00'))
-      expect(r.map((x) => x.state)).toEqual(['done', 'partial', 'missed', 'done'])
+      expect(r.map((x) => x.state)).toEqual(['done', 'done', 'missed', 'done'])
+    })
+    it('casa o treino pelo eventId, e o feito vence o perdido do mesmo horário', () => {
+      const evs = [ev('a', '08:00', '09:00', 't'), ev('b', '09:00', '10:00', 't')]
+      const linked = (id: string, eventId: string | null) => ({ id, eventId, status: 'done' }) as SessionRecord
+      const r = todayTimeline(evs, [sess('a', 'missed'), linked('r1', 'a'), linked('b', null)], new Date('2026-12-11T20:00:00'))
+      expect(r.map((x) => x.state)).toEqual(['done', 'missed'])
     })
     it('sem sessão: missed, now e upcoming pelo horário', () => {
       const evs = [ev('a', '08:00', '09:00', 't'), ev('b', '10:00', '11:00', 't'), ev('c', '12:00', '13:00', 't')]

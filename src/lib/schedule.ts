@@ -1,5 +1,6 @@
 import { addDays, endOfDay, startOfWeek } from 'date-fns'
 import type { AgendaEvent, SessionRecord } from '@/types'
+import { eventIdOf } from '@/lib/training'
 
 /** Evento da agenda Trilha Musical em andamento agora (ignora eventos pessoais). */
 export function currentSlot(events: AgendaEvent[], now: Date): AgendaEvent | null {
@@ -13,7 +14,7 @@ export function nextSlot(events: AgendaEvent[], now: Date): AgendaEvent | null {
   return future[0] ?? null
 }
 
-export type TimelineState = 'done' | 'partial' | 'missed' | 'now' | 'upcoming'
+export type TimelineState = 'done' | 'missed' | 'now' | 'upcoming'
 
 /** Linha do tempo de hoje: cada evento com seu estado. */
 export function todayTimeline(
@@ -25,9 +26,10 @@ export function todayTimeline(
     .filter((e) => e.editable)
     .sort((a, b) => a.start.getTime() - b.start.getTime())
     .map((event) => {
-      const s = sessions.find((x) => x.id === event.id)
+      const found = sessions.filter((x) => eventIdOf(x) === event.id)
       let state: TimelineState
-      if (s) state = s.status === 'extra' ? 'done' : s.status
+      // Status antigos (parcial, extra) também são treino feito
+      if (found.length) state = found.some((s) => s.status !== 'missed') ? 'done' : 'missed'
       else if (event.start <= now && now < event.end) state = 'now'
       else if (event.end <= now) state = 'missed'
       else state = 'upcoming'

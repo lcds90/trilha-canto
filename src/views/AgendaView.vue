@@ -71,14 +71,17 @@ function loadVisible(from: Date, to: Date) {
   else void calendar.loadWindow(date.value)
 }
 
-// Selos de feito/perdido por evento (id da sessão = id da instância do evento)
+// Selos de feito/perdido por evento
 const statusById = computed(() => {
   const out: Record<string, 'done' | 'missed'> = {}
   const cid = calendar.trailCalendarId
   if (!cid) return out
   for (const s of sessionList.value) {
-    if (s.status === 'done' || s.status === 'partial') out[`${cid}::${s.id}`] = 'done'
-    else if (s.status === 'missed') out[`${cid}::${s.id}`] = 'missed'
+    const eventId = eventIdOf(s)
+    if (!eventId) continue
+    // Qualquer treino gravado é feito; o "Perdido" do mesmo horário não o apaga
+    if (s.status !== 'missed') out[`${cid}::${eventId}`] = 'done'
+    else out[`${cid}::${eventId}`] ??= 'missed'
   }
   return out
 })
